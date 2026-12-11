@@ -30,6 +30,7 @@ structure, and [docs/deploy.md](docs/deploy.md) before touching release or ops.
 | Live updates | the feature publishes; the handler streams with `stream()` (push) or polls with `hx-ptag` (see `/traffic`) |
 | JSON endpoint | `api/openapi.yaml` first, then `task api`, then implement the new `oas.Handler` method in `internal/api/<feature>.go` |
 | Background work | register with `jobs.Handle(queue, "feature.kind", fn)` where the feature is built, and enqueue with `queue.Enqueue` (`jobs.Tx(tx)` to tie it to a transaction); recurring work with `queue.Every`. Handlers may run twice, so make them safe to repeat |
+| Errors and notices | `http.NotFound(w, r)` and `s.fail(w, r, err)` are restyled into the app's error page (htmx requests get an alert in `#flash`). For "Saved." style notices, `setFlash(w, msg)` before the 303 |
 | Signed-in pages | wrap the handler in `s.requireUser(...)`; read the user with `currentUser(r.Context())`, and scope every query by its ID |
 | Style tokens | `styles/app.css` (`@theme`) |
 

@@ -87,11 +87,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, safeNext(r.FormValue("next")), http.StatusSeeOther)
 		return
 	}
-	p := s.loginPage(r)
-	if r.URL.Query().Has("sent") {
-		p.Notice = "If that email has an account, a sign-in link is on its way. It works once, for 15 minutes."
-	}
-	s.render(w, r, http.StatusOK, view.Login(p))
+	s.render(w, r, http.StatusOK, view.Login(s.loginPage(r)))
 }
 
 func (s *server) loginPassword(w http.ResponseWriter, r *http.Request) {
@@ -126,7 +122,8 @@ func (s *server) sendLoginLink(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/login?sent=1", http.StatusSeeOther)
+	setFlash(w, "If that email has an account, a sign-in link is on its way. It works once, for 15 minutes.")
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
 // confirmLoginLink shows a button rather than signing in on GET: mail scanners
@@ -165,7 +162,8 @@ func (s *server) signup(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.signIn(w, r, u, "/account?n=welcome")
+	setFlash(w, "Your account is ready. Add a passkey so you can sign in without a password.")
+	s.signIn(w, r, u, "/account")
 }
 
 func (s *server) logout(w http.ResponseWriter, r *http.Request) {
@@ -179,20 +177,11 @@ func (s *server) logout(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// accountNotices are the only messages ?n= can show, so the URL can't inject text.
-var accountNotices = map[string]string{
-	"welcome":        "Your account is ready. Add a passkey so you can sign in without a password.",
-	"passkey-added":  "Passkey added. Next time, sign in with it.",
-	"passkey-gone":   "Passkey removed.",
-	"password-set":   "Password saved.",
-	"sessions-ended": "Signed out everywhere else.",
-}
-
 func (s *server) account(w http.ResponseWriter, r *http.Request) {
-	s.renderAccount(w, r, http.StatusOK, accountNotices[r.URL.Query().Get("n")], "")
+	s.renderAccount(w, r, http.StatusOK, "")
 }
 
-func (s *server) renderAccount(w http.ResponseWriter, r *http.Request, status int, notice, errMsg string) {
+func (s *server) renderAccount(w http.ResponseWriter, r *http.Request, status int, errMsg string) {
 	u, _ := currentUser(r.Context())
 	keys, err := s.Auth.Passkeys(r.Context(), u.ID)
 	if err != nil {
@@ -208,21 +197,22 @@ func (s *server) renderAccount(w http.ResponseWriter, r *http.Request, status in
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, status, view.Account(view.AccountPage{User: u, Passkeys: keys, Sessions: sessions, Notice: notice, Error: errMsg}))
+	s.render(w, r, status, view.Account(view.AccountPage{User: u, Passkeys: keys, Sessions: sessions, Error: errMsg}))
 }
 
 func (s *server) setPassword(w http.ResponseWriter, r *http.Request) {
 	u, _ := currentUser(r.Context())
 	err := s.Auth.SetPassword(r.Context(), u.ID, r.FormValue("password"))
 	if status, msg, ok := authError(err); ok {
-		s.renderAccount(w, r, status, "", msg)
+		s.renderAccount(w, r, status, msg)
 		return
 	}
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/account?n=password-set", http.StatusSeeOther)
+	setFlash(w, "Password saved.")
+	http.Redirect(w, r, "/account", http.StatusSeeOther)
 }
 
 func (s *server) endOtherSessions(w http.ResponseWriter, r *http.Request) {
@@ -232,7 +222,8 @@ func (s *server) endOtherSessions(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/account?n=sessions-ended", http.StatusSeeOther)
+	setFlash(w, "Signed out everywhere else.")
+	http.Redirect(w, r, "/account", http.StatusSeeOther)
 }
 
 func (s *server) deletePasskey(w http.ResponseWriter, r *http.Request) {
@@ -246,7 +237,8 @@ func (s *server) deletePasskey(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/account?n=passkey-gone", http.StatusSeeOther)
+	setFlash(w, "Passkey removed.")
+	http.Redirect(w, r, "/account", http.StatusSeeOther)
 }
 
 // The passkey endpoints speak JSON to assets/js/passkeys.js.
@@ -272,7 +264,8 @@ func (s *server) passkeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
 		s.failJSON(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"redirect": "/account?n=passkey-added"})
+	setFlash(w, "Passkey added. Next time, sign in with it.")
+	writeJSON(w, http.StatusOK, map[string]string{"redirect": "/account"})
 }
 
 func (s *server) passkeyLoginBegin(w http.ResponseWriter, r *http.Request) {

@@ -22,6 +22,18 @@ try {
   assert.equal((await status.json()).status, 'ok');
   step('JSON API answers /api/v1/status');
 
+  // Deliberate 404s, on a page that isn't watched: the browser logs each one as an error.
+  const lost = await browser.newPage();
+  const missing = await lost.goto(url('/no/such/page'));
+  assert.equal(missing.status(), 404);
+  await lost.getByRole('heading', { name: 'Page not found' }).waitFor();
+  await lost.waitForFunction(() => window.htmx?.version);
+  const mainBefore = await lost.locator('main').innerHTML();
+  await lost.evaluate(() => htmx.ajax('GET', '/no/such/fragment', { target: 'main' }).catch(() => {}));
+  await lost.locator('#flash [role="alert"]').waitFor();
+  assert.equal(await lost.locator('main').innerHTML(), mainBefore, 'the error must not replace the target');
+  step('404 is a styled page; an htmx error shows in #flash and leaves the page alone');
+
   assert.deepEqual(problems, [], 'no console errors or CSP violations');
   step('no console errors or CSP violations');
 } finally {

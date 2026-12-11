@@ -115,6 +115,12 @@ Every route works as a normal web page first. htmx only makes it faster.
 `server.respond(w, r, status, page, fragment)` makes the full-or-fragment choice in one place. Responses send
 `Vary: HX-Request, HX-Request-Type` so a cache never serves a fragment as a page.
 
+**Errors and notices.** Handlers report errors with `http.NotFound` and `s.fail`. One middleware
+(`internal/web/errors.go`) turns those plain-text responses into the styled error page, with the request ID on 500s
+so a report can be matched to logs and Sentry. For htmx requests it sends a small alert with `HX-Retarget: #flash`
+instead, so an error never replaces the element that asked. One-time notices use `setFlash` and a `__Host-` cookie
+that is read once, so they survive the redirect after a form post with or without JavaScript.
+
 ## A change, end to end
 
 Tab A adds a todo while tab B is open:

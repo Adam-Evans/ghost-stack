@@ -38,7 +38,6 @@ type LoginPage struct {
 	Next       string
 	Email      string
 	Error      string
-	Notice     string
 	EmailLinks bool   // show "email me a link"
 	OIDCName   string // show "Sign in with …" when set
 }
@@ -48,9 +47,6 @@ templ Login(p LoginPage) {
 		<script src={ asset(ctx, "js/passkeys.js") } defer></script>
 		<main class="mx-auto max-w-sm px-6 py-16">
 			<h1 class="text-3xl font-black tracking-tight text-ghost-300">Sign in</h1>
-			if p.Notice != "" {
-				<p role="status" class="mt-4 rounded-lg border border-ghost-400/30 bg-ghost-500/10 px-4 py-3 text-sm">{ p.Notice }</p>
-			}
 			<div data-passkey hidden class="mt-8">
 				<button type="button" data-passkey-action="login" data-passkey-status="passkey-status" data-next={ p.Next } class={ primaryButton }>
 					Sign in with a passkey
@@ -118,7 +114,6 @@ type AccountPage struct {
 	User     auth.User
 	Passkeys []auth.PasskeyInfo
 	Sessions []auth.SessionInfo
-	Notice   string
 	Error    string
 }
 
@@ -131,9 +126,6 @@ templ Account(p AccountPage) {
 				<h1 class="mt-3 text-3xl font-black tracking-tight text-ghost-300">Your account</h1>
 				<p class="mt-1 text-sm text-ghost-50/60">{ p.User.Email }</p>
 			</header>
-			if p.Notice != "" {
-				<p role="status" class="rounded-lg border border-ghost-400/30 bg-ghost-500/10 px-4 py-3 text-sm">{ p.Notice }</p>
-			}
 			if p.Error != "" {
 				<p role="alert" class="rounded-lg border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">{ p.Error }</p>
 			}

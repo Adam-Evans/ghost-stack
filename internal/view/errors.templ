@@ -1,0 +1,78 @@
+package view
+
+import "context"
+
+type flashKey struct{}
+
+// WithFlash sets the one-time message the layout shows.
+func WithFlash(ctx context.Context, msg string) context.Context {
+	return context.WithValue(ctx, flashKey{}, msg)
+}
+
+func flash(ctx context.Context) string {
+	msg, _ := ctx.Value(flashKey{}).(string)
+	return msg
+}
+
+// flashRegion is where one-time messages and htmx error alerts appear.
+templ flashRegion() {
+	<div id="flash" role="status" aria-live="polite" class="mx-auto max-w-2xl px-6 empty:hidden">
+		if msg := flash(ctx); msg != "" {
+			<p class="mt-4 rounded-lg border border-ghost-400/30 bg-ghost-500/10 px-4 py-3 text-sm">{ msg }</p>
+		}
+	</div>
+}
+
+// ErrorPage is the full page for an error status.
+templ ErrorPage(status int, requestID string) {
+	@Layout(errorTitle(status)) {
+		<main class="mx-auto max-w-xl px-6 py-24 text-center">
+			<p class="text-sm font-semibold text-ghost-400">{ status }</p>
+			<h1 class="mt-2 text-4xl font-black tracking-tight text-ghost-300">{ errorTitle(status) }</h1>
+			<p class="mt-4 text-ghost-50/70">{ errorHint(status) }</p>
+			if status >= 500 && requestID != "" {
+				<p class="mt-6 text-xs text-ghost-50/50">Reference: <code>{ requestID }</code></p>
+			}
+			<a href="/" class="mt-10 inline-block rounded-lg bg-ghost-500 px-5 py-2.5 font-semibold text-white hover:bg-ghost-400">Go home</a>
+		</main>
+	}
+}
+
+// ErrorAlert is the same message as a fragment, for htmx requests.
+templ ErrorAlert(status int, requestID string) {
+	<p role="alert" class="mt-4 rounded-lg border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+		{ errorTitle(status) }. { errorHint(status) }
+		if status >= 500 && requestID != "" {
+			<span class="block text-xs text-red-200/70">Reference: <code>{ requestID }</code></span>
+		}
+	</p>
+}
+
+func errorTitle(status int) string {
+	switch status {
+	case 404:
+		return "Page not found"
+	case 405:
+		return "That action isn't available here"
+	case 403:
+		return "Not allowed"
+	case 429:
+		return "Too many requests"
+	}
+	if status >= 500 {
+		return "Something went wrong"
+	}
+	return "That request didn't work"
+}
+
+func errorHint(status int) string {
+	switch {
+	case status == 404:
+		return "It may have been moved or deleted."
+	case status == 429:
+		return "Wait a moment and try again."
+	case status >= 500:
+		return "It's on our side, and it's been logged. Try again in a moment."
+	}
+	return "Check the address, or go back and try again."
+}
