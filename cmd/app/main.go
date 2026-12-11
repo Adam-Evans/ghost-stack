@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 	"time"
 
@@ -17,6 +18,10 @@ import (
 	"github.com/Adam-Evans/ghost-stack/internal/config"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
 	"github.com/Adam-Evans/ghost-stack/internal/events"
+	"github.com/Adam-Evans/ghost-stack/internal/store"
+	"github.com/Adam-Evans/ghost-stack/internal/todo"
+	"github.com/Adam-Evans/ghost-stack/internal/traffic"
+	"github.com/Adam-Evans/ghost-stack/internal/view"
 	"github.com/Adam-Evans/ghost-stack/internal/web"
 )
 
@@ -45,6 +50,24 @@ func run(ctx context.Context, getenv func(string) string) error {
 		return fmt.Errorf("assets: %w", err)
 	}
 
+	sqliteVersion, err := store.New(conn).SQLiteVersion(ctx)
+	if err != nil {
+		return fmt.Errorf("sqlite version: %w", err)
+	}
+	broker := events.NewBroker()
+	// The simulator only feeds the /traffic demo; delete it with internal/traffic.
+	sim := traffic.NewSimulator(uint64(time.Now().UnixNano()), broker)
+	go sim.Run(ctx)
+
+	deps := web.Deps{
+		Todos:   todo.NewService(conn, broker),
+		Traffic: sim,
+		Assets:  a,
+		Log:     log,
+		Health:  conn.PingContext,
+		About:   view.About{GoVersion: runtime.Version(), SQLiteVersion: sqliteVersion, DBPath: cfg.DBPath, Dev: cfg.Dev},
+	}
+
 	// Request contexts derive from baseCtx. Cancelling it at shutdown ends open SSE
 	// streams, which Shutdown would otherwise wait on until its timeout.
 	baseCtx, cancelRequests := context.WithCancel(context.Background())
@@ -52,7 +75,7 @@ func run(ctx context.Context, getenv func(string) string) error {
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           web.New(web.Deps{DB: conn, Events: events.NewBroker(), Assets: a, Log: log}),
+		Handler:           web.New(deps),
 		BaseContext:       func(net.Listener) context.Context { return baseCtx },
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,

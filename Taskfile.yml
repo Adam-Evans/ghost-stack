@@ -72,11 +72,21 @@ tasks:
   check:
     desc: Everything CI runs — generated code fresh, vet, tests
     cmds:
-      - task: gen
-      - task: css
-      - git diff --exit-code -- '*_templ.go' internal/store {{.CSS_OUT}} || (echo "generated files are stale — commit them" && exit 1)
+      - task: fresh
       - go vet ./...
       - go test -race ./...
+
+  fresh:
+    desc: Fail if regenerating templ, sqlc or CSS output would change any file
+    deps: [setup]
+    cmds:
+      - |
+        sum() { find . -path ./e2e -prune -o \( -name '*_templ.go' -o -path './internal/store/*.go' -o -path './{{.CSS_OUT}}' \) -print | sort | xargs sha256sum | sha256sum; }
+        before=$(sum)
+        go tool templ generate >/dev/null
+        go run github.com/sqlc-dev/sqlc/cmd/sqlc@{{.SQLC_VERSION}} generate
+        {{.TAILWIND}} -i {{.CSS_IN}} -o {{.CSS_OUT}} --minify 2>/dev/null
+        [ "$before" = "$(sum)" ] || { echo "generated files were stale and have been regenerated: review and commit them"; exit 1; }
 
   build:
     desc: Build a static binary at bin/app

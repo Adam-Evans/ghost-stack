@@ -6,8 +6,11 @@ A starting point for web apps where the server renders HTML and keeps the state,
 It needs no React, no Node in the app, no JSON API and no client-side store. A release is one static binary of
 about 11 MB (a 14 MB container) with templates, CSS, JS and migrations compiled in.
 
-The demo is a todo list that stays in sync across tabs over server-sent events and still works with
-JavaScript turned off.
+Run it and open http://localhost:7331 for a welcome page with three demos:
+
+- **Todo list:** forms that work without JS, validation errors shown in place, and every tab in sync over SSE.
+- **Live traffic:** server push and polling side by side, on simulated traffic, with skipped `304` polls.
+- **How it's built:** the layer rules, rendered from the same table a Go test enforces.
 
 ## Start
 
@@ -25,7 +28,8 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
    ```sh
    task rename MODULE=github.com/you/your-app
    ```
-2. Replace the todo feature with your own. The `ghost-feature` skill (`.claude/skills/ghost-feature`) walks
+2. Replace the demos with your own features (delete `internal/traffic` and the welcome page when you're done
+   with them). The `ghost-feature` skill (`.claude/skills/ghost-feature`) walks
    through it: migration → query → handler → view → live updates → tests.
 3. Change the colours in `styles/app.css` (`@theme`) and the favicon in `assets/`.
 
@@ -37,7 +41,8 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 | UI | [templ](https://templ.guide) components + [htmx 4](https://four.htmx.org) (vendored) + `hx-sse` |
 | Styles | [Tailwind v4](https://tailwindcss.com) standalone CLI: config lives in CSS, no `node_modules` |
 | Data | SQLite via pure-Go `modernc.org/sqlite`, [sqlc](https://sqlc.dev) for typed queries, [goose](https://github.com/pressly/goose) migrations embedded |
-| Live | In-process event broker → SSE → `<hx-partial>` swaps |
+| Live | In-process event broker → SSE → `<hx-partial>` swaps; polling with `hx-ptag` 304s |
+| Architecture | Layers as data in `internal/arch`, enforced by a test and rendered at `/architecture` |
 | Security | Strict CSP (no inline JS/CSS), cross-origin POSTs rejected, non-root distroless image |
 
 ## Tasks
@@ -55,8 +60,11 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 
 ```
 cmd/app/              main: wiring and graceful shutdown
-internal/web/         routes, handlers, middleware
+internal/web/         routes, handlers, middleware, SSE helper
 internal/view/        templ components (pages + fragments)
+internal/todo/        demo feature: rules, storage, change signals
+internal/traffic/     demo feature: simulated metrics
+internal/arch/        layer rules + the test that enforces them
 internal/db/          migrations, queries.sql, open + migrate
 internal/store/       sqlc output (generated)
 internal/events/      in-process pub/sub for live updates

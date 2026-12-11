@@ -4,6 +4,7 @@ import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 
 const base = process.env.BASE_URL ?? 'http://localhost:8097/';
+const todos = new URL('todos', base).href;
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome', headless: true });
 const problems = [];
 const watch = (page, name) => {
@@ -20,7 +21,28 @@ try {
   const a = await ctx.newPage(); watch(a, 'tab A');
   const b = await ctx.newPage(); watch(b, 'tab B');
   await a.goto(base);
-  await b.goto(base);
+  await a.getByRole('button', { name: 'Ping the server' }).click();
+  await a.locator('#ping').getByText('Go rendered this at').waitFor();
+  step('welcome page: ping swaps in a server-rendered fragment');
+
+  await a.getByRole('link', { name: 'How it\'s built' }).click();
+  await a.locator('h3', { hasText: 'internal/todo' }).waitFor();
+  step('architecture page renders the layer table');
+
+  await a.goto(new URL('traffic', base).href);
+  const polls = [];
+  a.on('response', res => { if (res.url().includes('/traffic/feed')) polls.push(res.status()); });
+  const rps = () => a.locator('#traffic-metrics dd').first().textContent();
+  const before = await rps();
+  const bars = await a.locator('#traffic-metrics rect').count();
+  await a.waitForFunction(n => document.querySelectorAll('#traffic-metrics rect').length > n, bars, { timeout: 4000 });
+  step(`traffic metrics pushed over SSE (requests/s ${before} -> ${await rps()})`);
+  for (let i = 0; i < 40 && !polls.includes(304); i++) await a.waitForTimeout(250);
+  assert.ok(polls.includes(304), `expected a skipped poll, got ${polls}`);
+  step(`feed polled every 2 s; unchanged polls answered 304 (${polls.join(', ')})`);
+
+  await a.goto(todos);
+  await b.goto(todos);
   await a.waitForFunction(() => window.htmx?.version);
   await a.waitForTimeout(300); // let both SSE connections open
 
@@ -45,6 +67,9 @@ try {
 
   const nojs = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   await nojs.goto(base);
+  await nojs.getByRole('button', { name: 'Ping the server' }).click();
+  await nojs.getByText('Go rendered this at').waitFor();
+  await nojs.goto(todos);
   const plain = `${title} no-js`;
   await nojs.fill('#title', plain);
   await nojs.press('#title', 'Enter');

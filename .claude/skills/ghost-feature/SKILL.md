@@ -31,7 +31,20 @@ startup.
 Add named queries to `internal/db/queries.sql` (`:one`, `:many`, `:exec`, `:execrows`), then run `task sqlc`.
 Use what it generates in `internal/store`. Never write SQL strings in Go.
 
-## 3. Views (`internal/view/<feature>.templ`)
+## 3. Feature package (`internal/<feature>/`)
+
+Copy the shape of `internal/todo`:
+
+- its own types (map from `store` rows), so views don't depend on the schema
+- `*InvalidError{Message}` for input the user can fix, and `ErrNotFound`
+- a `Service` with one method per use case; it calls `store` and publishes a signal after each successful write
+- `Changes(ctx)` if anything is live
+- unit tests against a temp SQLite file, with no HTTP
+
+Register it in `internal/arch/arch.go` (Feature tier; `MayImport` store/events; forbid `net/http` and templ), and
+add it to `MayImport` for `internal/web` and `internal/view`. `task test` fails until you do.
+
+## 4. Views (`internal/view/<feature>.templ`)
 
 - A **page** component wraps `@Layout(title)`. **Fragments** are the pieces htmx swaps.
 - Every action is a real `<form method="post" action={ templ.URL(...) }>` with matching `hx-post`. Links are
@@ -45,7 +58,7 @@ Use what it generates in `internal/store`. Never write SQL strings in Go.
 
 Run `task gen` (or keep `task dev` running).
 
-## 4. Handlers (`internal/web/<feature>.go`, routes in `server.go`)
+## 5. Handlers (`internal/web/<feature>.go`, routes in `server.go`)
 
 ```go
 mux.HandleFunc("GET /notes", s.listNotes)
@@ -53,19 +66,21 @@ mux.HandleFunc("POST /notes", s.createNote)
 mux.HandleFunc("POST /notes/{id}/delete", s.deleteNote)   // forms can't send DELETE
 ```
 
-- Validate, and on failure use `s.respond(w, r, 422, fullPage, formFragment)`.
-- After a change, publish (`s.Events.Publish(events.Event{Topic: "notes"})`), then:
+- Call the feature. `errors.As(err, &invalid)` → `s.respond(w, r, 422, fullPage, formFragment)`.
+- After a successful change (the feature has already published):
   - htmx (`isHTMX(r)`): `s.render(...)` the fresh form and/or the `Update` partials
   - no JS: `http.Redirect(w, r, "/notes", http.StatusSeeOther)`
-- Missing row → `404`. Unexpected error → `s.fail(w, r, err)`.
+- `errors.Is(err, feature.ErrNotFound)` → `404`. Unexpected error → `s.fail(w, r, err)`.
+- Handlers never import `internal/store`, `internal/events` or `database/sql`.
 
-## 5. Live updates (only if other tabs or users should see changes)
+## 6. Live updates (only if the page should change without a click)
 
-Copy `streamTodos`: subscribe *before* the first send, send a snapshot when the stream connects, re-render
-`Update` on each event, and ping every 25 s. Add `hx-sse:connect="/notes/stream" hx-swap="none"` to a wrapper
-element. Events carry only a topic.
+- **Push** (frequent or instant changes): `stream(w, r, s.Notes.Changes(r.Context()), render)` in a handler,
+  and `hx-sse:connect="/notes/stream" hx-swap="none"` on a wrapper. Send `<hx-partial>`s.
+- **Poll** (slow changes, simplest): `hx-get hx-trigger="every 10s" hx-ptag={ version } hx-swap="innerMorph"`.
+  The handler answers `304` when `HX-PTag` matches the current version. `trafficFeed` is the reference.
 
-## 6. Tests
+## 7. Tests
 
 In `internal/web/web_test.go` style, using a real server and a temporary SQLite file:
 
@@ -76,7 +91,7 @@ In `internal/web/web_test.go` style, using a real server and a temporary SQLite 
 
 Extend `e2e/smoke.mjs` for anything a user clicks.
 
-## 7. Prove it
+## 8. Prove it
 
 `task check` and `task e2e` both pass, and you have watched it work in `task dev` with JS on, JS off and two
 tabs open.

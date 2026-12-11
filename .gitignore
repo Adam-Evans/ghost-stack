@@ -5,3 +5,4 @@
 *.db-shm
 *.db-wal
 e2e/node_modules/
+/.task/

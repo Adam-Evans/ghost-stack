@@ -1,40 +1,48 @@
-// Package web wires routes, handlers and middleware.
+// Package web is the HTTP layer: routes, handlers and middleware. Handlers turn
+// requests into feature calls and results into HTML; the rules live in the
+// feature packages. internal/arch enforces the boundaries.
 package web
 
 import (
 	"bytes"
-	"database/sql"
+	"context"
 	"log/slog"
 	"net/http"
 
 	"github.com/a-h/templ"
 
 	"github.com/Adam-Evans/ghost-stack/assets"
-	"github.com/Adam-Evans/ghost-stack/internal/events"
-	"github.com/Adam-Evans/ghost-stack/internal/store"
+	"github.com/Adam-Evans/ghost-stack/internal/todo"
+	"github.com/Adam-Evans/ghost-stack/internal/traffic"
+	"github.com/Adam-Evans/ghost-stack/internal/view"
 )
 
 // Deps are the long-lived things handlers share.
 type Deps struct {
-	DB     *sql.DB
-	Events *events.Broker
-	Assets *assets.Assets
-	Log    *slog.Logger
+	Todos   *todo.Service
+	Traffic *traffic.Simulator
+	Assets  *assets.Assets
+	Log     *slog.Logger
+	Health  func(context.Context) error // nil error means ready to serve
+	About   view.About                  // facts about this build, shown on the welcome page
 }
 
-type server struct {
-	Deps
-	q *store.Queries
-}
+type server struct{ Deps }
 
 // New returns the full HTTP handler: routes plus middleware.
 func New(d Deps) http.Handler {
-	s := &server{Deps: d, q: store.New(d.DB)}
+	s := &server{Deps: d}
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /assets/", d.Assets.Handler())
 	mux.HandleFunc("GET /healthz", s.health)
-	mux.HandleFunc("GET /{$}", s.home)
+	mux.HandleFunc("GET /{$}", s.welcome)
+	mux.HandleFunc("GET /welcome/ping", s.welcomePing)
+	mux.HandleFunc("GET /architecture", s.architecture)
+	mux.HandleFunc("GET /traffic", s.traffic)
+	mux.HandleFunc("GET /traffic/feed", s.trafficFeed)
+	mux.HandleFunc("GET /traffic/stream", s.streamTraffic)
+	mux.HandleFunc("GET /todos", s.todos)
 	mux.HandleFunc("POST /todos", s.createTodo)
 	mux.HandleFunc("POST /todos/{id}/toggle", s.toggleTodo)
 	mux.HandleFunc("POST /todos/{id}/delete", s.deleteTodo)
@@ -50,8 +58,8 @@ func New(d Deps) http.Handler {
 }
 
 func (s *server) health(w http.ResponseWriter, r *http.Request) {
-	if err := s.DB.PingContext(r.Context()); err != nil {
-		http.Error(w, "db unavailable", http.StatusServiceUnavailable)
+	if err := s.Health(r.Context()); err != nil {
+		http.Error(w, "not ready", http.StatusServiceUnavailable)
 		return
 	}
 	w.Write([]byte("ok"))

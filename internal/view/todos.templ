@@ -2,13 +2,13 @@ package view
 
 import (
 	"fmt"
-	"github.com/Adam-Evans/ghost-stack/internal/store"
+	"github.com/Adam-Evans/ghost-stack/internal/todo"
 )
 
 // TodoState is everything the todo page shows. Draft and Error refill the form
 // after a rejected submit.
 type TodoState struct {
-	Todos []store.Todo
+	Todos []todo.Todo
 	Draft string
 	Error string
 }
@@ -17,7 +17,8 @@ templ Home(s TodoState) {
 	@Layout("GHOST · todos") {
 		<main class="mx-auto max-w-xl px-6 py-16">
 			<header class="mb-10">
-				<h1 class="text-4xl font-black tracking-tight text-ghost-300">GHOST</h1>
+				<a href="/" class="text-xs text-ghost-50/50 hover:text-ghost-300">← Welcome</a>
+				<h1 class="mt-3 text-4xl font-black tracking-tight text-ghost-300">GHOST</h1>
 				<p class="mt-2 text-sm text-ghost-50/60">Go · HTMX · One binary · SQLite · Templ + Tailwind</p>
 			</header>
 			// One SSE connection per tab. Its events carry <hx-partial> swaps only, so the
@@ -70,7 +71,7 @@ templ AddForm(draft, errMsg string) {
 	</form>
 }
 
-templ TodoList(todos []store.Todo) {
+templ TodoList(todos []todo.Todo) {
 	<ul id="todo-list" class="divide-y divide-ghost-50/10 rounded-lg border border-ghost-50/10 bg-ink-900/60">
 		for _, t := range todos {
 			@TodoItem(t)
@@ -81,7 +82,7 @@ templ TodoList(todos []store.Todo) {
 	</ul>
 }
 
-templ TodoItem(t store.Todo) {
+templ TodoItem(t todo.Todo) {
 	<li id={ fmt.Sprintf("todo-%d", t.ID) } class="group flex items-center gap-3 px-4 py-3">
 		<form method="post" action={ templ.URL(fmt.Sprintf("/todos/%d/toggle", t.ID)) } hx-post={ fmt.Sprintf("/todos/%d/toggle", t.ID) } hx-swap="none" class="flex-1">
 			<button
@@ -102,14 +103,14 @@ templ TodoItem(t store.Todo) {
 	</li>
 }
 
-templ OpenCount(todos []store.Todo) {
+templ OpenCount(todos []todo.Todo) {
 	<span id="open-count">{ fmt.Sprint(countOpen(todos)) } open</span>
 }
 
 // Update refreshes every region that shows todos. htmx extracts each
 // <hx-partial> and swaps it into its own target; it is sent after a change and
 // down every SSE stream.
-templ Update(todos []store.Todo) {
+templ Update(todos []todo.Todo) {
 	<hx-partial hx-target="#todo-list" hx-swap="outerMorph">
 		@TodoList(todos)
 	</hx-partial>
@@ -118,7 +119,7 @@ templ Update(todos []store.Todo) {
 	</hx-partial>
 }
 
-func countOpen(todos []store.Todo) int {
+func countOpen(todos []todo.Todo) int {
 	n := 0
 	for _, t := range todos {
 		if !t.Done {

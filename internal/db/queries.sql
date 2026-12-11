@@ -9,3 +9,9 @@ UPDATE todos SET done = NOT done WHERE id = ? RETURNING *;
 
 -- name: DeleteTodo :execrows
 DELETE FROM todos WHERE id = ?;
+
+-- name: CountTodos :one
+SELECT count(*) FROM todos;
+
+-- name: SQLiteVersion :one
+SELECT CAST(sqlite_version() AS TEXT);

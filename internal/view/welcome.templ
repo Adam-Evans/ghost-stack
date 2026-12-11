@@ -1,0 +1,226 @@
+package view
+
+import "fmt"
+
+// About describes this build and its environment for the welcome page.
+type About struct {
+	GoVersion     string
+	SQLiteVersion string
+	DBPath        string
+	Dev           bool
+}
+
+// Welcome is the first-run splash page. Delete it once you build your own home
+// page: this file, internal/web/welcome.go, and the welcome routes in server.go.
+templ Welcome(info About, todos int64, ping string) {
+	@Layout("GHOST · it's alive") {
+		<main class="mx-auto max-w-4xl px-6 pb-24">
+			@welcomeHero(info, ping)
+			@welcomeFacts(info, todos)
+			@welcomeDemos()
+			@welcomeFlow()
+			@welcomeNext()
+			@welcomeMap()
+			<footer class="mt-20 border-t border-ghost-50/10 pt-6 text-xs text-ghost-50/40">
+				This page is yours to delete. It lives in <code class="text-ghost-300">internal/view/welcome.templ</code> and <code class="text-ghost-300">internal/web/welcome.go</code>.
+			</footer>
+		</main>
+	}
+}
+
+templ welcomeHero(info About, ping string) {
+	<section class="relative pt-20 pb-14 text-center">
+		<div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-80 max-w-2xl rounded-full bg-ghost-500/20 blur-3xl"></div>
+		<p class="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
+			<span class="size-1.5 animate-pulse rounded-full bg-emerald-400"></span>
+			Running
+			if info.Dev {
+				· dev mode, live reload on
+			}
+		</p>
+		<img src={ asset(ctx, "favicon.svg") } alt="" class="mx-auto mt-8 size-16 motion-safe:animate-bounce [animation-duration:3s]"/>
+		<h1 class="mt-4 text-6xl font-black tracking-tight text-ghost-300 sm:text-7xl">GHOST</h1>
+		<p class="mt-4 font-mono text-sm text-ghost-50/70 sm:text-base">
+			@letter("G", "o")
+			<span class="text-ghost-50/30">·</span>
+			@letter("H", "TMX")
+			<span class="text-ghost-50/30">·</span>
+			@letter("O", "ne binary")
+			<span class="text-ghost-50/30">·</span>
+			@letter("S", "QLite")
+			<span class="text-ghost-50/30">·</span>
+			@letter("T", "empl + Tailwind")
+		</p>
+		<p class="mx-auto mt-6 max-w-xl text-lg text-ghost-50/80">
+			The server renders HTML and the browser swaps it in.
+			No React, no Node, no JSON API, no client-side store. It ships as one file.
+		</p>
+		<div class="mt-10 flex flex-wrap items-center justify-center gap-3">
+			<a href="#demos" class="rounded-lg bg-ghost-500 px-6 py-3 font-semibold text-white shadow-lg shadow-ghost-500/25 hover:bg-ghost-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ghost-300">
+				See the demos ↓
+			</a>
+			<form method="get" action="/welcome/ping" hx-get="/welcome/ping" hx-target="#ping" hx-swap="innerHTML">
+				<button class="rounded-lg border border-ghost-50/15 px-6 py-3 font-semibold text-ghost-50 hover:border-ghost-400 hover:text-ghost-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ghost-300">
+					Ping the server
+				</button>
+			</form>
+		</div>
+		<p id="ping" aria-live="polite" class="mt-4 min-h-6 font-mono text-sm text-ghost-300">
+			if ping != "" {
+				@Ping(ping)
+			}
+		</p>
+	</section>
+}
+
+templ letter(initial, rest string) {
+	<span><span class="font-bold text-ghost-300">{ initial }</span>{ rest }</span>
+}
+
+// Ping is the fragment the ping button swaps in: proof that htmx and Go are talking.
+templ Ping(msg string) {
+	{ msg }
+}
+
+templ welcomeFacts(info About, todos int64) {
+	<section aria-labelledby="facts" class="mt-6">
+		<h2 id="facts" class="text-xs font-semibold tracking-widest text-ghost-50/50 uppercase">This server, right now</h2>
+		<dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+			@fact("Go", info.GoVersion)
+			@fact("SQLite", info.SQLiteVersion)
+			@fact("Database", info.DBPath)
+			if info.Dev {
+				@fact("Assets", "from disk")
+			} else {
+				@fact("Assets", "embedded")
+			}
+			@fact("Todos stored", fmt.Sprint(todos))
+		</dl>
+	</section>
+}
+
+templ fact(label, value string) {
+	<div class="rounded-lg border border-ghost-50/10 bg-ink-900/60 px-4 py-3">
+		<dt class="text-xs text-ghost-50/50">{ label }</dt>
+		<dd class="mt-1 truncate font-mono text-sm text-ghost-50" title={ value }>{ value }</dd>
+	</div>
+}
+
+templ welcomeDemos() {
+	<section id="demos" aria-labelledby="demos-title" class="mt-16 scroll-mt-8">
+		<h2 id="demos-title" class="text-2xl font-bold">Demos</h2>
+		<p class="mt-2 text-ghost-50/60">Each one is a pattern to copy. Open them in two tabs, then try again with JavaScript off.</p>
+		<div class="mt-6 grid gap-3 sm:grid-cols-3">
+			@demo("/todos", "Todo list", "Forms that work without JS, inline validation, and every open tab kept in sync over SSE.")
+			@demo("/traffic", "Live traffic", "Polling and server push side by side, on simulated traffic. Unchanged polls are skipped with HX-PTag.")
+			@demo("/architecture", "How it's built", "The layer rules, rendered from the same table a Go test enforces on every check.")
+		</div>
+	</section>
+}
+
+templ demo(href, title, body string) {
+	<article class="group relative rounded-xl border border-ghost-50/10 bg-ink-900/60 p-5 hover:border-ghost-400/60">
+		<h3 class="font-semibold text-ghost-300">
+			<a href={ templ.URL(href) } class="after:absolute after:inset-0 focus-visible:outline-none">{ title }</a>
+			<span aria-hidden="true" class="ml-1 inline-block transition-transform group-hover:translate-x-0.5">→</span>
+		</h3>
+		<p class="mt-2 text-sm text-ghost-50/60">{ body }</p>
+	</article>
+}
+
+templ welcomeFlow() {
+	<section aria-labelledby="flow" class="mt-16">
+		<h2 id="flow" class="text-2xl font-bold">How a click works</h2>
+		<p class="mt-2 text-ghost-50/60">Here's what happens when you add a todo in the demo.</p>
+		<ol class="mt-6 grid gap-3 sm:grid-cols-4">
+			@step("1", "Browser", "htmx sends a normal form POST. With JavaScript off, the browser sends the same form itself.")
+			@step("2", "Handler → feature", "The handler calls internal/todo, which validates, writes to SQLite through typed sqlc queries, and publishes “todos changed”.")
+			@step("3", "templ", "The same components that build the page render just the changed parts as HTML.")
+			@step("4", "Every tab", "htmx swaps the HTML in. Other open tabs get the same HTML pushed over server-sent events.")
+		</ol>
+	</section>
+}
+
+templ step(n, title, body string) {
+	<li class="relative rounded-xl border border-ghost-50/10 bg-ink-900/60 p-5">
+		<span class="grid size-7 place-items-center rounded-full bg-ghost-500/20 font-mono text-xs font-bold text-ghost-300">{ n }</span>
+		<h3 class="mt-3 font-semibold">{ title }</h3>
+		<p class="mt-1 text-sm text-ghost-50/60">{ body }</p>
+	</li>
+}
+
+templ welcomeNext() {
+	<section aria-labelledby="next" class="mt-16">
+		<h2 id="next" class="text-2xl font-bold">Make it yours</h2>
+		<ol class="mt-6 space-y-4">
+			@next("1", "Give it your module path", "Rewrites go.mod and every import, then rebuilds.") {
+				@cmd("task rename MODULE=github.com/you/your-app")
+			}
+			@next("2", "Build your first feature", "Migration, then query, handler, view, live updates and tests. Ask your agent to use the ghost-feature skill, or follow AGENTS.md yourself.") {
+				@cmd("claude \"use the ghost-feature skill to add notes\"")
+			}
+			@next("3", "Make it look like yours", "Colours and fonts are CSS variables under @theme. The favicon is in assets/.") {
+				@cmd("styles/app.css")
+			}
+			@next("4", "Delete this page", "Remove the two welcome files and the welcome routes in internal/web/server.go, then point / at your own page.") {
+				@cmd("internal/view/welcome.templ  internal/web/welcome.go")
+			}
+			@next("5", "Ship it", "One static binary or a 14 MB distroless image. docs/deploy.md covers Docker, Fly.io, a VPS and backups.") {
+				@cmd("task check && task docker")
+			}
+		</ol>
+	</section>
+}
+
+templ next(n, title, body string) {
+	<li class="flex gap-4 rounded-xl border border-ghost-50/10 bg-ink-900/60 p-5">
+		<span class="grid size-7 shrink-0 place-items-center rounded-full bg-ghost-500 font-mono text-xs font-bold text-white">{ n }</span>
+		<div class="min-w-0 flex-1">
+			<h3 class="font-semibold">{ title }</h3>
+			<p class="mt-1 text-sm text-ghost-50/60">{ body }</p>
+			<div class="mt-3">
+				{ children... }
+			</div>
+		</div>
+	</li>
+}
+
+templ cmd(text string) {
+	<code class="block overflow-x-auto rounded-md bg-ink-950 px-3 py-2 font-mono text-sm whitespace-pre text-ghost-300 ring-1 ring-ghost-50/10">{ text }</code>
+}
+
+templ welcomeMap() {
+	<section aria-labelledby="map" class="mt-16 grid gap-8 sm:grid-cols-2">
+		<div>
+			<h2 id="map" class="text-2xl font-bold">Where things live</h2>
+			<dl class="mt-6 space-y-2 text-sm">
+				@place("internal/web/", "routes, handlers, middleware")
+				@place("internal/todo/", "demo feature: rules + storage")
+				@place("internal/traffic/", "demo feature: simulated metrics")
+				@place("internal/arch/", "layer rules, enforced by a test")
+				@place("internal/view/", "templ pages and fragments")
+				@place("internal/db/", "migrations and queries.sql")
+								@place("styles/app.css", "Tailwind theme")
+				@place("docs/", "architecture and deploy guides")
+			</dl>
+		</div>
+		<div>
+			<h2 class="text-2xl font-bold">Everyday commands</h2>
+			<dl class="mt-6 space-y-2 text-sm">
+				@place("task dev", "live reload on :7331")
+				@place("task test", "Go tests, in seconds")
+				@place("task check", "everything CI runs")
+				@place("task e2e", "real Chrome, JS on and off")
+				@place("task sqlc", "after editing SQL")
+				@place("task build", "release binary in bin/")
+			</dl>
+		</div>
+	</section>
+}
+
+templ place(name, what string) {
+	<div class="flex gap-3">
+		<dt class="w-36 shrink-0 font-mono text-ghost-300">{ name }</dt>
+		<dd class="text-ghost-50/60">{ what }</dd>
+	</div>
+}

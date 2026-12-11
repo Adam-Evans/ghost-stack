@@ -20,12 +20,13 @@ structure, and [docs/deploy.md](docs/deploy.md) before touching release or ops.
 
 | Change | Files |
 |---|---|
+| Feature rules | `internal/<feature>/` shaped like `internal/todo`, and registered in `internal/arch/arch.go` |
 | Schema | new `internal/db/migrations/0000N_name.sql` (goose `-- +goose Up/Down`) |
 | Query | `internal/db/queries.sql`, then `task sqlc` |
 | Route | `internal/web/server.go` (`mux.HandleFunc("METHOD /path/{id}", ...)`) |
 | Handler | `internal/web/<feature>.go` |
 | UI | `internal/view/<feature>.templ` |
-| Live updates | publish an `events.Event` after the change and add regions to an `Update` component |
+| Live updates | the feature publishes; the handler streams with `stream()` (push) or polls with `hx-ptag` (see `/traffic`) |
 | Style tokens | `styles/app.css` (`@theme`) |
 
 Adding a feature end to end is covered step by step in the `ghost-feature` skill (`.claude/skills/ghost-feature`).
@@ -44,9 +45,12 @@ Adding a feature end to end is covered step by step in the `ghost-feature` skill
    No frontend framework and no Alpine unless the owner asks.
 5. **SQL in `.sql` files only.** Never hand-edit `internal/store` or `*_templ.go`. Commit generated files with
    their sources.
-6. **Events carry no data.** Publish a topic and subscribers re-read. Don't put rows in events.
-7. **The stdlib comes first.** Justify any new dependency in the PR.
-8. **Comment why, not what.** Doc comments on exported names; other comments only for invariants, workarounds
+6. **Respect the layers in `internal/arch`.** Handlers call feature packages, never `internal/store` or
+   `database/sql`. Views render what they're given. A new package needs an entry in `arch.Layers`, or
+   `task check` fails. Change the table on purpose, with a reason; never just to get a build through.
+7. **Events carry no data.** Publish a topic and subscribers re-read. Don't put rows in events.
+8. **The stdlib comes first.** Justify any new dependency in the PR.
+9. **Comment why, not what.** Doc comments on exported names; other comments only for invariants, workarounds
    and protocol quirks.
 
 ## Done means proven

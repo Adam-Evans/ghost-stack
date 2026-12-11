@@ -9,6 +9,17 @@ import (
 	"context"
 )
 
+const countTodos = `-- name: CountTodos :one
+SELECT count(*) FROM todos
+`
+
+func (q *Queries) CountTodos(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countTodos)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createTodo = `-- name: CreateTodo :one
 INSERT INTO todos (title) VALUES (?) RETURNING id, title, done
 `
@@ -57,6 +68,17 @@ func (q *Queries) ListTodos(ctx context.Context) ([]Todo, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const sQLiteVersion = `-- name: SQLiteVersion :one
+SELECT CAST(sqlite_version() AS TEXT)
+`
+
+func (q *Queries) SQLiteVersion(ctx context.Context) (string, error) {
+	row := q.db.QueryRowContext(ctx, sQLiteVersion)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const toggleTodo = `-- name: ToggleTodo :one

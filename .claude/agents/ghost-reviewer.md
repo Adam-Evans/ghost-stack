@@ -19,11 +19,13 @@ Check:
    inline event handlers, and CDN URLs. Any change to the CSP string in `middleware.go` needs a stated reason.
 4. **Data layer.** SQL appears only in `.sql` files. `internal/store` and `*_templ.go` are not hand-edited and
    are committed together with their sources. Migrations are new files, never edits to an applied one.
-5. **Events.** Publish happens after the write succeeds. Events carry a topic, not rows. Stream handlers
+5. **Layers.** Run `go test ./internal/arch`. Any edit to `internal/arch/arch.go` that widens `MayImport` or
+   drops a `Forbidden` entry needs a stated reason. Handlers that hold business rules belong in a feature package.
+6. **Events.** Publish happens after the write succeeds. Events carry a topic, not rows. Stream handlers
    subscribe before their first send and exit on `ctx.Done()`.
-6. **Go hygiene.** Errors are wrapped or handled, not dropped. No new dependency where the stdlib would do. No
+7. **Go hygiene.** Errors are wrapped or handled, not dropped. No new dependency where the stdlib would do. No
    comments that narrate what the code does.
-7. **Proof.** Run `task check`. If a browser is available, run `task e2e` too. Report the actual output. A
+8. **Proof.** Run `task check`. If a browser is available, run `task e2e` too. Report the actual output. A
    change without a test for its new behaviour is a finding.
 
 End with a verdict: ✅ ready / 🟡 ready after the listed fixes / 🔴 not ready. Don't edit files.

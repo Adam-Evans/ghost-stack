@@ -12,6 +12,7 @@ templ Layout(title string) {
 			<link rel="stylesheet" href={ asset(ctx, "css/app.css") }/>
 			<script src={ asset(ctx, "vendor/htmx.min.js") } defer></script>
 			<script src={ asset(ctx, "vendor/hx-sse.min.js") } defer></script>
+			<script src={ asset(ctx, "vendor/hx-ptag.min.js") } defer></script>
 		</head>
 		<body hx-boost:inherited="true" class="min-h-full bg-ink-950 text-ghost-50 antialiased">
 			{ children... }
