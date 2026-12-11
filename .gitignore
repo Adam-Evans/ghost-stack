@@ -6,3 +6,8 @@
 *.db-wal
 e2e/node_modules/
 /.task/
+/dist/
+*.test
+*.out
+*.prof
+.DS_Store

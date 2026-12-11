@@ -79,8 +79,24 @@ mux.HandleFunc("POST /notes/{id}/delete", s.deleteNote)   // forms can't send DE
   and `hx-sse:connect="/notes/stream" hx-swap="none"` on a wrapper. Send `<hx-partial>`s.
 - **Poll** (slow changes, simplest): `hx-get hx-trigger="every 10s" hx-ptag={ version } hx-swap="innerMorph"`.
   The handler answers `304` when `HX-PTag` matches the current version. `trafficFeed` is the reference.
+- **Signal, then fetch** (each tab shows a different slice, e.g. filters): pass a name to `stream(..., "notes")`
+  and put `hx-get hx-trigger="notes from:#live" hx-include="#filters"` on the region. `/ops` is the reference.
 
-## 7. Tests
+The stream helper leaves out any `<hx-partial>` that hasn't changed since that connection's last event, so
+push whole `Update` components without hand-diffing. Streams aren't gzipped (see docs/performance.md), so
+keep pushed regions small and the pace sensible.
+
+## 7. JSON API (only if something other than a browser needs it)
+
+1. Add the operations and schemas to `api/openapi.yaml`. Give each a `422` response with `Error` for feature
+   rules and a `404` where an id can be missing.
+2. `task api`. The build now fails until `internal/api` implements the new `oas.Handler` methods.
+3. Implement them in `internal/api/<feature>.go` by calling the feature package, never the store. Map
+   `*InvalidError` to the `422` and `ErrNotFound` to the `404`. Add the feature to `internal/api`'s
+   `MayImport` in `internal/arch`.
+4. Test through the generated client, as `internal/api/todos_test.go` does.
+
+## 8. Tests
 
 In `internal/web/web_test.go` style, using a real server and a temporary SQLite file:
 
@@ -89,9 +105,10 @@ In `internal/web/web_test.go` style, using a real server and a temporary SQLite 
 - cross-origin POST → 403 (covered globally, but add it for any route outside the mux)
 - if live: an SSE client sees another client's change
 
-Extend `e2e/smoke.mjs` for anything a user clicks.
+Add browser checks for anything a user clicks to a new `e2e/<feature>.mjs`; `task e2e` runs every file
+there. Keep `e2e/smoke.mjs` generic.
 
-## 8. Prove it
+## 9. Prove it
 
 `task check` and `task e2e` both pass, and you have watched it work in `task dev` with JS on, JS off and two
 tabs open.

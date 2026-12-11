@@ -70,3 +70,18 @@ func (a *Assets) Handler() http.Handler {
 		files.ServeHTTP(w, r)
 	})
 }
+
+// Size is the total bytes of files whose names start with prefix, e.g. "vendor/".
+func (a *Assets) Size(prefix string) int {
+	total := 0
+	fs.WalkDir(a.fsys, ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasPrefix(path, prefix) {
+			return err
+		}
+		if info, err := d.Info(); err == nil {
+			total += int(info.Size())
+		}
+		return nil
+	})
+	return total
+}

@@ -1,0 +1,32 @@
+# /etc/systemd/system/app.service
+[Unit]
+Description=GHOST app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/app
+Environment=ADDR=127.0.0.1:8080
+Environment=DB_PATH=/var/lib/app/app.db
+# A throwaway system user owns /var/lib/app; nothing else on the box is writable.
+DynamicUser=yes
+StateDirectory=app
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

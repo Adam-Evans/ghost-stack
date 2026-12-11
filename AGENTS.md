@@ -14,6 +14,7 @@ structure, and [docs/deploy.md](docs/deploy.md) before touching release or ops.
 | Browser smoke test (real Chrome, JS on and off) | `task e2e` |
 | Regenerate templ | `task gen` (runs automatically in `dev`, `build`, `check`) |
 | Regenerate SQL code | `task sqlc` after editing migrations or `queries.sql` |
+| Regenerate the API | `task api` after editing `api/openapi.yaml` |
 | Release binary / image | `task build` / `task docker` |
 
 ## Where things go
@@ -27,6 +28,7 @@ structure, and [docs/deploy.md](docs/deploy.md) before touching release or ops.
 | Handler | `internal/web/<feature>.go` |
 | UI | `internal/view/<feature>.templ` |
 | Live updates | the feature publishes; the handler streams with `stream()` (push) or polls with `hx-ptag` (see `/traffic`) |
+| JSON endpoint | `api/openapi.yaml` first, then `task api`, then implement the new `oas.Handler` method in `internal/api/<feature>.go` |
 | Style tokens | `styles/app.css` (`@theme`) |
 
 Adding a feature end to end is covered step by step in the `ghost-feature` skill (`.claude/skills/ghost-feature`).
@@ -43,8 +45,8 @@ Adding a feature end to end is covered step by step in the `ghost-feature` skill
    extension rather than loosening the policy.
 4. **Native HTML before JS.** Use `<dialog>`, `popover`, `<details>`, `commandfor`/`command` invokers and CSS.
    No frontend framework and no Alpine unless the owner asks.
-5. **SQL in `.sql` files only.** Never hand-edit `internal/store` or `*_templ.go`. Commit generated files with
-   their sources.
+5. **SQL in `.sql` files only; API shapes in `api/openapi.yaml` only.** Never hand-edit `internal/store`,
+   `internal/api/oas` or `*_templ.go`. Commit generated files with their sources.
 6. **Respect the layers in `internal/arch`.** Handlers call feature packages, never `internal/store` or
    `database/sql`. Views render what they're given. A new package needs an entry in `arch.Layers`, or
    `task check` fails. Change the table on purpose, with a reason; never just to get a build through.

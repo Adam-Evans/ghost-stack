@@ -1,0 +1,5 @@
+# /etc/caddy/Caddyfile. Caddy fetches and renews the TLS certificate itself.
+# The app compresses its own responses, so no encode directive here.
+example.com {
+	reverse_proxy 127.0.0.1:8080
+}

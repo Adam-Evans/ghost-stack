@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/url"
@@ -15,7 +16,9 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-//go:embed migrations/*.sql
+// all: keeps the folder embeddable while it holds only .gitkeep.
+//
+//go:embed all:migrations
 var migrations embed.FS
 
 // Open creates the database file if needed and migrates it to the latest schema.
@@ -51,6 +54,9 @@ func migrate(ctx context.Context, conn *sql.DB) error {
 		return err
 	}
 	p, err := goose.NewProvider(goose.DialectSQLite3, conn, sub)
+	if errors.Is(err, goose.ErrNoMigrations) {
+		return nil // a fresh app with no tables yet
+	}
 	if err != nil {
 		return fmt.Errorf("migrations: %w", err)
 	}

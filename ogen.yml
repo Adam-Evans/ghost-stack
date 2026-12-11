@@ -1,0 +1,6 @@
+# Options for `task api` (ogen). Tracing is off to keep OpenTelemetry out of
+# the binary; turn "ogen/otel" back on if you adopt it.
+generator:
+  features:
+    enable: [server/spec]
+    disable: [ogen/otel, webhooks/client, webhooks/server]

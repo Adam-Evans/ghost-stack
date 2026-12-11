@@ -56,6 +56,11 @@ tasks:
     desc: Regenerate templ components
     cmds: [go tool templ generate]
 
+  api:
+    desc: Regenerate internal/api/oas from api/openapi.yaml (ogen)
+    sources: [api/openapi.yaml, ogen.yml]
+    cmds: [go tool ogen --target internal/api/oas --package oas --clean api/openapi.yaml]
+
   sqlc:
     desc: Regenerate internal/store from migrations + queries.sql (first run compiles sqlc, ~1 min)
     sources: [internal/db/migrations/*.sql, internal/db/queries.sql, sqlc.yaml]
@@ -78,13 +83,14 @@ tasks:
       - go test -race ./...
 
   fresh:
-    desc: Fail if regenerating templ, sqlc or CSS output would change any file
+    desc: Fail if regenerating templ, ogen, sqlc or CSS output would change any file
     deps: [setup]
     cmds:
       - |
-        sum() { find . -path ./e2e -prune -o \( -name '*_templ.go' -o -path './internal/store/*.go' -o -path './{{.CSS_OUT}}' \) -print | sort | xargs sha256sum | sha256sum; }
+        sum() { find . -path ./e2e -prune -o \( -name '*_templ.go' -o -path './internal/store/*.go' -o -path './internal/api/oas/*.go' -o -path './{{.CSS_OUT}}' \) -print | sort | xargs sha256sum | sha256sum; }
         before=$(sum)
         go tool templ generate >/dev/null
+        go tool ogen --target internal/api/oas --package oas --clean api/openapi.yaml 2>/dev/null
         go run github.com/sqlc-dev/sqlc/cmd/sqlc@{{.SQLC_VERSION}} generate
         {{.TAILWIND}} -i {{.CSS_IN}} -o {{.CSS_OUT}} --minify 2>/dev/null
         [ "$before" = "$(sum)" ] || { echo "generated files were stale and have been regenerated: review and commit them"; exit 1; }
@@ -93,11 +99,29 @@ tasks:
     desc: Build a static binary at bin/app
     deps: [gen, css]
     env: { CGO_ENABLED: "0" }
-    cmds: ['go build -trimpath -ldflags="-s -w" -o bin/app ./cmd/app']
+    vars:
+      VERSION: { sh: git describe --tags --always --dirty 2>/dev/null || echo dev }
+    cmds: ['go build -trimpath -ldflags="-s -w -X main.version={{.VERSION}}" -o bin/app ./cmd/app']
 
   docker:
     desc: Build the container image
-    cmds: ['docker build -t {{.IMAGE | default "ghost-app"}} .']
+    vars:
+      VERSION: { sh: git describe --tags --always --dirty 2>/dev/null || echo dev }
+    cmds: ['docker build --build-arg VERSION={{.VERSION}} -t {{.IMAGE | default "ghost-app"}} .']
+
+  # demo:start
+  init:
+    desc: "Start a project from the template: task init MODULE=github.com/you/your-app (renames, then clears the demos)"
+    requires: { vars: [MODULE] }
+    cmds:
+      - task: rename
+        vars: { MODULE: "{{.MODULE}}" }
+      - task: strip-demos
+
+  strip-demos:
+    desc: Delete the welcome page and all demos, leaving a starter home page
+    cmds: [sh scripts/strip-demos.sh]
+  # demo:end
 
   rename:
     desc: "Make this template your project: task rename MODULE=github.com/you/thing"
@@ -106,7 +130,13 @@ tasks:
       - |
         old=$(go list -m)
         go mod edit -module "{{.MODULE}}"
-        grep -rlF "$old" --include='*.go' --include='*.templ' --include='*.md' . | xargs perl -pi -e "s#\Q$old\E#{{.MODULE}}#g"
+        grep -rlF "$old" --include='*.go' --include='*.templ' . | xargs perl -pi -e "s#\Q$old\E#{{.MODULE}}#g"
+        # Deploy files name the repo and its ghcr.io image (always lower case).
+        case "{{.MODULE}}" in github.com/*)
+          oldimg=ghcr.io/$(echo "${old#github.com/}" | tr A-Z a-z)
+          newimg=ghcr.io/$(echo "{{.MODULE}}" | sed 's#^github.com/##' | tr A-Z a-z)
+          grep -rlF -e "$old" -e "$oldimg" deploy | xargs perl -pi -e "s#\Q$oldimg\E#$newimg#g; s#\Q$old\E#{{.MODULE}}#g"
+        esac
         go tool templ generate && go build ./... && echo "renamed $old -> {{.MODULE}}"
 
   e2e:
@@ -120,4 +150,6 @@ tasks:
         ADDR=localhost:{{.PORT}} DB_PATH="$tmp/e2e.db" ./bin/app 2>"$tmp/app.log" & pid=$!
         trap 'kill $pid; rm -rf "$tmp"' EXIT
         for i in $(seq 50); do curl -sf localhost:{{.PORT}}/healthz >/dev/null && break; sleep 0.1; done
-        BASE_URL=http://localhost:{{.PORT}}/ node e2e/smoke.mjs
+        for f in e2e/smoke.mjs $(ls e2e/*.mjs | grep -v -e smoke.mjs -e lib.mjs); do
+          echo "# $f"; BASE_URL=http://localhost:{{.PORT}}/ node "$f" || exit 1
+        done

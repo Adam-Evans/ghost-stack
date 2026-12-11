@@ -3,11 +3,16 @@
 **G**o · **H**TMX · **O**ne binary · **S**QLite · **T**empl + Tailwind
 
 A starting point for web apps where the server renders HTML and keeps the state, and the browser swaps it in.
-It needs no React, no Node in the app, no JSON API and no client-side store. A release is one static binary of
-about 11 MB (a 14 MB container) with templates, CSS, JS and migrations compiled in.
+It needs no React, no Node in the app and no client-side store. A release is one static binary of about 13 MB
+(a 14 MB container) with templates, CSS, JS, migrations and the API spec compiled in.
 
-Run it and open http://localhost:7331 for a welcome page with three demos:
+Run it and open http://localhost:7331 for a welcome page with five demos:
 
+- **Ops console:** a busy work dashboard with live KPIs, a searchable task table with actions, service
+  health, team, activity and a chart. It measures its own weight: 0.26 ms to render, 22 KB of gzipped JS and
+  CSS, and no app JavaScript. See [performance.md](docs/performance.md).
+- **JSON API:** spec-first with [ogen](https://ogen.dev). `api/openapi.yaml` generates routing, validation and
+  a typed client, and writes through the API show up live in open tabs.
 - **Todo list:** forms that work without JS, validation errors shown in place, and every tab in sync over SSE.
 - **Live traffic:** server push and polling side by side, on simulated traffic, with skipped `304` polls.
 - **How it's built:** the layer rules, rendered from the same table a Go test enforces.
@@ -24,13 +29,14 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 
 ## Make it yours
 
-1. On GitHub use **Use this template** (or clone it), then:
+1. On GitHub use **Use this template** (or clone it), look around the demos, then:
    ```sh
-   task rename MODULE=github.com/you/your-app
+   task init MODULE=github.com/you/your-app
    ```
-2. Replace the demos with your own features (delete `internal/traffic` and the welcome page when you're done
-   with them). The `ghost-feature` skill (`.claude/skills/ghost-feature`) walks
-   through it: migration → query → handler → view → live updates → tests.
+   That sets your module path, deletes the welcome page and every demo, leaves a starter home page, and
+   re-runs the tests. The demos stay in this repo as the reference for each pattern.
+2. Build your features. The `ghost-feature` skill (`.claude/skills/ghost-feature`) walks through it:
+   migration → query → feature package → handler → view → live updates → API → tests.
 3. Change the colours in `styles/app.css` (`@theme`) and the favicon in `assets/`.
 
 ## Stack
@@ -41,9 +47,11 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 | UI | [templ](https://templ.guide) components + [htmx 4](https://four.htmx.org) (vendored) + `hx-sse` |
 | Styles | [Tailwind v4](https://tailwindcss.com) standalone CLI: config lives in CSS, no `node_modules` |
 | Data | SQLite via pure-Go `modernc.org/sqlite`, [sqlc](https://sqlc.dev) for typed queries, [goose](https://github.com/pressly/goose) migrations embedded |
+| API | Spec-first OpenAPI 3.1 with [ogen](https://ogen.dev): generated routing, validation and client |
 | Live | In-process event broker → SSE → `<hx-partial>` swaps; polling with `hx-ptag` 304s |
 | Architecture | Layers as data in `internal/arch`, enforced by a test and rendered at `/architecture` |
 | Security | Strict CSP (no inline JS/CSS), cross-origin POSTs rejected, non-root distroless image |
+| Delivery | CI on every PR; tag → GitHub release binaries + multi-arch GHCR image; VPS, Compose, Kubernetes and Argo CD files in `deploy/` |
 
 ## Tasks
 
@@ -54,6 +62,9 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 | `task check` | generated files fresh + vet + race tests (what CI runs) |
 | `task e2e` | real Chrome: two live tabs, JS off, no CSP violations |
 | `task sqlc` | regenerate `internal/store` after SQL changes |
+| `task api` | regenerate `internal/api/oas` after editing `api/openapi.yaml` |
+| `task init MODULE=…` | rename the module and delete the demos (start of a project) |
+| `task strip-demos` | delete the welcome page and demos only |
 | `task build` / `task docker` | release binary / image |
 
 ## Layout
@@ -62,21 +73,27 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 cmd/app/              main: wiring and graceful shutdown
 internal/web/         routes, handlers, middleware, SSE helper
 internal/view/        templ components (pages + fragments)
+internal/api/         JSON API handlers; internal/api/oas is ogen output (generated)
+api/openapi.yaml      the API contract
 internal/todo/        demo feature: rules, storage, change signals
 internal/traffic/     demo feature: simulated metrics
+internal/ops/         demo feature: simulated operations console
 internal/arch/        layer rules + the test that enforces them
 internal/db/          migrations, queries.sql, open + migrate
 internal/store/       sqlc output (generated)
 internal/events/      in-process pub/sub for live updates
 assets/               embedded static files (htmx vendored here)
 styles/app.css        Tailwind input
-e2e/                  browser smoke test
-docs/                 architecture and deploy guides
+e2e/                  browser tests: smoke.mjs (any app) + demos.mjs
+deploy/               systemd + Caddy, Compose, Kubernetes (kustomize), Argo CD
+docs/                 architecture, deploy, delivery and performance guides
 .claude/              agent skills, reviewer subagent, permissions
 ```
 
 ## Docs
 
 - [Architecture](docs/architecture.md): diagrams, request flow, invariants, and where it stops scaling
-- [Deploying](docs/deploy.md): Docker, Fly.io, VPS + Caddy, backups, release checklist
+- [Deploying](docs/deploy.md): VPS + binary (with costs), Docker Compose, Kubernetes, backups
+- [Delivery](docs/delivery.md): idea → PR → tag → release → deploy, Argo CD, migrations, rollback
+- [Performance](docs/performance.md): measured throughput, render cost, payload and memory
 - [Agent guide](AGENTS.md): rules for Claude, Codex and other coding agents

@@ -47,6 +47,7 @@ const listTodos = `-- name: ListTodos :many
 SELECT id, title, done FROM todos ORDER BY id
 `
 
+// demo:start
 func (q *Queries) ListTodos(ctx context.Context) ([]Todo, error) {
 	rows, err := q.db.QueryContext(ctx, listTodos)
 	if err != nil {
@@ -71,9 +72,11 @@ func (q *Queries) ListTodos(ctx context.Context) ([]Todo, error) {
 }
 
 const sQLiteVersion = `-- name: SQLiteVersion :one
+
 SELECT CAST(sqlite_version() AS TEXT)
 `
 
+// demo:end
 func (q *Queries) SQLiteVersion(ctx context.Context) (string, error) {
 	row := q.db.QueryRowContext(ctx, sQLiteVersion)
 	var column_1 string

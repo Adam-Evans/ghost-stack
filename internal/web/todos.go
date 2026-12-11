@@ -19,7 +19,7 @@ func (s *server) todos(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, http.StatusOK, view.Home(view.TodoState{Todos: todos}))
+	s.render(w, r, http.StatusOK, view.Todos(view.TodoState{Todos: todos}))
 }
 
 func (s *server) createTodo(w http.ResponseWriter, r *http.Request) {
@@ -35,7 +35,7 @@ func (s *server) createTodo(w http.ResponseWriter, r *http.Request) {
 		}
 		draft := strings.TrimSpace(title)
 		s.respond(w, r, http.StatusUnprocessableEntity,
-			view.Home(view.TodoState{Todos: todos, Draft: draft, Error: invalid.Message}),
+			view.Todos(view.TodoState{Todos: todos, Draft: draft, Error: invalid.Message}),
 			view.AddForm(draft, invalid.Message))
 		return
 	}
@@ -68,7 +68,8 @@ func (s *server) deleteTodo(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := s.Todos.Delete(r.Context(), id); err != nil {
+	// Already gone (another tab got there first) is the outcome the user wanted.
+	if err := s.Todos.Delete(r.Context(), id); err != nil && !errors.Is(err, todo.ErrNotFound) {
 		s.fail(w, r, err)
 		return
 	}

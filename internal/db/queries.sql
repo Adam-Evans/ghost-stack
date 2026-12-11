@@ -1,3 +1,4 @@
+-- demo:start
 -- name: ListTodos :many
 SELECT * FROM todos ORDER BY id;
 
@@ -12,6 +13,7 @@ DELETE FROM todos WHERE id = ?;
 
 -- name: CountTodos :one
 SELECT count(*) FROM todos;
+-- demo:end
 
 -- name: SQLiteVersion :one
 SELECT CAST(sqlite_version() AS TEXT);

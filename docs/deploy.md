@@ -1,7 +1,17 @@
 # Deploying
 
-A release is one static binary (about 11 MB) or a distroless image (about 14 MB). It needs a writable folder
-for the SQLite file and nothing else.
+A release is one static binary (about 13 MB) or a distroless image (about 14 MB, amd64 and arm64). It needs a
+writable folder for the SQLite file and nothing else. Pick the simplest option that fits:
+
+| | Best for | Moving parts | Rough monthly cost (Dec 2026) |
+|---|---|---|---|
+| [1. VPS + binary](#1-a-vps-running-the-binary) | most apps; the default | systemd + Caddy | €4–7 |
+| [2. VPS + Docker Compose](#2-docker-compose) | you already run containers | Docker + Caddy container | €4–7 |
+| [3. Kubernetes](#3-kubernetes) | your company already has a cluster | Deployment + PVC + Ingress, Argo CD | $10–25 managed, or free on an existing cluster |
+
+Every option runs **one instance**: the event broker lives in memory and SQLite has one writer. One small VPS
+serves a lot of traffic with this stack (see [performance.md](performance.md)); to grow past it, see "Where it
+stops scaling" in [architecture.md](architecture.md).
 
 | Setting | Default | Notes |
 |---|---|---|
@@ -9,134 +19,123 @@ for the SQLite file and nothing else.
 | `DB_PATH` | `data/app.db` (`/data/app.db` in the image) | The folder is created if missing. Put it on persistent storage. |
 | `DEV` | unset | `true` serves assets from disk and logs as text. Never set it in production. |
 
-Health check: `GET /healthz` returns `200 ok` when the database answers.
-Shutdown: on `SIGTERM` the server closes SSE streams and drains other requests for up to 10 s.
-
-**Run one instance.** The event broker lives in memory and SQLite has a single writer. To run more, see
-"Where it stops scaling" in [architecture.md](architecture.md).
-
-**Proxies and SSE.** Live updates use long-lived `text/event-stream` responses. The server pings every 25 s and
-sends `X-Accel-Buffering: no`. Make sure your proxy doesn't buffer or time out those responses (see each option
-below).
+- **Health:** `GET /healthz` returns `200 ok` when the database answers. `app healthcheck` runs the same check
+  from inside a container with no shell or curl.
+- **Version:** builds are stamped from `git describe` (`-X main.version`); it's logged at start and returned by
+  `GET /api/v1/status`.
+- **Shutdown:** on `SIGTERM` the server closes SSE streams and drains other requests for up to 10 s.
+- **Proxies and SSE:** live updates are long-lived `text/event-stream` responses. The server pings every 25 s
+  and sends `X-Accel-Buffering: no`. Caddy, Traefik and ingress-nginx pass them through as they are.
+- **Compression:** the app gzips its own responses, SSE included, so don't add compression at the proxy.
 
 ---
 
-## 1. Docker, anywhere
+## 1. A VPS running the binary
+
+The cheapest and simplest option, with the fewest parts to break: one Linux box, systemd keeps the process up,
+Caddy terminates TLS with automatic Let's Encrypt certificates.
+
+**Where.** Any provider with a 1–2 vCPU, 1–4 GB box will do. Prices are estimates from December 2026; check the
+provider before buying.
+
+| Provider | Plan | Approx. price | Notes |
+|---|---|---|---|
+| Hetzner (EU, US, SG) | CX23: 2 vCPU, 4 GB, 40 GB | €5.49–5.99/mo | Best value; ARM CAX11 about the same. Prices rose in April and June 2026. |
+| DigitalOcean | Basic droplet: 1 vCPU, 512 MB–1 GB | $4–6/mo | Easy UI, many regions |
+| Vultr | Cloud Compute: 1 vCPU, 0.5–1 GB | $2.50–6/mo | Cheapest tier is IPv6-only in some regions; IPv4 may cost extra |
+
+Sources: [Hetzner pricing (devshot)](https://devshot.co/blog/hetzner-cloud-pricing),
+[CX22→CX23 2026 (cloudhim)](https://www.cloudhim.com/pricing-costs/hetzner-cx22-pricing-2026),
+[DigitalOcean vs Vultr 2026 (DEV)](https://dev.to/kimcomplete/cheap-vps-in-2026-digitalocean-and-vultr-compared-with-our-value-picks-340j),
+[DigitalOcean droplets (vpssos)](https://vpssos.com/digitalocean-vps-pricing/).
+
+**Why it's cost-effective.** The app idles at a few MB of RAM, so a 512 MB box runs it. You pay for backups and
+a domain, and that's the bill. Managed platforms charge per instance, per GB of volume, and for egress; the
+VPS bundles all three.
+
+**Set up once** (Debian or Ubuntu, as a sudo user):
 
 ```sh
-task docker                       # builds image "ghost-app"
-docker run -d --name app -p 8080:8080 -v app-data:/data --restart unless-stopped ghost-app
-curl localhost:8080/healthz
-```
-
-The image runs as a non-root user (uid 65532) and has no shell. Its `/data` folder is owned by that user, and
-the named volume keeps the database across upgrades.
-
-*Verified: built and health-checked locally (Docker 28).*
-
-## 2. Fly.io
-
-```sh
-fly launch --no-deploy            # pick a name and region; say no to databases
-fly volumes create data --size 1  # same region as the app
-```
-
-Add to `fly.toml`:
-
-```toml
-[mounts]
-  source = "data"
-  destination = "/data"
-
-[http_service]
-  internal_port = 8080
-  force_https = true
-  auto_stop_machines = "stop"
-  auto_start_machines = true
-  min_machines_running = 0
-
-[[http_service.checks]]
-  method = "GET"
-  path = "/healthz"
-  interval = "30s"
-  timeout = "5s"
-```
-
-```sh
-fly deploy
-fly scale count 1                 # one machine: in-memory broker + one SQLite volume
-```
-
-Fly's proxy passes SSE through without buffering. A stopped machine drops open streams, and `hx-sse`
-reconnects when the machine wakes.
-
-*Not verified from this template: check against current Fly docs before relying on it.*
-
-## 3. A VPS with systemd + Caddy
-
-Build and copy the binary:
-
-```sh
-GOOS=linux GOARCH=amd64 task build    # or arm64
-scp bin/app server:/usr/local/bin/app
-```
-
-`/etc/systemd/system/app.service`:
-
-```ini
-[Unit]
-Description=GHOST app
-After=network-online.target
-
-[Service]
-ExecStart=/usr/local/bin/app
-Environment=ADDR=127.0.0.1:8080
-Environment=DB_PATH=/var/lib/app/app.db
-DynamicUser=yes
-StateDirectory=app
-Restart=on-failure
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-
-[Install]
-WantedBy=multi-user.target
-```
-
-`/etc/caddy/Caddyfile` (Caddy gets the TLS certificate and handles compression):
-
-```caddyfile
-example.com {
-    encode zstd gzip
-    reverse_proxy 127.0.0.1:8080
-}
-```
-
-Caddy flushes `text/event-stream` responses straight away, so SSE needs no extra settings.
-
-```sh
-sudo systemctl daemon-reload && sudo systemctl enable --now app
+sudo apt install -y caddy
+sudo cp Caddyfile /etc/caddy/Caddyfile   # from deploy/vps/, with your domain in it
 sudo systemctl reload caddy
 ```
 
-*Not verified from this template.*
+Point your domain's A/AAAA records at the box first, so Caddy can get a certificate.
+
+**Deploy** from your machine:
+
+```sh
+deploy/vps/deploy.sh you@your-server        # add arm64 for ARM boxes
+```
+
+The script builds for Linux, uploads the binary beside the live one, installs
+[`deploy/vps/app.service`](../deploy/vps/app.service), swaps the binary, restarts, and puts the previous binary
+back if `/healthz` doesn't answer within 10 s. The unit runs the app as a throwaway user that can write only
+`/var/lib/app`.
+
+Restarting drops open SSE connections for about a second; `hx-sse` reconnects by itself.
+
+## 2. Docker Compose
+
+[`deploy/compose/compose.yaml`](../deploy/compose/compose.yaml) runs the image with a read-only filesystem,
+all capabilities dropped and a named volume for `/data`, plus Caddy for TLS.
+
+```sh
+cd deploy/compose
+printf 'DOMAIN=app.example.com\nIMAGE=ghcr.io/you/your-app\nTAG=1.2.3\n' > .env
+docker compose up -d
+docker compose ps        # app shows "healthy" once /healthz answers
+```
+
+To upgrade, change `TAG` and run `docker compose up -d` again. Images come from the release workflow
+([delivery.md](delivery.md)), or build one locally with `task docker`.
+
+## 3. Kubernetes
+
+[`deploy/k8s`](../deploy/k8s) is a kustomize base plus a `prod` overlay:
+
+- **Deployment** with `replicas: 1` and `strategy: Recreate`, because the old pod must release the volume and
+  stop writing before the new one starts. It runs as non-root with a read-only root filesystem and no
+  capabilities, with readiness and liveness probes on `/healthz`.
+- **PersistentVolumeClaim** (1 Gi, `ReadWriteOnce`) for the database.
+- **Service** and an **Ingress** (any controller; swap for a Gateway API `HTTPRoute` if your cluster uses one).
+
+```sh
+kubectl apply -k deploy/k8s/overlays/prod
+kubectl -n app rollout status deploy/app
+```
+
+Set your host in the overlay's Ingress patch and your image in its `images:` block. For GitOps with Argo CD,
+see [delivery.md](delivery.md#argo-cd).
+
+**Cost.** On a cluster you already have, it costs a pod's worth of resources (50m CPU and 64 Mi requested).
+A dedicated cluster just for this costs more than a VPS and adds nothing for a single-instance app:
+DigitalOcean's control plane is free (or $40/mo for high availability) plus about $12/mo per node, and
+Hetzner has no managed Kubernetes. Sources:
+[DigitalOcean Kubernetes pricing](https://docs.digitalocean.com/products/kubernetes/details/pricing),
+[managed Kubernetes compared 2026](https://k8s-pricing.pages.dev/blog/managed-kubernetes-pricing-compared-2026/).
+
+*Verified for this template: the image builds for amd64 and arm64 and reports healthy; the Compose app runs
+healthy read-only; the kustomize output passes `kubeconform -strict` and the Argo CD Application passes against
+its CRD schema; the release workflow passes actionlint. Not yet applied to a live cluster.*
 
 ## Backups
 
 SQLite is a file, so copying it is the backup, but copy it safely while it's live:
 
-- **Continuous:** [Litestream](https://litestream.io) streams the WAL to S3-compatible storage. On a VPS, run it
-  as its own systemd service pointed at `/var/lib/app/app.db`. In containers, run it as a sidecar on the same
-  volume.
-- **Snapshot:** `sqlite3 /var/lib/app/app.db ".backup /backups/app-$(date +%F).db"`, which is safe while the
-  app is running. Don't `cp` a live WAL database.
+- **Continuous:** [Litestream](https://litestream.io) streams the WAL to S3-compatible storage (Hetzner Object
+  Storage, Cloudflare R2, Backblaze B2). On a VPS run it as its own systemd service; in Compose or Kubernetes,
+  as a sidecar on the same volume.
+- **Snapshot:** `sqlite3 /var/lib/app/app.db ".backup /backups/app-$(date +%F).db"` is safe while the app is
+  running. Don't `cp` a live WAL database.
 
 Test a restore before you need one.
 
 ## Release checklist
 
-1. `task check` passes: generated files are fresh, vet is clean, and tests pass with `-race`.
-2. `task e2e` passes: live tabs, no-JS mode and no CSP violations.
+1. `task check` and `task e2e` pass (CI runs both on every PR).
+2. The tag's release workflow is green: binaries attached, image pushed.
 3. `DEV` is unset in production.
 4. The data folder is on a volume and backups are running.
 5. `/healthz` is wired to the platform's health check.

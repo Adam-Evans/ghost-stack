@@ -1,6 +1,9 @@
 package view
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // About describes this build and its environment for the welcome page.
 type About struct {
@@ -22,7 +25,7 @@ templ Welcome(info About, todos int64, ping string) {
 			@welcomeNext()
 			@welcomeMap()
 			<footer class="mt-20 border-t border-ghost-50/10 pt-6 text-xs text-ghost-50/40">
-				This page is yours to delete. It lives in <code class="text-ghost-300">internal/view/welcome.templ</code> and <code class="text-ghost-300">internal/web/welcome.go</code>.
+				This page and the demos disappear when you run <code class="text-ghost-300">task init</code> or <code class="text-ghost-300">task strip-demos</code>.
 			</footer>
 		</main>
 	}
@@ -110,7 +113,9 @@ templ welcomeDemos() {
 	<section id="demos" aria-labelledby="demos-title" class="mt-16 scroll-mt-8">
 		<h2 id="demos-title" class="text-2xl font-bold">Demos</h2>
 		<p class="mt-2 text-ghost-50/60">Each one is a pattern to copy. Open them in two tabs, then try again with JavaScript off.</p>
-		<div class="mt-6 grid gap-3 sm:grid-cols-3">
+		<div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:[&>:first-child]:col-span-2">
+			@demo("/ops", "Ops console", "A busy work dashboard: KPIs, live task table with search and actions, service health, team, activity. It measures its own weight.")
+			@demo("/api/v1/openapi.json", "JSON API", "Spec-first with ogen: api/openapi.yaml generates routing, validation and a typed client. Try curl -X POST /api/v1/todos and watch an open /todos tab update.")
 			@demo("/todos", "Todo list", "Forms that work without JS, inline validation, and every open tab kept in sync over SSE.")
 			@demo("/traffic", "Live traffic", "Polling and server push side by side, on simulated traffic. Unchanged polls are skipped with HX-PTag.")
 			@demo("/architecture", "How it's built", "The layer rules, rendered from the same table a Go test enforces on every check.")
@@ -121,7 +126,13 @@ templ welcomeDemos() {
 templ demo(href, title, body string) {
 	<article class="group relative rounded-xl border border-ghost-50/10 bg-ink-900/60 p-5 hover:border-ghost-400/60">
 		<h3 class="font-semibold text-ghost-300">
-			<a href={ templ.URL(href) } class="after:absolute after:inset-0 focus-visible:outline-none">{ title }</a>
+			<a
+				href={ templ.URL(href) }
+				class="after:absolute after:inset-0 focus-visible:outline-none"
+				if strings.HasPrefix(href, "/api/") {
+					hx-boost="false"
+				}
+			>{ title }</a>
 			<span aria-hidden="true" class="ml-1 inline-block transition-transform group-hover:translate-x-0.5">→</span>
 		</h3>
 		<p class="mt-2 text-sm text-ghost-50/60">{ body }</p>
@@ -153,8 +164,8 @@ templ welcomeNext() {
 	<section aria-labelledby="next" class="mt-16">
 		<h2 id="next" class="text-2xl font-bold">Make it yours</h2>
 		<ol class="mt-6 space-y-4">
-			@next("1", "Give it your module path", "Rewrites go.mod and every import, then rebuilds.") {
-				@cmd("task rename MODULE=github.com/you/your-app")
+			@next("1", "Make it your project", "Sets your module path everywhere, then clears the demos and this page. Look around first: the demos are the reference for the patterns.") {
+				@cmd("task init MODULE=github.com/you/your-app")
 			}
 			@next("2", "Build your first feature", "Migration, then query, handler, view, live updates and tests. Ask your agent to use the ghost-feature skill, or follow AGENTS.md yourself.") {
 				@cmd("claude \"use the ghost-feature skill to add notes\"")
@@ -162,8 +173,8 @@ templ welcomeNext() {
 			@next("3", "Make it look like yours", "Colours and fonts are CSS variables under @theme. The favicon is in assets/.") {
 				@cmd("styles/app.css")
 			}
-			@next("4", "Delete this page", "Remove the two welcome files and the welcome routes in internal/web/server.go, then point / at your own page.") {
-				@cmd("internal/view/welcome.templ  internal/web/welcome.go")
+			@next("4", "Clear the demos", "Deletes this page and every demo, leaves a starter home page, and re-runs the tests. Run task init when you start a project; it renames and clears in one go.") {
+				@cmd("task strip-demos")
 			}
 			@next("5", "Ship it", "One static binary or a 14 MB distroless image. docs/deploy.md covers Docker, Fly.io, a VPS and backups.") {
 				@cmd("task check && task docker")

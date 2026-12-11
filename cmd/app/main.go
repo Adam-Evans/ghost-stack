@@ -10,22 +10,35 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"runtime"
 	"syscall"
 	"time"
 
 	"github.com/Adam-Evans/ghost-stack/assets"
+	"github.com/Adam-Evans/ghost-stack/internal/api"
 	"github.com/Adam-Evans/ghost-stack/internal/config"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
-	"github.com/Adam-Evans/ghost-stack/internal/events"
 	"github.com/Adam-Evans/ghost-stack/internal/store"
+	"github.com/Adam-Evans/ghost-stack/internal/web"
+
+	// demo:start
+	"runtime"
+
+	"github.com/Adam-Evans/ghost-stack/internal/events"
+	"github.com/Adam-Evans/ghost-stack/internal/ops"
 	"github.com/Adam-Evans/ghost-stack/internal/todo"
 	"github.com/Adam-Evans/ghost-stack/internal/traffic"
 	"github.com/Adam-Evans/ghost-stack/internal/view"
-	"github.com/Adam-Evans/ghost-stack/internal/web"
+	// demo:end
 )
 
+// version is set at build time: go build -ldflags "-X main.version=v1.2.3".
+var version = "dev"
+
 func main() {
+	// Distroless images have no shell or curl, so container health checks run the binary itself.
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(healthcheck(config.Load(os.Getenv).Addr))
+	}
 	if err := run(context.Background(), os.Getenv); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
@@ -54,18 +67,30 @@ func run(ctx context.Context, getenv func(string) string) error {
 	if err != nil {
 		return fmt.Errorf("sqlite version: %w", err)
 	}
-	broker := events.NewBroker()
-	// The simulator only feeds the /traffic demo; delete it with internal/traffic.
-	sim := traffic.NewSimulator(uint64(time.Now().UnixNano()), broker)
-	go sim.Run(ctx)
+	log.Info("database ready", "path", cfg.DBPath, "sqlite", sqliteVersion, "version", version)
 
 	deps := web.Deps{
-		Todos:   todo.NewService(conn, broker),
-		Traffic: sim,
-		Assets:  a,
-		Log:     log,
-		Health:  conn.PingContext,
-		About:   view.About{GoVersion: runtime.Version(), SQLiteVersion: sqliteVersion, DBPath: cfg.DBPath, Dev: cfg.Dev},
+		Assets: a,
+		Log:    log,
+		Health: conn.PingContext,
+	}
+	apiDeps := api.Deps{Version: version, Log: log, Health: conn.PingContext}
+
+	// demo:start
+	broker := events.NewBroker()
+	sim := traffic.NewSimulator(uint64(time.Now().UnixNano()), broker)
+	go sim.Run(ctx)
+	console := ops.New(uint64(time.Now().UnixNano()), broker, time.Now())
+	go console.Run(ctx)
+	deps.Todos = todo.NewService(conn, broker)
+	deps.Traffic = sim
+	deps.Ops = console
+	deps.About = view.About{GoVersion: runtime.Version(), SQLiteVersion: sqliteVersion, DBPath: cfg.DBPath, Dev: cfg.Dev}
+	apiDeps.Todos = deps.Todos
+	// demo:end
+
+	if deps.API, err = api.New(apiDeps); err != nil {
+		return fmt.Errorf("api: %w", err)
 	}
 
 	// Request contexts derive from baseCtx. Cancelling it at shutdown ends open SSE
@@ -110,4 +135,27 @@ func newLogger(dev bool) *slog.Logger {
 		return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	}
 	return slog.New(slog.NewJSONHandler(os.Stderr, nil))
+}
+
+func healthcheck(addr string) int {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "healthcheck:", err)
+		return 1
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "localhost"
+	}
+	client := http.Client{Timeout: 3 * time.Second}
+	res, err := client.Get("http://" + net.JoinHostPort(host, port) + "/healthz")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "healthcheck:", err)
+		return 1
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		fmt.Fprintln(os.Stderr, "healthcheck: status", res.StatusCode)
+		return 1
+	}
+	return 0
 }

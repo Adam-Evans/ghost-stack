@@ -6,25 +6,36 @@ package web
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/a-h/templ"
 
 	"github.com/Adam-Evans/ghost-stack/assets"
+
+	// demo:start
+	"github.com/Adam-Evans/ghost-stack/internal/ops"
 	"github.com/Adam-Evans/ghost-stack/internal/todo"
 	"github.com/Adam-Evans/ghost-stack/internal/traffic"
 	"github.com/Adam-Evans/ghost-stack/internal/view"
+	// demo:end
 )
 
 // Deps are the long-lived things handlers share.
 type Deps struct {
+	Assets *assets.Assets
+	Log    *slog.Logger
+	Health func(context.Context) error // nil error means ready to serve
+	API    http.Handler                // the JSON API from internal/api, mounted at /api/
+
+	// demo:start
 	Todos   *todo.Service
 	Traffic *traffic.Simulator
-	Assets  *assets.Assets
-	Log     *slog.Logger
-	Health  func(context.Context) error // nil error means ready to serve
-	About   view.About                  // facts about this build, shown on the welcome page
+	Ops     *ops.Console
+	About   view.About // facts about this build, shown on the welcome page
+	// demo:end
 }
 
 type server struct{ Deps }
@@ -36,22 +47,36 @@ func New(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /assets/", d.Assets.Handler())
 	mux.HandleFunc("GET /healthz", s.health)
+	if d.API != nil {
+		mux.Handle("/api/", d.API)
+	}
+	// demo:replace mux.HandleFunc("GET /{$}", s.home)
+
+	// Demo routes. `task init` removes them along with the demo packages.
+	// demo:start
 	mux.HandleFunc("GET /{$}", s.welcome)
 	mux.HandleFunc("GET /welcome/ping", s.welcomePing)
 	mux.HandleFunc("GET /architecture", s.architecture)
 	mux.HandleFunc("GET /traffic", s.traffic)
 	mux.HandleFunc("GET /traffic/feed", s.trafficFeed)
 	mux.HandleFunc("GET /traffic/stream", s.streamTraffic)
+	mux.HandleFunc("GET /ops", s.ops)
+	mux.HandleFunc("GET /ops/tasks", s.opsTasks)
+	mux.HandleFunc("POST /ops/tasks/{id}/{action}", s.opsAction)
+	mux.HandleFunc("GET /ops/stream", s.streamOps)
+	mux.HandleFunc("GET /ops/speed", s.opsSpeed)
 	mux.HandleFunc("GET /todos", s.todos)
 	mux.HandleFunc("POST /todos", s.createTodo)
 	mux.HandleFunc("POST /todos/{id}/toggle", s.toggleTodo)
 	mux.HandleFunc("POST /todos/{id}/delete", s.deleteTodo)
 	mux.HandleFunc("GET /todos/stream", s.streamTodos)
+	// demo:end
 
 	var h http.Handler = mux
 	h = withAssets(d.Assets, h)
 	h = http.NewCrossOriginProtection().Handler(h)
 	h = securityHeaders(h)
+	h = compress(h)
 	h = logRequests(d.Log, h)
 	h = recoverPanics(d.Log, h)
 	return h
@@ -85,10 +110,13 @@ func (s *server) respond(w http.ResponseWriter, r *http.Request, status int, pag
 // render buffers so a template error becomes a clean 500, not half a page.
 func (s *server) render(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {
 	var buf bytes.Buffer
+	start := time.Now()
 	if err := c.Render(r.Context(), &buf); err != nil {
 		s.fail(w, r, err)
 		return
 	}
+	// Visible in the browser's network panel, so render cost is always one click away.
+	w.Header().Set("Server-Timing", fmt.Sprintf("render;dur=%.3f", float64(time.Since(start).Microseconds())/1000))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	w.Write(buf.Bytes())

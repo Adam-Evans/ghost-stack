@@ -87,8 +87,12 @@ func (s *Service) Toggle(ctx context.Context, id int64) (Todo, error) {
 
 // Delete succeeds when the todo is already gone: another tab may have beaten us to it.
 func (s *Service) Delete(ctx context.Context, id int64) error {
-	if _, err := s.q.DeleteTodo(ctx, id); err != nil {
+	n, err := s.q.DeleteTodo(ctx, id)
+	if err != nil {
 		return err
+	}
+	if n == 0 {
+		return ErrNotFound
 	}
 	s.changed()
 	return nil
