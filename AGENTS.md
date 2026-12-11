@@ -34,6 +34,14 @@ structure, and [docs/deploy.md](docs/deploy.md) before touching release or ops.
 
 Adding a feature end to end is covered step by step in the `ghost-feature` skill (`.claude/skills/ghost-feature`).
 
+## How work flows
+
+1. **Issue first.** Use a template in `.github/ISSUE_TEMPLATE/` and give it an `area:*` and a `type:*` label.
+   Ideas nobody asked for become `parking-lot` issues, not extra work in the current change.
+2. **Branch** as `<type>/<issue>-<slug>`, e.g. `feature/12-background-jobs`.
+3. **PR** using the template, with `Closes #<issue>`. `main` is protected: changes land only through a PR,
+   with the `check` CI job green, and are squash-merged.
+
 ## Rules
 
 1. **Works without JavaScript.** Every action is a real form or link. htmx attributes go on top. Non-htmx POSTs
