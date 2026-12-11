@@ -47,11 +47,18 @@ try {
   assert.ok(statuses.length > 0 && statuses.every(s => s.trim() === 'Running'), `running filter shows ${statuses}`);
   step(`status filter: ${statuses.length} running tasks, nothing else`);
 
-  const first = a.locator('#ops-task-rows tr').first();
-  const id = (await first.getAttribute('id')).replace('task-', '');
-  await first.getByRole('button', { name: `Complete #${id}` }).click();
-  await a.locator(`#task-${id}`).waitFor({ state: 'detached', timeout: 3000 });
-  step(`completing #${id} drops it from the running view`);
+  // The simulator moves tasks every second, so the row we pick can change under us; retry with a fresh pick.
+  let completed = '';
+  for (let attempt = 0; attempt < 5 && !completed; attempt++) {
+    const id = (await a.locator('#ops-task-rows tr').first().getAttribute('id')).replace('task-', '');
+    try {
+      await a.locator(`#task-${id}`).getByRole('button', { name: `Complete #${id}` }).click({ timeout: 1500 });
+      await a.locator(`#task-${id}`).waitFor({ state: 'detached', timeout: 3000 });
+      completed = id;
+    } catch { /* the row moved before the click landed */ }
+  }
+  assert.ok(completed, 'could not complete a running task in 5 tries');
+  step(`completing #${completed} drops it from the running view`);
 
   await a.fill('#ops-q', 'gateway');
   await a.waitForTimeout(700);
@@ -64,10 +71,10 @@ try {
   await opsNoJS.getByText('No tasks match.').waitFor();
   step('ops filters work as a plain GET form with JavaScript off');
 
-  await a.goto(todos);
-  await b.goto(todos);
-  await a.waitForFunction(() => window.htmx?.version);
-  await a.waitForTimeout(300); // let both SSE connections open
+  // Wait for each tab's stream to open, not a fixed delay: slow CI runners need longer.
+  const streamOpen = (page) => page.waitForResponse(r => r.url().includes('/todos/stream'), { timeout: 10000 });
+  await Promise.all([streamOpen(a), a.goto(todos)]);
+  await Promise.all([streamOpen(b), b.goto(todos)]);
 
   const title = `ghost ${Date.now()}`;
   await a.fill('#title', title);
