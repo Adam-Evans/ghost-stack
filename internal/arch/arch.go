@@ -128,7 +128,16 @@ var Layers = []Layer{
 	{
 		Path: "internal/auth", Tier: "Feature",
 		Role:      "Identity: accounts, server-side sessions, passwords (argon2id), passkeys, email links, OIDC sign-in.",
-		MayImport: []string{"internal/store"},
+		MayImport: []string{"internal/store", "internal/jobs"},
+		Forbidden: map[string]string{
+			"net/http":             whyNoHTTP,
+			"github.com/a-h/templ": whyNoHTML,
+		},
+	},
+	{
+		Path: "internal/jobs", Tier: "Data",
+		Role:      "Background jobs in SQLite: enqueue inside a transaction, retries with backoff, schedules, clean shutdown.",
+		MayImport: []string{"internal/store", "internal/obs"},
 		Forbidden: map[string]string{
 			"net/http":             whyNoHTTP,
 			"github.com/a-h/templ": whyNoHTML,

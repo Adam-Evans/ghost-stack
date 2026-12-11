@@ -57,6 +57,8 @@ flowchart TD
     web --> assets["assets"]
     web --> auth["internal/auth<br/>Feature: identity"]
     auth --> store
+    auth --> jobs["internal/jobs<br/>Data: job queue"]
+    jobs --> store
     main --> mail["internal/mail<br/>Foundation: email"]
     view --> todo["internal/todo<br/>Feature (demo)"]
     view --> traffic["internal/traffic<br/>Feature (demo)"]
@@ -225,6 +227,7 @@ SSE streams send it. If you add a region that shows todos, add it to `Update` an
 | sqlc + goose | Typed Go generated from plain SQL. Migrations are embedded and run at startup. |
 | Sentry + OpenTelemetry | Sentry for errors costs 1 MB, so it's always compiled in and off until `SENTRY_DSN` is set. OpenTelemetry costs 11 MB, so it sits behind the `otel` build tag. Both feed any vendor; see [observability.md](observability.md). |
 | Built-in identity | Sessions, passkeys and passwords are a few hundred lines over libraries that do the cryptography (`go-webauthn`, `x/crypto/argon2`, `go-oidc`). There's no identity server to run, and OIDC brings in Keycloak or Authentik when a team needs one. See [identity.md](identity.md). |
+| Jobs in SQLite | A queue table plus one atomic claim statement gives durable jobs, retries and schedules with no Redis or broker to run. A job enqueued in a transaction exists only if it commits. One process runs about 3,300 jobs/s on a laptop (benchmark below), far more than most apps need. Move to a dedicated queue when several processes must share the work. |
 | ogen | Spec-first JSON API: routing, validation and a client generated from OpenAPI, on plain `net/http`, with no reflection. |
 | SSE (not WebSockets) | Plain HTTP that works through proxies, with reconnect built into `hx-sse`. Updates only flow from server to browser; the browser sends changes as normal requests. |
 

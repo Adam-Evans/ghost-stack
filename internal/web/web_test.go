@@ -12,15 +12,15 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Adam-Evans/ghost-stack/assets"
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/jobs"
 	"github.com/Adam-Evans/ghost-stack/internal/web"
 
 	// demo:start
-	"time"
-
 	"github.com/Adam-Evans/ghost-stack/internal/events"
 	"github.com/Adam-Evans/ghost-stack/internal/ops"
 	"github.com/Adam-Evans/ghost-stack/internal/todo"
@@ -40,10 +40,16 @@ func newServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	authSvc, err := auth.NewService(conn, auth.Config{BaseURL: "http://localhost", Mailer: testOutbox})
+	queue := jobs.New(conn, jobs.Options{Poll: 10 * time.Millisecond})
+	authSvc, err := auth.NewService(conn, auth.Config{BaseURL: "http://localhost", Mailer: testOutbox, Jobs: queue})
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The real worker loop, stopped before the database closes (cleanups run last-in, first-out).
+	ctx, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { queue.Run(ctx); close(done) }()
+	t.Cleanup(func() { stop(); <-done })
 	deps := web.Deps{
 		Assets: a,
 		Log:    slog.New(slog.NewTextHandler(io.Discard, nil)),

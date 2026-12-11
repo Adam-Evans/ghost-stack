@@ -73,6 +73,9 @@ DELETE FROM passkeys WHERE id = ? AND user_id = ?;
 -- name: CreateLoginToken :exec
 INSERT INTO login_tokens (token_hash, user_id, expires_at) VALUES (?, ?, ?);
 
+-- name: DeleteExpiredLoginTokens :execrows
+DELETE FROM login_tokens WHERE expires_at <= ?;
+
 -- name: UseLoginToken :one
 DELETE FROM login_tokens WHERE token_hash = ? AND expires_at > ? RETURNING user_id;
 
@@ -81,3 +84,47 @@ SELECT user_id FROM identities WHERE issuer = ? AND subject = ?;
 
 -- name: CreateIdentity :exec
 INSERT INTO identities (issuer, subject, user_id) VALUES (?, ?, ?);
+
+-- Background jobs (internal/jobs)
+
+-- name: EnqueueJob :exec
+INSERT INTO jobs (kind, payload, run_at, max_attempts, unique_key, created_at)
+VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT (unique_key) DO NOTHING;
+
+-- Claim is one statement, and SQLite runs one writer at a time, so two workers
+-- can never take the same job. A running job whose lock has expired belonged to
+-- a process that died, and is taken again.
+-- name: ClaimJob :one
+UPDATE jobs
+SET state = 'running', attempts = attempts + 1, locked_until = sqlc.arg(locked_until)
+WHERE id = (
+    SELECT due.id FROM jobs AS due
+    WHERE (due.state = 'queued' AND due.run_at <= sqlc.arg(now))
+       OR (due.state = 'running' AND due.locked_until < sqlc.arg(now))
+    ORDER BY due.run_at, due.id
+    LIMIT 1
+)
+RETURNING id, kind, payload, attempts, max_attempts;
+
+-- name: FinishJob :exec
+DELETE FROM jobs WHERE id = ?;
+
+-- name: RetryJob :exec
+UPDATE jobs SET state = 'queued', run_at = ?, last_error = ? WHERE id = ?;
+
+-- name: ReleaseJob :exec
+UPDATE jobs SET state = 'queued', attempts = attempts - 1 WHERE id = ?;
+
+-- The unique key is cleared so a dead scheduled job doesn't block the next one.
+-- name: KillJob :exec
+UPDATE jobs SET state = 'dead', run_at = ?, last_error = ?, unique_key = NULL WHERE id = ?;
+
+-- name: DeleteDeadJobs :execrows
+DELETE FROM jobs WHERE state = 'dead' AND run_at < ?;
+
+-- name: JobCounts :many
+SELECT state, count(*) AS n FROM jobs GROUP BY state ORDER BY state;
+
+-- name: DeadJobs :many
+SELECT id, kind, attempts, last_error FROM jobs WHERE state = 'dead' ORDER BY id;

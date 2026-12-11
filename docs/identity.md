@@ -65,6 +65,8 @@ func (s *server) invoices(w http.ResponseWriter, r *http.Request) {
 - Without `SMTP_URL`: links are written to the log in `DEV=true`, and the option is switched off in production.
   A sign-in link in a production log would be a key to that account.
 - Asking for a link reveals nothing: the page says the same thing whether or not the email has an account.
+- Links are sent by a background job (`internal/jobs`), so requests for real and unknown accounts take the same
+  time. The job holds only the user ID and makes the token when it sends, so no working link is ever stored.
 - The link opens a page with a "Sign in" button rather than signing in on `GET`, because mail scanners open
   every link in a message and would spend the one-time token first.
 
@@ -104,5 +106,6 @@ or remove them.
   verified addresses before first use, send a link at sign-up and gate features on it.
 - **Roles and permissions:** these depend on the app. Add a column or table, and check it in the feature
   package, not in handlers.
+- **Expired sessions and links** are deleted by an hourly job.
 - **Sessions survive restarts but rate limits don't:** the limiter is in memory per process, which is right for
   one binary. With several replicas, move it to SQLite or Redis.

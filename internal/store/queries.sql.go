@@ -10,6 +10,48 @@ import (
 	"database/sql"
 )
 
+const claimJob = `-- name: ClaimJob :one
+UPDATE jobs
+SET state = 'running', attempts = attempts + 1, locked_until = ?1
+WHERE id = (
+    SELECT due.id FROM jobs AS due
+    WHERE (due.state = 'queued' AND due.run_at <= ?2)
+       OR (due.state = 'running' AND due.locked_until < ?2)
+    ORDER BY due.run_at, due.id
+    LIMIT 1
+)
+RETURNING id, kind, payload, attempts, max_attempts
+`
+
+type ClaimJobParams struct {
+	LockedUntil int64
+	Now         int64
+}
+
+type ClaimJobRow struct {
+	ID          int64
+	Kind        string
+	Payload     []byte
+	Attempts    int64
+	MaxAttempts int64
+}
+
+// Claim is one statement, and SQLite runs one writer at a time, so two workers
+// can never take the same job. A running job whose lock has expired belonged to
+// a process that died, and is taken again.
+func (q *Queries) ClaimJob(ctx context.Context, arg ClaimJobParams) (ClaimJobRow, error) {
+	row := q.db.QueryRowContext(ctx, claimJob, arg.LockedUntil, arg.Now)
+	var i ClaimJobRow
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.Payload,
+		&i.Attempts,
+		&i.MaxAttempts,
+	)
+	return i, err
+}
+
 const countTodos = `-- name: CountTodos :one
 SELECT count(*) FROM todos
 `
@@ -139,6 +181,69 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deadJobs = `-- name: DeadJobs :many
+SELECT id, kind, attempts, last_error FROM jobs WHERE state = 'dead' ORDER BY id
+`
+
+type DeadJobsRow struct {
+	ID        int64
+	Kind      string
+	Attempts  int64
+	LastError string
+}
+
+func (q *Queries) DeadJobs(ctx context.Context) ([]DeadJobsRow, error) {
+	rows, err := q.db.QueryContext(ctx, deadJobs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DeadJobsRow
+	for rows.Next() {
+		var i DeadJobsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Attempts,
+			&i.LastError,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const deleteDeadJobs = `-- name: DeleteDeadJobs :execrows
+DELETE FROM jobs WHERE state = 'dead' AND run_at < ?
+`
+
+func (q *Queries) DeleteDeadJobs(ctx context.Context, runAt int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteDeadJobs, runAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const deleteExpiredLoginTokens = `-- name: DeleteExpiredLoginTokens :execrows
+DELETE FROM login_tokens WHERE expires_at <= ?
+`
+
+func (q *Queries) DeleteExpiredLoginTokens(ctx context.Context, expiresAt int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteExpiredLoginTokens, expiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deleteExpiredSessions = `-- name: DeleteExpiredSessions :execrows
 DELETE FROM sessions WHERE seen_at < ? OR created_at < ?
 `
@@ -211,6 +316,44 @@ func (q *Queries) DeleteTodo(ctx context.Context, id int64) (int64, error) {
 	return result.RowsAffected()
 }
 
+const enqueueJob = `-- name: EnqueueJob :exec
+
+INSERT INTO jobs (kind, payload, run_at, max_attempts, unique_key, created_at)
+VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT (unique_key) DO NOTHING
+`
+
+type EnqueueJobParams struct {
+	Kind        string
+	Payload     []byte
+	RunAt       int64
+	MaxAttempts int64
+	UniqueKey   sql.NullString
+	CreatedAt   int64
+}
+
+// Background jobs (internal/jobs)
+func (q *Queries) EnqueueJob(ctx context.Context, arg EnqueueJobParams) error {
+	_, err := q.db.ExecContext(ctx, enqueueJob,
+		arg.Kind,
+		arg.Payload,
+		arg.RunAt,
+		arg.MaxAttempts,
+		arg.UniqueKey,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const finishJob = `-- name: FinishJob :exec
+DELETE FROM jobs WHERE id = ?
+`
+
+func (q *Queries) FinishJob(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, finishJob, id)
+	return err
+}
+
 const identityUser = `-- name: IdentityUser :one
 SELECT user_id FROM identities WHERE issuer = ? AND subject = ?
 `
@@ -225,6 +368,54 @@ func (q *Queries) IdentityUser(ctx context.Context, arg IdentityUserParams) (int
 	var user_id int64
 	err := row.Scan(&user_id)
 	return user_id, err
+}
+
+const jobCounts = `-- name: JobCounts :many
+SELECT state, count(*) AS n FROM jobs GROUP BY state ORDER BY state
+`
+
+type JobCountsRow struct {
+	State string
+	N     int64
+}
+
+func (q *Queries) JobCounts(ctx context.Context) ([]JobCountsRow, error) {
+	rows, err := q.db.QueryContext(ctx, jobCounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []JobCountsRow
+	for rows.Next() {
+		var i JobCountsRow
+		if err := rows.Scan(&i.State, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const killJob = `-- name: KillJob :exec
+UPDATE jobs SET state = 'dead', run_at = ?, last_error = ?, unique_key = NULL WHERE id = ?
+`
+
+type KillJobParams struct {
+	RunAt     int64
+	LastError string
+	ID        int64
+}
+
+// The unique key is cleared so a dead scheduled job doesn't block the next one.
+func (q *Queries) KillJob(ctx context.Context, arg KillJobParams) error {
+	_, err := q.db.ExecContext(ctx, killJob, arg.RunAt, arg.LastError, arg.ID)
+	return err
 }
 
 const listPasskeys = `-- name: ListPasskeys :many
@@ -326,6 +517,30 @@ func (q *Queries) ListTodos(ctx context.Context) ([]Todo, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const releaseJob = `-- name: ReleaseJob :exec
+UPDATE jobs SET state = 'queued', attempts = attempts - 1 WHERE id = ?
+`
+
+func (q *Queries) ReleaseJob(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, releaseJob, id)
+	return err
+}
+
+const retryJob = `-- name: RetryJob :exec
+UPDATE jobs SET state = 'queued', run_at = ?, last_error = ? WHERE id = ?
+`
+
+type RetryJobParams struct {
+	RunAt     int64
+	LastError string
+	ID        int64
+}
+
+func (q *Queries) RetryJob(ctx context.Context, arg RetryJobParams) error {
+	_, err := q.db.ExecContext(ctx, retryJob, arg.RunAt, arg.LastError, arg.ID)
+	return err
 }
 
 const sQLiteVersion = `-- name: SQLiteVersion :one

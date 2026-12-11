@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 const pw = "correct horse battery staple"
@@ -30,6 +31,24 @@ func (o *outbox) token() string {
 	_, after, _ := strings.Cut(o.last, "token=")
 	tok, _, _ := strings.Cut(after, "\n")
 	return tok
+}
+
+func (o *outbox) reset() {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.last = ""
+}
+
+func (o *outbox) wait(t *testing.T) string {
+	t.Helper()
+	for range 200 {
+		if tok := o.token(); tok != "" {
+			return tok
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("no sign-in email within 2 s")
+	return ""
 }
 
 var testOutbox = &outbox{}
@@ -144,9 +163,10 @@ func TestEmailLinkNeedsAClickNotJustAVisit(t *testing.T) {
 	srv := newServer(t)
 	signUp(t, srv.URL, "link@example.com")
 
+	testOutbox.reset()
 	res := form(t, srv.URL, "/login/link", "", url.Values{"email": {"link@example.com"}})
 	wantStatus(t, res, http.StatusSeeOther)
-	token := testOutbox.token()
+	token := testOutbox.wait(t) // sent by the background worker, not the request
 
 	// A mail scanner opening the link must not spend it.
 	res, body := getWith(t, srv.URL, "/login/link?token="+token, "", false)

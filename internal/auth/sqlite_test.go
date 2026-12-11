@@ -14,6 +14,7 @@ import (
 
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/jobs"
 )
 
 const goodPassword = "correct horse battery staple"
@@ -34,7 +35,7 @@ func (o *outbox) Send(_ context.Context, to, subject, body string) error {
 	return nil
 }
 
-func newService(t *testing.T, cfg auth.Config) (*auth.Service, *clock) {
+func newService(t *testing.T, cfg auth.Config) (*auth.Service, *clock, *jobs.Queue) {
 	t.Helper()
 	conn, err := db.Open(context.Background(), filepath.Join(t.TempDir(), "auth.db"))
 	if err != nil {
@@ -46,15 +47,17 @@ func newService(t *testing.T, cfg auth.Config) (*auth.Service, *clock) {
 	if cfg.BaseURL == "" {
 		cfg.BaseURL = "http://localhost:8080"
 	}
+	q := jobs.New(conn, jobs.Options{Now: c.Now})
+	cfg.Jobs = q
 	s, err := auth.NewService(conn, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return s, c
+	return s, c, q
 }
 
 func TestSignUpAndPasswordLogin(t *testing.T) {
-	s, _ := newService(t, auth.Config{})
+	s, _, _ := newService(t, auth.Config{})
 	ctx := context.Background()
 
 	u, err := s.SignUp(ctx, " ada@example.com ", goodPassword)
@@ -83,7 +86,7 @@ func TestSignUpAndPasswordLogin(t *testing.T) {
 }
 
 func TestPasswordLoginIsRateLimitedPerAccount(t *testing.T) {
-	s, c := newService(t, auth.Config{})
+	s, c, _ := newService(t, auth.Config{})
 	ctx := context.Background()
 	s.SignUp(ctx, "ada@example.com", goodPassword)
 	for i := range 10 {
@@ -99,7 +102,7 @@ func TestPasswordLoginIsRateLimitedPerAccount(t *testing.T) {
 }
 
 func TestSessionsExpireAndEnd(t *testing.T) {
-	s, c := newService(t, auth.Config{})
+	s, c, _ := newService(t, auth.Config{})
 	ctx := context.Background()
 	u, _ := s.SignUp(ctx, "ada@example.com", goodPassword)
 
@@ -152,15 +155,19 @@ func TestSessionsExpireAndEnd(t *testing.T) {
 
 func TestLoginLinks(t *testing.T) {
 	box := &outbox{}
-	s, c := newService(t, auth.Config{Mailer: box, BaseURL: "https://app.example.com"})
+	s, c, q := newService(t, auth.Config{Mailer: box, BaseURL: "https://app.example.com"})
 	ctx := context.Background()
 	u, _ := s.SignUp(ctx, "ada@example.com", "")
 
-	if err := s.SendLoginLink(ctx, "nobody@example.com", "ip"); err != nil || len(box.sent) != 0 {
-		t.Fatalf("unknown email: err %v, sent %d (should be silent)", err, len(box.sent))
+	s.SendLoginLink(ctx, "nobody@example.com", "ip")
+	if n, err := q.Work(ctx); err != nil || n != 0 || len(box.sent) != 0 {
+		t.Fatalf("unknown email: ran %d jobs, err %v, sent %d (should be silent)", n, err, len(box.sent))
 	}
-	if err := s.SendLoginLink(ctx, "ada@example.com", "ip"); err != nil || len(box.sent) != 1 {
-		t.Fatalf("send: %v, %d", err, len(box.sent))
+	if err := s.SendLoginLink(ctx, "ada@example.com", "ip"); err != nil || len(box.sent) != 0 {
+		t.Fatalf("send: %v; %d sent inline, want 0 (queued)", err, len(box.sent))
+	}
+	if _, err := q.Work(ctx); err != nil || len(box.sent) != 1 {
+		t.Fatalf("after Work: %v, %d sent", err, len(box.sent))
 	}
 	_, link, _ := strings.Cut(box.sent[0], "https://app.example.com/login/link?token=")
 	token, _, _ := strings.Cut(link, "\n")
@@ -175,6 +182,7 @@ func TestLoginLinks(t *testing.T) {
 	}
 
 	s.SendLoginLink(ctx, "ada@example.com", "ip")
+	q.Work(ctx)
 	_, link, _ = strings.Cut(box.sent[1], "token=")
 	token, _, _ = strings.Cut(link, "\n")
 	c.now = c.now.Add(16 * time.Minute)
@@ -184,7 +192,7 @@ func TestLoginLinks(t *testing.T) {
 }
 
 func TestPasskeyRegistrationStartsACeremony(t *testing.T) {
-	s, _ := newService(t, auth.Config{BaseURL: "https://app.example.com", AppName: "GHOST"})
+	s, _, _ := newService(t, auth.Config{BaseURL: "https://app.example.com", AppName: "GHOST"})
 	ctx := context.Background()
 	u, _ := s.SignUp(ctx, "ada@example.com", "")
 	opts, flow, err := s.BeginPasskeyRegistration(ctx, u.ID)
@@ -205,7 +213,7 @@ func TestPasskeyRegistrationStartsACeremony(t *testing.T) {
 }
 
 func TestLoginLinksAreRateLimitedPerIP(t *testing.T) {
-	s, _ := newService(t, auth.Config{Mailer: &outbox{}})
+	s, _, _ := newService(t, auth.Config{Mailer: &outbox{}})
 	ctx := context.Background()
 	for i := range 50 {
 		if err := s.SendLoginLink(ctx, fmt.Sprintf("u%d@example.com", i), "6.6.6.6"); err != nil {
@@ -217,5 +225,42 @@ func TestLoginLinksAreRateLimitedPerIP(t *testing.T) {
 	}
 	if err := s.SendLoginLink(ctx, "victim@example.com", "7.7.7.7"); err != nil {
 		t.Fatalf("other IP blocked: %v", err)
+	}
+}
+
+func TestPruneRemovesExpiredSessionsAndLinks(t *testing.T) {
+	box := &outbox{}
+	s, c, q := newService(t, auth.Config{Mailer: box})
+	ctx := context.Background()
+	u, _ := s.SignUp(ctx, "ada@example.com", "")
+	token, _ := s.StartSession(ctx, u.ID, "")
+	s.SendLoginLink(ctx, "ada@example.com", "ip")
+	q.Work(ctx)
+
+	c.now = c.now.Add(auth.IdleTimeout + time.Hour)
+	q.Enqueue(ctx, "auth.prune", struct{}{})
+	if n, err := q.Work(ctx); err != nil || n != 1 {
+		t.Fatalf("prune: ran %d, %v", n, err)
+	}
+	if _, err := s.SessionUser(ctx, token); !errors.Is(err, auth.ErrNotFound) {
+		t.Fatal("expired session survived the prune")
+	}
+}
+
+func TestLinkJobsQueuedBeforeMailIsTurnedOffDieCleanly(t *testing.T) {
+	s, _, q := newService(t, auth.Config{Mailer: &outbox{}})
+	ctx := context.Background()
+	s.SignUp(ctx, "ada@example.com", "")
+	s.SendLoginLink(ctx, "ada@example.com", "ip")
+
+	// The same database after a restart with SMTP_URL removed.
+	off, err := auth.New(nil, auth.Config{BaseURL: "http://localhost", Jobs: q})
+	if err != nil || off.EmailLinks() {
+		t.Fatalf("New = %v, links %v", err, off.EmailLinks())
+	}
+	q.Work(ctx)
+	dead, _ := q.DeadJobs(ctx)
+	if len(dead) != 1 || dead[0].Attempts != 1 || !strings.Contains(dead[0].LastError, "no mailer") {
+		t.Fatalf("dead = %+v, want one job dead on its first attempt", dead)
 	}
 }

@@ -88,7 +88,7 @@ func (idp *fakeIdP) login(t *testing.T, s *auth.Service, code string) (auth.User
 }
 
 func oidcService(t *testing.T, idp *fakeIdP) *auth.Service {
-	s, _ := newService(t, auth.Config{BaseURL: "https://app.example.com", OIDC: auth.OIDCConfig{
+	s, _, _ := newService(t, auth.Config{BaseURL: "https://app.example.com", OIDC: auth.OIDCConfig{
 		Issuer: idp.URL, ClientID: "ghost-app", ClientSecret: "secret", Name: "Corp SSO",
 	}})
 	return s
