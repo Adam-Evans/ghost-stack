@@ -9,6 +9,13 @@ type Config struct {
 	Env       string // deployment name for error reports and traces
 	SentryDSN string // report errors and panics to Sentry when set
 	DebugAddr string // serve /debug/pprof here when set; keep it private
+
+	BaseURL    string // public origin; passkeys bind to its host, emailed links use it
+	TrustProxy bool   // read the client IP from X-Forwarded-For (only behind a proxy)
+	SMTPURL    string // smtp://user:pass@host:587; empty logs email in dev, disables links otherwise
+	MailFrom   string
+
+	OIDCIssuer, OIDCClientID, OIDCClientSecret, OIDCName string
 }
 
 // Load reads settings through getenv so tests can inject their own.
@@ -20,6 +27,16 @@ func Load(getenv func(string) string) Config {
 		Env:       or(getenv("APP_ENV"), "production"),
 		SentryDSN: getenv("SENTRY_DSN"),
 		DebugAddr: getenv("DEBUG_ADDR"),
+
+		BaseURL:    or(getenv("BASE_URL"), "http://localhost:8080"),
+		TrustProxy: getenv("TRUST_PROXY") == "true",
+		SMTPURL:    getenv("SMTP_URL"),
+		MailFrom:   getenv("MAIL_FROM"),
+
+		OIDCIssuer:       getenv("OIDC_ISSUER"),
+		OIDCClientID:     getenv("OIDC_CLIENT_ID"),
+		OIDCClientSecret: getenv("OIDC_CLIENT_SECRET"),
+		OIDCName:         getenv("OIDC_NAME"),
 	}
 }
 

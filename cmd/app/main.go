@@ -16,8 +16,10 @@ import (
 
 	"github.com/Adam-Evans/ghost-stack/assets"
 	"github.com/Adam-Evans/ghost-stack/internal/api"
+	"github.com/Adam-Evans/ghost-stack/internal/auth"
 	"github.com/Adam-Evans/ghost-stack/internal/config"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/mail"
 	"github.com/Adam-Evans/ghost-stack/internal/obs"
 	"github.com/Adam-Evans/ghost-stack/internal/store"
 	"github.com/Adam-Evans/ghost-stack/internal/web"
@@ -87,10 +89,25 @@ func run(ctx context.Context, getenv func(string) string) error {
 	}
 	log.Info("database ready", "path", cfg.DBPath, "sqlite", sqliteVersion, "version", version)
 
+	authSvc, err := auth.NewService(conn, auth.Config{
+		AppName: "GHOST",
+		BaseURL: cfg.BaseURL,
+		Mailer:  newMailer(cfg, log),
+		OIDC: auth.OIDCConfig{
+			Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret, Name: cfg.OIDCName,
+		},
+	})
+	if err != nil {
+		return err
+	}
+	go authSvc.Run(ctx)
+
 	deps := web.Deps{
-		Assets: a,
-		Log:    log,
-		Health: conn.PingContext,
+		Assets:     a,
+		Log:        log,
+		Health:     conn.PingContext,
+		Auth:       authSvc,
+		TrustProxy: cfg.TrustProxy,
 	}
 	apiDeps := api.Deps{Version: version, Log: log, Health: conn.PingContext}
 
@@ -155,6 +172,24 @@ func newLogger(dev bool) *slog.Logger {
 		return slog.New(obs.LogHandler(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	}
 	return slog.New(obs.LogHandler(slog.NewJSONHandler(os.Stderr, nil)))
+}
+
+// newMailer returns the SMTP sender when configured. In dev without one, email
+// goes to the log; in production it returns nil, which turns email links off
+// rather than writing sign-in links into logs.
+func newMailer(cfg config.Config, log *slog.Logger) auth.Mailer {
+	if cfg.SMTPURL != "" {
+		m, err := mail.NewSMTP(cfg.SMTPURL, cfg.MailFrom)
+		if err != nil {
+			log.Error("email links off", "err", err)
+			return nil
+		}
+		return m
+	}
+	if cfg.Dev {
+		return mail.Log{Logger: log}
+	}
+	return nil
 }
 
 // serveDebug exposes the Go profiler on its own listener, never the public

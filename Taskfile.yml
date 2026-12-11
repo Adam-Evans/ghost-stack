@@ -49,7 +49,8 @@ tasks:
 
   dev:templ:
     internal: true
-    env: { DEV: "true", ADDR: "localhost:{{.DEV_PORT}}" }
+    # BASE_URL is the live-reload proxy, the origin your browser sees; passkeys are bound to it.
+    env: { DEV: "true", ADDR: "localhost:{{.DEV_PORT}}", BASE_URL: "http://localhost:7331" }
     cmds:
       - go tool templ generate --watch --proxy=http://localhost:{{.DEV_PORT}} --open-browser=false --cmd="go run ./cmd/app"
 
@@ -149,7 +150,7 @@ tasks:
       - cmd: test -d e2e/node_modules || npm --prefix e2e install --silent
       - |
         tmp=$(mktemp -d)
-        ADDR=localhost:{{.PORT}} DB_PATH="$tmp/e2e.db" ./bin/app 2>"$tmp/app.log" & pid=$!
+        ADDR=localhost:{{.PORT}} BASE_URL=http://localhost:{{.PORT}} DB_PATH="$tmp/e2e.db" ./bin/app 2>"$tmp/app.log" & pid=$!
         trap 'kill $pid; rm -rf "$tmp"' EXIT
         for i in $(seq 50); do curl -sf localhost:{{.PORT}}/healthz >/dev/null && break; sleep 0.1; done
         for f in e2e/smoke.mjs $(ls e2e/*.mjs | grep -v -e smoke.mjs -e lib.mjs); do

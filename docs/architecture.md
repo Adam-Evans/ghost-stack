@@ -55,6 +55,9 @@ flowchart TD
     web --> traffic
     web --> ops
     web --> assets["assets"]
+    web --> auth["internal/auth<br/>Feature: identity"]
+    auth --> store
+    main --> mail["internal/mail<br/>Foundation: email"]
     view --> todo["internal/todo<br/>Feature (demo)"]
     view --> traffic["internal/traffic<br/>Feature (demo)"]
     view --> ops["internal/ops<br/>Feature (demo)"]
@@ -221,6 +224,7 @@ SSE streams send it. If you add a region that shows todos, add it to `Update` an
 | SQLite (`modernc.org/sqlite`) | Pure Go, so `CGO_ENABLED=0` and the build is static. WAL + `busy_timeout` + `_txlock=immediate` are set in `internal/db`. |
 | sqlc + goose | Typed Go generated from plain SQL. Migrations are embedded and run at startup. |
 | Sentry + OpenTelemetry | Sentry for errors costs 1 MB, so it's always compiled in and off until `SENTRY_DSN` is set. OpenTelemetry costs 11 MB, so it sits behind the `otel` build tag. Both feed any vendor; see [observability.md](observability.md). |
+| Built-in identity | Sessions, passkeys and passwords are a few hundred lines over libraries that do the cryptography (`go-webauthn`, `x/crypto/argon2`, `go-oidc`). There's no identity server to run, and OIDC brings in Keycloak or Authentik when a team needs one. See [identity.md](identity.md). |
 | ogen | Spec-first JSON API: routing, validation and a client generated from OpenAPI, on plain `net/http`, with no reflection. |
 | SSE (not WebSockets) | Plain HTTP that works through proxies, with reconnect built into `hx-sse`. Updates only flow from server to browser; the browser sends changes as normal requests. |
 

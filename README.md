@@ -50,6 +50,7 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 | API | Spec-first OpenAPI 3.1 with [ogen](https://ogen.dev): generated routing, validation and client |
 | Live | In-process event broker → SSE → `<hx-partial>` swaps; polling with `hx-ptag` 304s |
 | Architecture | Layers as data in `internal/arch`, enforced by a test and rendered at `/architecture` |
+| Identity | Server-side sessions, passkeys, argon2id passwords, emailed sign-in links, optional OIDC (Keycloak, Authentik, Entra, Google) |
 | Security | Strict CSP (no inline JS/CSS), cross-origin POSTs rejected, non-root distroless image |
 | Observability | JSON logs with request IDs; Sentry via `SENTRY_DSN`; OpenTelemetry traces and metrics in `TAGS=otel` builds; pprof on a private port |
 | Delivery | CI on every PR; tag → GitHub release binaries + multi-arch GHCR image; VPS, Compose, Kubernetes and Argo CD files in `deploy/` |
@@ -76,6 +77,8 @@ internal/web/         routes, handlers, middleware, SSE helper
 internal/view/        templ components (pages + fragments)
 internal/api/         JSON API handlers; internal/api/oas is ogen output (generated)
 api/openapi.yaml      the API contract
+internal/auth/        accounts, sessions, passwords, passkeys, email links, OIDC
+internal/mail/        SMTP sender (or the log, in dev)
 internal/todo/        demo feature: rules, storage, change signals
 internal/traffic/     demo feature: simulated metrics
 internal/ops/         demo feature: simulated operations console
@@ -85,7 +88,7 @@ internal/store/       sqlc output (generated)
 internal/events/      in-process pub/sub for live updates
 assets/               embedded static files (htmx vendored here)
 styles/app.css        Tailwind input
-e2e/                  browser tests: smoke.mjs (any app) + demos.mjs
+e2e/                  browser tests: smoke.mjs (any app), auth.mjs (passkeys), demos.mjs
 deploy/               systemd + Caddy, Compose, Kubernetes (kustomize), Argo CD
 docs/                 architecture, deploy, delivery and performance guides
 .claude/              agent skills, reviewer subagent, permissions
@@ -97,5 +100,6 @@ docs/                 architecture, deploy, delivery and performance guides
 - [Deploying](docs/deploy.md): VPS + binary (with costs), Docker Compose, Kubernetes, backups
 - [Delivery](docs/delivery.md): idea → PR → tag → release → deploy, Argo CD, migrations, rollback
 - [Performance](docs/performance.md): measured throughput, render cost, payload and memory
+- [Identity](docs/identity.md): sign-in methods, sessions, OIDC setup, and what's deliberately left out
 - [Observability](docs/observability.md): logs, Sentry, OpenTelemetry, pprof; Elastic, Datadog and Grafana recipes
 - [Agent guide](AGENTS.md): rules for Claude, Codex and other coding agents

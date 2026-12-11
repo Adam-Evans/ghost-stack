@@ -4,8 +4,49 @@
 
 package store
 
+import (
+	"database/sql"
+)
+
+type Identity struct {
+	Issuer  string
+	Subject string
+	UserID  int64
+}
+
+type LoginToken struct {
+	TokenHash []byte
+	UserID    int64
+	ExpiresAt int64
+}
+
+type Passkey struct {
+	ID         []byte
+	UserID     int64
+	Name       string
+	Credential []byte
+	CreatedAt  int64
+	LastUsedAt sql.NullInt64
+}
+
+type Session struct {
+	TokenHash []byte
+	UserID    int64
+	CreatedAt int64
+	SeenAt    int64
+	UserAgent string
+}
+
 type Todo struct {
 	ID    int64
 	Title string
 	Done  bool
+}
+
+type User struct {
+	ID           int64
+	Email        string
+	PasswordHash sql.NullString
+	WebauthnID   []byte
+	CreatedAt    int64
 }

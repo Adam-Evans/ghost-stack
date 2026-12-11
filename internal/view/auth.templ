@@ -1,0 +1,247 @@
+package view
+
+import (
+	"context"
+	"github.com/Adam-Evans/ghost-stack/internal/auth"
+	"net/url"
+	"time"
+)
+
+type userKey struct{}
+
+// WithUser records the signed-in user's email for the header.
+func WithUser(ctx context.Context, email string) context.Context {
+	return context.WithValue(ctx, userKey{}, email)
+}
+
+func userEmail(ctx context.Context) string {
+	email, _ := ctx.Value(userKey{}).(string)
+	return email
+}
+
+templ accountBar() {
+	<nav aria-label="Account" class="flex justify-end gap-4 px-6 pt-3 text-xs text-ghost-50/60">
+		if email := userEmail(ctx); email != "" {
+			<a href="/account" class="hover:text-ghost-300">{ email }</a>
+			<form method="post" action="/logout" hx-boost="false">
+				<button class="hover:text-ghost-300">Sign out</button>
+			</form>
+		} else {
+			<a href="/login" class="hover:text-ghost-300">Sign in</a>
+			<a href="/signup" class="hover:text-ghost-300">Create account</a>
+		}
+	</nav>
+}
+
+// LoginPage is the sign-in screen. Every field refills after a rejected submit.
+type LoginPage struct {
+	Next       string
+	Email      string
+	Error      string
+	Notice     string
+	EmailLinks bool   // show "email me a link"
+	OIDCName   string // show "Sign in with …" when set
+}
+
+templ Login(p LoginPage) {
+	@Layout("Sign in") {
+		<script src={ asset(ctx, "js/passkeys.js") } defer></script>
+		<main class="mx-auto max-w-sm px-6 py-16">
+			<h1 class="text-3xl font-black tracking-tight text-ghost-300">Sign in</h1>
+			if p.Notice != "" {
+				<p role="status" class="mt-4 rounded-lg border border-ghost-400/30 bg-ghost-500/10 px-4 py-3 text-sm">{ p.Notice }</p>
+			}
+			<div data-passkey hidden class="mt-8">
+				<button type="button" data-passkey-action="login" data-passkey-status="passkey-status" data-next={ p.Next } class={ primaryButton }>
+					Sign in with a passkey
+				</button>
+				<p id="passkey-status" role="alert" class="mt-2 min-h-5 text-sm text-red-300"></p>
+			</div>
+			if p.OIDCName != "" {
+				<a href={ templ.URL("/auth/oidc/start?next=" + url.QueryEscape(p.Next)) } hx-boost="false" class={ secondaryButton + " mt-3 block text-center" }>
+					Sign in with { p.OIDCName }
+				</a>
+			}
+			<form method="post" action="/login" hx-boost="false" class="mt-8 space-y-4">
+				<input type="hidden" name="next" value={ p.Next }/>
+				@field("email", "Email", "email", p.Email, "username webauthn", p.Error)
+				@field("password", "Password", "password", "", "current-password", "")
+				if p.Error != "" {
+					<p id="email-error" role="alert" class="text-sm text-red-300">{ p.Error }</p>
+				}
+				<button class={ primaryButton }>Sign in with password</button>
+			</form>
+			if p.EmailLinks {
+				<form method="post" action="/login/link" hx-boost="false" class="mt-6 border-t border-ghost-50/10 pt-6">
+					<p class="text-sm text-ghost-50/60">No password, or forgot it? Get a one-time sign-in link:</p>
+					<div class="mt-3 flex gap-2">
+						<label for="link-email" class="sr-only">Email for a sign-in link</label>
+						<input id="link-email" name="email" type="email" required autocomplete="email" value={ p.Email } class={ inputClass + " min-w-0 flex-1" }/>
+						<button class={ secondaryButton }>Email me a link</button>
+					</div>
+				</form>
+			}
+			<p class="mt-8 text-sm text-ghost-50/60">New here? <a href="/signup" class="text-ghost-300 underline">Create an account</a></p>
+		</main>
+	}
+}
+
+// SignUpPage is the account creation screen.
+type SignUpPage struct {
+	Email string
+	Error string
+}
+
+templ SignUp(p SignUpPage) {
+	@Layout("Create account") {
+		<main class="mx-auto max-w-sm px-6 py-16">
+			<h1 class="text-3xl font-black tracking-tight text-ghost-300">Create an account</h1>
+			<form method="post" action="/signup" hx-boost="false" class="mt-8 space-y-4">
+				@field("email", "Email", "email", p.Email, "username", p.Error)
+				<div>
+					<label for="password" class="block text-sm font-medium">Password</label>
+					<p id="password-hint" class="text-xs text-ghost-50/50">At least 15 characters; a few words in a row works well. Leave it empty to sign in with a passkey or an emailed link instead.</p>
+					<input id="password" name="password" type="password" autocomplete="new-password" minlength="15" maxlength="128" aria-describedby="password-hint" class={ inputClass + " mt-1 w-full" }/>
+				</div>
+				if p.Error != "" {
+					<p id="email-error" role="alert" class="text-sm text-red-300">{ p.Error }</p>
+				}
+				<button class={ primaryButton }>Create account</button>
+			</form>
+			<p class="mt-8 text-sm text-ghost-50/60">Already have one? <a href="/login" class="text-ghost-300 underline">Sign in</a></p>
+		</main>
+	}
+}
+
+// AccountPage shows how the user signs in and where they're signed in.
+type AccountPage struct {
+	User     auth.User
+	Passkeys []auth.PasskeyInfo
+	Sessions []auth.SessionInfo
+	Notice   string
+	Error    string
+}
+
+templ Account(p AccountPage) {
+	@Layout("Your account") {
+		<script src={ asset(ctx, "js/passkeys.js") } defer></script>
+		<main class="mx-auto max-w-2xl px-6 py-16 space-y-10">
+			<header>
+				<a href="/" class="text-xs text-ghost-50/50 hover:text-ghost-300">← Home</a>
+				<h1 class="mt-3 text-3xl font-black tracking-tight text-ghost-300">Your account</h1>
+				<p class="mt-1 text-sm text-ghost-50/60">{ p.User.Email }</p>
+			</header>
+			if p.Notice != "" {
+				<p role="status" class="rounded-lg border border-ghost-400/30 bg-ghost-500/10 px-4 py-3 text-sm">{ p.Notice }</p>
+			}
+			if p.Error != "" {
+				<p role="alert" class="rounded-lg border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">{ p.Error }</p>
+			}
+			<section aria-labelledby="passkeys">
+				<h2 id="passkeys" class="text-lg font-bold">Passkeys</h2>
+				<p class="text-sm text-ghost-50/60">Sign in with your fingerprint, face or device PIN. Nothing to remember, and it can't be phished.</p>
+				<ul id="passkey-list" class="mt-4 divide-y divide-ghost-50/10 rounded-lg border border-ghost-50/10">
+					for _, k := range p.Passkeys {
+						<li class="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+							<span>
+								{ k.Name }
+								<span class="block text-xs text-ghost-50/50">Added { k.Created.Format("2 Jan 2006") } · { lastUsed(k.LastUsed) }</span>
+							</span>
+							<form method="post" action={ templ.SafeURL("/account/passkeys/" + k.ID + "/delete") }>
+								<button class="text-xs text-red-300 hover:underline" aria-label={ "Remove " + k.Name }>Remove</button>
+							</form>
+						</li>
+					}
+					if len(p.Passkeys) == 0 {
+						<li class="px-4 py-3 text-sm text-ghost-50/50">None yet.</li>
+					}
+				</ul>
+				<div data-passkey hidden class="mt-3">
+					<button type="button" data-passkey-action="register" data-passkey-status="register-status" class={ secondaryButton }>Add a passkey</button>
+					<p id="register-status" role="alert" class="mt-2 min-h-5 text-sm text-red-300"></p>
+				</div>
+			</section>
+			<section aria-labelledby="password-h">
+				<h2 id="password-h" class="text-lg font-bold">Password</h2>
+				<form method="post" action="/account/password" class="mt-3 flex flex-wrap gap-2">
+					<input type="email" name="username" value={ p.User.Email } autocomplete="username" hidden/>
+					<label for="new-password" class="sr-only">New password</label>
+					<input id="new-password" name="password" type="password" required minlength="15" maxlength="128" autocomplete="new-password" placeholder="At least 15 characters" class={ inputClass + " min-w-0 flex-1" }/>
+					<button class={ secondaryButton }>
+						if p.User.HasPassword {
+							Change password
+						} else {
+							Set a password
+						}
+					</button>
+				</form>
+			</section>
+			<section aria-labelledby="sessions">
+				<h2 id="sessions" class="text-lg font-bold">Where you're signed in</h2>
+				<ul class="mt-4 divide-y divide-ghost-50/10 rounded-lg border border-ghost-50/10">
+					for _, s := range p.Sessions {
+						<li class="flex items-center justify-between px-4 py-3 text-sm">
+							<span>
+								{ s.Device }
+								if s.Current {
+									<span class="ml-2 rounded bg-ghost-500/20 px-1.5 py-0.5 text-xs text-ghost-300">this device</span>
+								}
+							</span>
+							<span class="text-xs text-ghost-50/50">active { s.SeenAt.Format("2 Jan 15:04") }</span>
+						</li>
+					}
+				</ul>
+				if len(p.Sessions) > 1 {
+					<form method="post" action="/account/sessions/end-others" class="mt-3">
+						<button class={ secondaryButton }>Sign out everywhere else</button>
+					</form>
+				}
+			</section>
+		</main>
+	}
+}
+
+templ field(id, label, typ, value, autocomplete, errMsg string) {
+	<div>
+		<label for={ id } class="block text-sm font-medium">{ label }</label>
+		<input
+			id={ id }
+			name={ id }
+			type={ typ }
+			value={ value }
+			required
+			autocomplete={ autocomplete }
+			if errMsg != "" {
+				aria-invalid="true"
+				aria-describedby={ id + "-error" }
+			}
+			class={ inputClass + " mt-1 w-full" }
+		/>
+	</div>
+}
+
+const (
+	inputClass      = "rounded-lg border border-ghost-50/15 bg-ink-900 px-4 py-2.5 placeholder:text-ghost-50/35 focus:border-ghost-400 focus:outline-none aria-invalid:border-red-400"
+	primaryButton   = "w-full rounded-lg bg-ghost-500 px-5 py-2.5 font-semibold text-white hover:bg-ghost-400 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ghost-300"
+	secondaryButton = "rounded-lg border border-ghost-50/20 px-4 py-2.5 text-sm font-semibold hover:border-ghost-400 hover:text-ghost-300"
+)
+
+func lastUsed(t time.Time) string {
+	if t.IsZero() {
+		return "Not used yet"
+	}
+	return "Last used " + t.Format("2 Jan 2006")
+}
+
+// LinkConfirm is where an emailed sign-in link lands.
+templ LinkConfirm(token string) {
+	@Layout("Sign in") {
+		<main class="mx-auto max-w-sm px-6 py-16">
+			<h1 class="text-3xl font-black tracking-tight text-ghost-300">Finish signing in</h1>
+			<form method="post" action="/login/link/use" hx-boost="false" class="mt-8">
+				<input type="hidden" name="token" value={ token }/>
+				<button class={ primaryButton }>Sign in</button>
+			</form>
+		</main>
+	}
+}

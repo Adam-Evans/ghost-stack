@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-//go:embed css vendor favicon.svg
+//go:embed css js vendor favicon.svg
 var embedded embed.FS
 
 // Assets maps names to cache-busting URLs and serves the files behind them.

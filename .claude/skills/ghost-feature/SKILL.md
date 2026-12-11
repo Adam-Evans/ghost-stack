@@ -77,6 +77,9 @@ mux.HandleFunc("POST /notes/{id}/delete", s.deleteNote)   // forms can't send DE
   - no JS: `http.Redirect(w, r, "/notes", http.StatusSeeOther)`
 - `errors.Is(err, feature.ErrNotFound)` → `404`. Unexpected error → `s.fail(w, r, err)`.
 - Handlers never import `internal/store`, `internal/events` or `database/sql`.
+- Per-user data: wrap the route in `s.requireUser(...)`, take the ID from `currentUser(r.Context())`, and pass it
+  into every feature call so each query is scoped by owner (`WHERE user_id = ?`). Test that one user can't read
+  or change another's rows. See `docs/identity.md`.
 
 ## 6. Live updates (only if the page should change without a click)
 

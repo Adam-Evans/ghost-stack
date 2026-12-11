@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/Adam-Evans/ghost-stack/assets"
+	"github.com/Adam-Evans/ghost-stack/internal/auth"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
 	"github.com/Adam-Evans/ghost-stack/internal/web"
 
@@ -39,10 +40,15 @@ func newServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
+	authSvc, err := auth.NewService(conn, auth.Config{BaseURL: "http://localhost", Mailer: testOutbox})
+	if err != nil {
+		t.Fatal(err)
+	}
 	deps := web.Deps{
 		Assets: a,
 		Log:    slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Health: conn.PingContext,
+		Auth:   authSvc,
 	}
 	// demo:start
 	broker := events.NewBroker()

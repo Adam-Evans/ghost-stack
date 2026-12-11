@@ -37,7 +37,7 @@ var Layers = []Layer{
 		Path: "internal/web", Tier: "Transport",
 		Role: "Routes, handlers and middleware. Turns HTTP into feature calls and feature results into HTML.",
 		MayImport: []string{
-			"internal/view", "internal/arch", "internal/obs", "assets",
+			"internal/view", "internal/arch", "internal/obs", "internal/auth", "assets",
 			// demo:start
 			"internal/todo", "internal/traffic", "internal/ops",
 			// demo:end
@@ -71,7 +71,7 @@ var Layers = []Layer{
 		Path: "internal/view", Tier: "Presentation",
 		Role: "templ components: full pages and the fragments htmx swaps. Renders data; never fetches it.",
 		MayImport: []string{
-			"internal/arch",
+			"internal/arch", "internal/auth",
 			// demo:start
 			"internal/todo", "internal/traffic", "internal/ops",
 			// demo:end
@@ -124,6 +124,19 @@ var Layers = []Layer{
 		Forbidden: map[string]string{
 			"net/http": whyNoHTTP,
 		},
+	},
+	{
+		Path: "internal/auth", Tier: "Feature",
+		Role:      "Identity: accounts, server-side sessions, passwords (argon2id), passkeys, email links, OIDC sign-in.",
+		MayImport: []string{"internal/store"},
+		Forbidden: map[string]string{
+			"net/http":             whyNoHTTP,
+			"github.com/a-h/templ": whyNoHTML,
+		},
+	},
+	{
+		Path: "internal/mail", Tier: "Foundation",
+		Role: "Sends plain-text email over SMTP, or logs it in development.",
 	},
 	{
 		Path: "internal/obs", Tier: "Foundation",

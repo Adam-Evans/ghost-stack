@@ -29,6 +29,7 @@ structure, and [docs/deploy.md](docs/deploy.md) before touching release or ops.
 | UI | `internal/view/<feature>.templ` |
 | Live updates | the feature publishes; the handler streams with `stream()` (push) or polls with `hx-ptag` (see `/traffic`) |
 | JSON endpoint | `api/openapi.yaml` first, then `task api`, then implement the new `oas.Handler` method in `internal/api/<feature>.go` |
+| Signed-in pages | wrap the handler in `s.requireUser(...)`; read the user with `currentUser(r.Context())`, and scope every query by its ID |
 | Style tokens | `styles/app.css` (`@theme`) |
 
 Adding a feature end to end is covered step by step in the `ghost-feature` skill (`.claude/skills/ghost-feature`).

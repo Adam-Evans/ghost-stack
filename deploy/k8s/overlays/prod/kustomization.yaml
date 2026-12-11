@@ -13,3 +13,8 @@ patches:
       - op: replace
         path: /spec/rules/0/host
         value: app.example.com
+  - target: { kind: Deployment, name: app }
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/env/1/value
+        value: https://app.example.com

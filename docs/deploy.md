@@ -22,6 +22,10 @@ stops scaling" in [architecture.md](architecture.md).
 | `SENTRY_DSN` | unset | Report 500s and panics to Sentry ([observability.md](observability.md)) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Send traces and metrics; needs a `TAGS=otel` build |
 | `DEBUG_ADDR` | unset | Serve pprof here; keep it private |
+| `BASE_URL` | `http://localhost:8080` | **Set it in production.** The public origin, e.g. `https://app.example.com`. Passkeys are bound to its host, and emailed links point to it. |
+| `TRUST_PROXY` | unset | `true` behind Caddy, nginx or an ingress, so sign-in rate limits count real client addresses rather than the proxy's |
+| `SMTP_URL`, `MAIL_FROM` | unset | Send emailed sign-in links. Without them, links are logged in dev and switched off in production. |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_NAME` | unset | Add "Sign in with …" for any OpenID Connect provider ([identity.md](identity.md)) |
 
 - **Health:** `GET /healthz` returns `200 ok` when the database answers. `app healthcheck` runs the same check
   from inside a container with no shell or curl.

@@ -7,6 +7,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 )
 
 const countTodos = `-- name: CountTodos :one
@@ -20,6 +21,82 @@ func (q *Queries) CountTodos(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const createIdentity = `-- name: CreateIdentity :exec
+INSERT INTO identities (issuer, subject, user_id) VALUES (?, ?, ?)
+`
+
+type CreateIdentityParams struct {
+	Issuer  string
+	Subject string
+	UserID  int64
+}
+
+func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) error {
+	_, err := q.db.ExecContext(ctx, createIdentity, arg.Issuer, arg.Subject, arg.UserID)
+	return err
+}
+
+const createLoginToken = `-- name: CreateLoginToken :exec
+INSERT INTO login_tokens (token_hash, user_id, expires_at) VALUES (?, ?, ?)
+`
+
+type CreateLoginTokenParams struct {
+	TokenHash []byte
+	UserID    int64
+	ExpiresAt int64
+}
+
+func (q *Queries) CreateLoginToken(ctx context.Context, arg CreateLoginTokenParams) error {
+	_, err := q.db.ExecContext(ctx, createLoginToken, arg.TokenHash, arg.UserID, arg.ExpiresAt)
+	return err
+}
+
+const createPasskey = `-- name: CreatePasskey :exec
+INSERT INTO passkeys (id, user_id, name, credential, created_at) VALUES (?, ?, ?, ?, ?)
+`
+
+type CreatePasskeyParams struct {
+	ID         []byte
+	UserID     int64
+	Name       string
+	Credential []byte
+	CreatedAt  int64
+}
+
+func (q *Queries) CreatePasskey(ctx context.Context, arg CreatePasskeyParams) error {
+	_, err := q.db.ExecContext(ctx, createPasskey,
+		arg.ID,
+		arg.UserID,
+		arg.Name,
+		arg.Credential,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const createSession = `-- name: CreateSession :exec
+INSERT INTO sessions (token_hash, user_id, created_at, seen_at, user_agent) VALUES (?, ?, ?, ?, ?)
+`
+
+type CreateSessionParams struct {
+	TokenHash []byte
+	UserID    int64
+	CreatedAt int64
+	SeenAt    int64
+	UserAgent string
+}
+
+func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) error {
+	_, err := q.db.ExecContext(ctx, createSession,
+		arg.TokenHash,
+		arg.UserID,
+		arg.CreatedAt,
+		arg.SeenAt,
+		arg.UserAgent,
+	)
+	return err
+}
+
 const createTodo = `-- name: CreateTodo :one
 INSERT INTO todos (title) VALUES (?) RETURNING id, title, done
 `
@@ -29,6 +106,97 @@ func (q *Queries) CreateTodo(ctx context.Context, title string) (Todo, error) {
 	var i Todo
 	err := row.Scan(&i.ID, &i.Title, &i.Done)
 	return i, err
+}
+
+const createUser = `-- name: CreateUser :one
+
+INSERT INTO users (email, password_hash, webauthn_id, created_at) VALUES (?, ?, ?, ?) RETURNING id, email, password_hash, webauthn_id, created_at
+`
+
+type CreateUserParams struct {
+	Email        string
+	PasswordHash sql.NullString
+	WebauthnID   []byte
+	CreatedAt    int64
+}
+
+// Identity (internal/auth)
+func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, createUser,
+		arg.Email,
+		arg.PasswordHash,
+		arg.WebauthnID,
+		arg.CreatedAt,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.WebauthnID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const deleteExpiredSessions = `-- name: DeleteExpiredSessions :execrows
+DELETE FROM sessions WHERE seen_at < ? OR created_at < ?
+`
+
+type DeleteExpiredSessionsParams struct {
+	SeenAt    int64
+	CreatedAt int64
+}
+
+func (q *Queries) DeleteExpiredSessions(ctx context.Context, arg DeleteExpiredSessionsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteExpiredSessions, arg.SeenAt, arg.CreatedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const deleteOtherSessions = `-- name: DeleteOtherSessions :execrows
+DELETE FROM sessions WHERE user_id = ? AND token_hash != ?
+`
+
+type DeleteOtherSessionsParams struct {
+	UserID    int64
+	TokenHash []byte
+}
+
+func (q *Queries) DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessionsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteOtherSessions, arg.UserID, arg.TokenHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const deletePasskey = `-- name: DeletePasskey :execrows
+DELETE FROM passkeys WHERE id = ? AND user_id = ?
+`
+
+type DeletePasskeyParams struct {
+	ID     []byte
+	UserID int64
+}
+
+func (q *Queries) DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deletePasskey, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const deleteSession = `-- name: DeleteSession :exec
+DELETE FROM sessions WHERE token_hash = ?
+`
+
+func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
+	_, err := q.db.ExecContext(ctx, deleteSession, tokenHash)
+	return err
 }
 
 const deleteTodo = `-- name: DeleteTodo :execrows
@@ -41,6 +209,95 @@ func (q *Queries) DeleteTodo(ctx context.Context, id int64) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const identityUser = `-- name: IdentityUser :one
+SELECT user_id FROM identities WHERE issuer = ? AND subject = ?
+`
+
+type IdentityUserParams struct {
+	Issuer  string
+	Subject string
+}
+
+func (q *Queries) IdentityUser(ctx context.Context, arg IdentityUserParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, identityUser, arg.Issuer, arg.Subject)
+	var user_id int64
+	err := row.Scan(&user_id)
+	return user_id, err
+}
+
+const listPasskeys = `-- name: ListPasskeys :many
+SELECT id, user_id, name, credential, created_at, last_used_at FROM passkeys WHERE user_id = ? ORDER BY created_at
+`
+
+func (q *Queries) ListPasskeys(ctx context.Context, userID int64) ([]Passkey, error) {
+	rows, err := q.db.QueryContext(ctx, listPasskeys, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Passkey
+	for rows.Next() {
+		var i Passkey
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Name,
+			&i.Credential,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSessions = `-- name: ListSessions :many
+SELECT token_hash, created_at, seen_at, user_agent FROM sessions WHERE user_id = ? ORDER BY seen_at DESC
+`
+
+type ListSessionsRow struct {
+	TokenHash []byte
+	CreatedAt int64
+	SeenAt    int64
+	UserAgent string
+}
+
+func (q *Queries) ListSessions(ctx context.Context, userID int64) ([]ListSessionsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSessions, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSessionsRow
+	for rows.Next() {
+		var i ListSessionsRow
+		if err := rows.Scan(
+			&i.TokenHash,
+			&i.CreatedAt,
+			&i.SeenAt,
+			&i.UserAgent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listTodos = `-- name: ListTodos :many
@@ -84,6 +341,47 @@ func (q *Queries) SQLiteVersion(ctx context.Context) (string, error) {
 	return column_1, err
 }
 
+const sessionUser = `-- name: SessionUser :one
+SELECT sessions.created_at, sessions.seen_at, users.id, users.email, users.password_hash, users.webauthn_id, users.created_at
+FROM sessions JOIN users ON users.id = sessions.user_id
+WHERE sessions.token_hash = ?
+`
+
+type SessionUserRow struct {
+	CreatedAt int64
+	SeenAt    int64
+	User      User
+}
+
+func (q *Queries) SessionUser(ctx context.Context, tokenHash []byte) (SessionUserRow, error) {
+	row := q.db.QueryRowContext(ctx, sessionUser, tokenHash)
+	var i SessionUserRow
+	err := row.Scan(
+		&i.CreatedAt,
+		&i.SeenAt,
+		&i.User.ID,
+		&i.User.Email,
+		&i.User.PasswordHash,
+		&i.User.WebauthnID,
+		&i.User.CreatedAt,
+	)
+	return i, err
+}
+
+const setPasswordHash = `-- name: SetPasswordHash :exec
+UPDATE users SET password_hash = ? WHERE id = ?
+`
+
+type SetPasswordHashParams struct {
+	PasswordHash sql.NullString
+	ID           int64
+}
+
+func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams) error {
+	_, err := q.db.ExecContext(ctx, setPasswordHash, arg.PasswordHash, arg.ID)
+	return err
+}
+
 const toggleTodo = `-- name: ToggleTodo :one
 UPDATE todos SET done = NOT done WHERE id = ? RETURNING id, title, done
 `
@@ -92,5 +390,101 @@ func (q *Queries) ToggleTodo(ctx context.Context, id int64) (Todo, error) {
 	row := q.db.QueryRowContext(ctx, toggleTodo, id)
 	var i Todo
 	err := row.Scan(&i.ID, &i.Title, &i.Done)
+	return i, err
+}
+
+const touchSession = `-- name: TouchSession :exec
+UPDATE sessions SET seen_at = ? WHERE token_hash = ?
+`
+
+type TouchSessionParams struct {
+	SeenAt    int64
+	TokenHash []byte
+}
+
+func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) error {
+	_, err := q.db.ExecContext(ctx, touchSession, arg.SeenAt, arg.TokenHash)
+	return err
+}
+
+const updatePasskeyUse = `-- name: UpdatePasskeyUse :exec
+UPDATE passkeys SET credential = ?, last_used_at = ? WHERE id = ?
+`
+
+type UpdatePasskeyUseParams struct {
+	Credential []byte
+	LastUsedAt sql.NullInt64
+	ID         []byte
+}
+
+func (q *Queries) UpdatePasskeyUse(ctx context.Context, arg UpdatePasskeyUseParams) error {
+	_, err := q.db.ExecContext(ctx, updatePasskeyUse, arg.Credential, arg.LastUsedAt, arg.ID)
+	return err
+}
+
+const useLoginToken = `-- name: UseLoginToken :one
+DELETE FROM login_tokens WHERE token_hash = ? AND expires_at > ? RETURNING user_id
+`
+
+type UseLoginTokenParams struct {
+	TokenHash []byte
+	ExpiresAt int64
+}
+
+func (q *Queries) UseLoginToken(ctx context.Context, arg UseLoginTokenParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, useLoginToken, arg.TokenHash, arg.ExpiresAt)
+	var user_id int64
+	err := row.Scan(&user_id)
+	return user_id, err
+}
+
+const userByEmail = `-- name: UserByEmail :one
+SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE email = ?
+`
+
+func (q *Queries) UserByEmail(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRowContext(ctx, userByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.WebauthnID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const userByID = `-- name: UserByID :one
+SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE id = ?
+`
+
+func (q *Queries) UserByID(ctx context.Context, id int64) (User, error) {
+	row := q.db.QueryRowContext(ctx, userByID, id)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.WebauthnID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const userByWebAuthnID = `-- name: UserByWebAuthnID :one
+SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE webauthn_id = ?
+`
+
+func (q *Queries) UserByWebAuthnID(ctx context.Context, webauthnID []byte) (User, error) {
+	row := q.db.QueryRowContext(ctx, userByWebAuthnID, webauthnID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.WebauthnID,
+		&i.CreatedAt,
+	)
 	return i, err
 }

@@ -20,6 +20,8 @@ spec:
           ports: [{ name: http, containerPort: 8080 }]
           env:
             - { name: DB_PATH, value: /data/app.db }
+            - { name: BASE_URL, value: https://app.example.com }
+            - { name: TRUST_PROXY, value: "true" }
           volumeMounts: [{ name: data, mountPath: /data }]
           readinessProbe:
             httpGet: { path: /healthz, port: http }
