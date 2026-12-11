@@ -35,3 +35,21 @@ func TestPanicsAndFailuresGetTheErrorPageWithTheRequestID(t *testing.T) {
 		}
 	}
 }
+
+func TestInformationalStatusesDontSwallowTheRealOne(t *testing.T) {
+	s := &server{Deps: Deps{Log: slog.New(slog.DiscardHandler)}}
+	srv := httptest.NewServer(s.styleErrors(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Link", "</assets/css/app.css>; rel=preload; as=style")
+		w.WriteHeader(http.StatusEarlyHints)
+		http.NotFound(w, r)
+	})))
+	defer srv.Close()
+	res, err := http.Get(srv.URL + "/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != 404 || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/html") {
+		t.Fatalf("after 103: status %d, type %q; want a styled 404", res.StatusCode, res.Header.Get("Content-Type"))
+	}
+}

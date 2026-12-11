@@ -33,6 +33,10 @@ type errorWriter struct {
 }
 
 func (e *errorWriter) WriteHeader(code int) {
+	if code < 200 { // 1xx (e.g. 103 Early Hints) may come before the real status
+		e.ResponseWriter.WriteHeader(code)
+		return
+	}
 	if e.started {
 		return
 	}
