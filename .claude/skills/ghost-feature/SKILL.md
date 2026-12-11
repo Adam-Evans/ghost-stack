@@ -1,0 +1,82 @@
+---
+name: ghost-feature
+description: Use when adding a feature, page, form, table, or live-updating region to this GHOST app (Go + htmx 4 + templ + SQLite). Walks schema → query → handler → view → live updates → tests in the order that keeps the build green, with this repo's conventions.
+---
+
+# Add a feature to a GHOST app
+
+Work in this order. Each step leaves the build green, so you can stop at any point and still have a working
+app. The todo feature (`internal/web/todos.go`, `internal/view/todos.templ`) is the reference for every step.
+
+## 1. Schema
+
+Add `internal/db/migrations/0000N_<name>.sql`:
+
+```sql
+-- +goose Up
+CREATE TABLE notes (
+    id   INTEGER PRIMARY KEY,
+    body TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 2000)
+);
+
+-- +goose Down
+DROP TABLE notes;
+```
+
+Put constraints in the schema as well as in Go: the database is the last line of defence. Migrations run at
+startup.
+
+## 2. Queries
+
+Add named queries to `internal/db/queries.sql` (`:one`, `:many`, `:exec`, `:execrows`), then run `task sqlc`.
+Use what it generates in `internal/store`. Never write SQL strings in Go.
+
+## 3. Views (`internal/view/<feature>.templ`)
+
+- A **page** component wraps `@Layout(title)`. **Fragments** are the pieces htmx swaps.
+- Every action is a real `<form method="post" action={ templ.URL(...) }>` with matching `hx-post`. Links are
+  real `<a href>`. JS-off must work.
+- Give every swap target a stable `id`. Use `:inherited` for attributes meant to reach children.
+- If more than one region shows this data, write an `Update` component of `<hx-partial hx-target="#id"
+  hx-swap="...">` blocks. Use `outerMorph` for lists, so a repeated update changes nothing.
+- No `style=`, no inline `<script>`, no `hx-on`: the CSP blocks them. Style with Tailwind classes, and add
+  tokens in `styles/app.css` under `@theme`.
+- Prefer native elements: `<dialog>`, `popover`, `<details>`, `commandfor` invokers.
+
+Run `task gen` (or keep `task dev` running).
+
+## 4. Handlers (`internal/web/<feature>.go`, routes in `server.go`)
+
+```go
+mux.HandleFunc("GET /notes", s.listNotes)
+mux.HandleFunc("POST /notes", s.createNote)
+mux.HandleFunc("POST /notes/{id}/delete", s.deleteNote)   // forms can't send DELETE
+```
+
+- Validate, and on failure use `s.respond(w, r, 422, fullPage, formFragment)`.
+- After a change, publish (`s.Events.Publish(events.Event{Topic: "notes"})`), then:
+  - htmx (`isHTMX(r)`): `s.render(...)` the fresh form and/or the `Update` partials
+  - no JS: `http.Redirect(w, r, "/notes", http.StatusSeeOther)`
+- Missing row → `404`. Unexpected error → `s.fail(w, r, err)`.
+
+## 5. Live updates (only if other tabs or users should see changes)
+
+Copy `streamTodos`: subscribe *before* the first send, send a snapshot when the stream connects, re-render
+`Update` on each event, and ping every 25 s. Add `hx-sse:connect="/notes/stream" hx-swap="none"` to a wrapper
+element. Events carry only a topic.
+
+## 6. Tests
+
+In `internal/web/web_test.go` style, using a real server and a temporary SQLite file:
+
+- full page for a normal GET, fragment for an htmx request (`HX-Request: true`, `HX-Request-Type: partial`)
+- no-JS POST → 303; invalid → 422 in both modes
+- cross-origin POST → 403 (covered globally, but add it for any route outside the mux)
+- if live: an SSE client sees another client's change
+
+Extend `e2e/smoke.mjs` for anything a user clicks.
+
+## 7. Prove it
+
+`task check` and `task e2e` both pass, and you have watched it work in `task dev` with JS on, JS off and two
+tabs open.

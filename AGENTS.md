@@ -1,0 +1,55 @@
+# Agent guide
+
+This is a GHOST app: **G**o · **H**TMX · **O**ne binary · **S**QLite · **T**empl + Tailwind. The server
+renders HTML and the browser swaps it in. Read [docs/architecture.md](docs/architecture.md) before changing
+structure, and [docs/deploy.md](docs/deploy.md) before touching release or ops.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Dev server with live reload | `task dev` → http://localhost:7331 |
+| Tests (fast) | `task test` |
+| Everything CI checks | `task check` |
+| Browser smoke test (real Chrome, JS on and off) | `task e2e` |
+| Regenerate templ | `task gen` (runs automatically in `dev`, `build`, `check`) |
+| Regenerate SQL code | `task sqlc` after editing migrations or `queries.sql` |
+| Release binary / image | `task build` / `task docker` |
+
+## Where things go
+
+| Change | Files |
+|---|---|
+| Schema | new `internal/db/migrations/0000N_name.sql` (goose `-- +goose Up/Down`) |
+| Query | `internal/db/queries.sql`, then `task sqlc` |
+| Route | `internal/web/server.go` (`mux.HandleFunc("METHOD /path/{id}", ...)`) |
+| Handler | `internal/web/<feature>.go` |
+| UI | `internal/view/<feature>.templ` |
+| Live updates | publish an `events.Event` after the change and add regions to an `Update` component |
+| Style tokens | `styles/app.css` (`@theme`) |
+
+Adding a feature end to end is covered step by step in the `ghost-feature` skill (`.claude/skills/ghost-feature`).
+
+## Rules
+
+1. **Works without JavaScript.** Every action is a real form or link. htmx attributes go on top. Non-htmx POSTs
+   end in `303` to a page; invalid input returns `422` and the form with its message.
+2. **Write htmx 4, not htmx 2.** Inheritance is explicit (`hx-target:inherited`), events use colons
+   (`htmx:after:swap`), use `<hx-partial>` for multi-region updates, and every status swaps except 204/304. Read
+   the `htmx-guidance` skill first: most htmx examples online are htmx 2.
+3. **Strict CSP.** No inline `<script>`, no `style=` attributes, no `hx-on`, no `js:` values or trigger filters.
+   Put behaviour in a vendored or same-origin file. If you truly need eval-style htmx, add the `hx-csp`
+   extension rather than loosening the policy.
+4. **Native HTML before JS.** Use `<dialog>`, `popover`, `<details>`, `commandfor`/`command` invokers and CSS.
+   No frontend framework and no Alpine unless the owner asks.
+5. **SQL in `.sql` files only.** Never hand-edit `internal/store` or `*_templ.go`. Commit generated files with
+   their sources.
+6. **Events carry no data.** Publish a topic and subscribers re-read. Don't put rows in events.
+7. **The stdlib comes first.** Justify any new dependency in the PR.
+8. **Comment why, not what.** Doc comments on exported names; other comments only for invariants, workarounds
+   and protocol quirks.
+
+## Done means proven
+
+A change is finished when `task check` and `task e2e` both pass and the behaviour has been seen working.
+Compiling is not proof. For UI, check it with JS on and off. For anything live, check it with two tabs open.

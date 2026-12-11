@@ -1,0 +1,112 @@
+# https://taskfile.dev — run `task` to list tasks.
+version: "3"
+
+dotenv: [".env"]
+
+vars:
+  TAILWIND_VERSION: v4.3.5
+  SQLC_VERSION: v1.31.1
+  DEV_PORT: 8090 # the app in dev; the live-reload proxy is on :7331
+  TAILWIND: bin/tailwindcss
+  CSS_IN: styles/app.css
+  CSS_OUT: assets/css/app.css
+
+tasks:
+  default:
+    cmds: [task --list]
+    silent: true
+
+  setup:
+    desc: Download the Tailwind standalone CLI (no Node needed)
+    status:
+      - test -x {{.TAILWIND}}
+      - '{{.TAILWIND}} --help 2>&1 | grep -q "{{.TAILWIND_VERSION}}"'
+    cmds:
+      - mkdir -p bin
+      - |
+        os=$(uname -s | tr '[:upper:]' '[:lower:]'); [ "$os" = darwin ] && os=macos
+        arch=$(uname -m); case "$arch" in x86_64|amd64) arch=x64;; aarch64|arm64) arch=arm64;; esac
+        curl -sSfL -o {{.TAILWIND}} "https://github.com/tailwindlabs/tailwindcss/releases/download/{{.TAILWIND_VERSION}}/tailwindcss-$os-$arch"
+        chmod +x {{.TAILWIND}}
+
+  dev:
+    desc: Run with live reload at http://localhost:7331
+    deps: [setup]
+    env: { DEV: "true" }
+    cmds:
+      - task: gen
+      - task: dev:watch
+
+  dev:watch:
+    internal: true
+    deps: [dev:css, dev:templ]
+
+  dev:css:
+    internal: true
+    cmds: ["{{.TAILWIND}} -i {{.CSS_IN}} -o {{.CSS_OUT}} --watch=always"]
+
+  dev:templ:
+    internal: true
+    env: { DEV: "true", ADDR: "localhost:{{.DEV_PORT}}" }
+    cmds:
+      - go tool templ generate --watch --proxy=http://localhost:{{.DEV_PORT}} --open-browser=false --cmd="go run ./cmd/app"
+
+  gen:
+    desc: Regenerate templ components
+    cmds: [go tool templ generate]
+
+  sqlc:
+    desc: Regenerate internal/store from migrations + queries.sql (first run compiles sqlc, ~1 min)
+    sources: [internal/db/migrations/*.sql, internal/db/queries.sql, sqlc.yaml]
+    cmds: ["go run github.com/sqlc-dev/sqlc/cmd/sqlc@{{.SQLC_VERSION}} generate"]
+
+  css:
+    desc: Build minified CSS
+    deps: [setup]
+    cmds: ["{{.TAILWIND}} -i {{.CSS_IN}} -o {{.CSS_OUT}} --minify"]
+
+  test:
+    desc: Run all tests
+    cmds: [go test ./...]
+
+  check:
+    desc: Everything CI runs — generated code fresh, vet, tests
+    cmds:
+      - task: gen
+      - task: css
+      - git diff --exit-code -- '*_templ.go' internal/store {{.CSS_OUT}} || (echo "generated files are stale — commit them" && exit 1)
+      - go vet ./...
+      - go test -race ./...
+
+  build:
+    desc: Build a static binary at bin/app
+    deps: [gen, css]
+    env: { CGO_ENABLED: "0" }
+    cmds: ['go build -trimpath -ldflags="-s -w" -o bin/app ./cmd/app']
+
+  docker:
+    desc: Build the container image
+    cmds: ['docker build -t {{.IMAGE | default "ghost-app"}} .']
+
+  rename:
+    desc: "Make this template your project: task rename MODULE=github.com/you/thing"
+    requires: { vars: [MODULE] }
+    cmds:
+      - |
+        old=$(go list -m)
+        go mod edit -module "{{.MODULE}}"
+        grep -rlF "$old" --include='*.go' --include='*.templ' --include='*.md' . | xargs perl -pi -e "s#\Q$old\E#{{.MODULE}}#g"
+        go tool templ generate && go build ./... && echo "renamed $old -> {{.MODULE}}"
+
+  e2e:
+    desc: Browser smoke test in your installed Chrome (needs Node; the app doesn't)
+    deps: [build]
+    vars: { PORT: 8097 }
+    cmds:
+      - cmd: test -d e2e/node_modules || npm --prefix e2e install --silent
+      - |
+        tmp=$(mktemp -d)
+        ADDR=localhost:{{.PORT}} DB_PATH="$tmp/e2e.db" ./bin/app 2>"$tmp/app.log" & pid=$!
+        trap 'kill $pid; rm -rf "$tmp"' EXIT
+        for i in $(seq 50); do curl -sf localhost:{{.PORT}}/healthz >/dev/null && break; sleep 0.1; done
+        BASE_URL=http://localhost:{{.PORT}}/ node e2e/smoke.mjs

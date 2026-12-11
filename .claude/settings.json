@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(task test)",
+      "Bash(task check)",
+      "Bash(task gen)",
+      "Bash(task sqlc)",
+      "Bash(task css)",
+      "Bash(task build)",
+      "Bash(task e2e)",
+      "Bash(task --list)",
+      "Bash(go test:*)",
+      "Bash(go vet:*)",
+      "Bash(go build:*)",
+      "Bash(go tool templ generate:*)",
+      "Bash(go tool templ fmt:*)"
+    ]
+  }
+}

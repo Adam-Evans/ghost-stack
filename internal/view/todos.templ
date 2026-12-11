@@ -1,0 +1,129 @@
+package view
+
+import (
+	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/store"
+)
+
+// TodoState is everything the todo page shows. Draft and Error refill the form
+// after a rejected submit.
+type TodoState struct {
+	Todos []store.Todo
+	Draft string
+	Error string
+}
+
+templ Home(s TodoState) {
+	@Layout("GHOST · todos") {
+		<main class="mx-auto max-w-xl px-6 py-16">
+			<header class="mb-10">
+				<h1 class="text-4xl font-black tracking-tight text-ghost-300">GHOST</h1>
+				<p class="mt-2 text-sm text-ghost-50/60">Go · HTMX · One binary · SQLite · Templ + Tailwind</p>
+			</header>
+			// One SSE connection per tab. Its events carry <hx-partial> swaps only, so the
+			// section itself never swaps (hx-swap="none").
+			<section hx-sse:connect="/todos/stream" hx-swap="none" class="space-y-6">
+				@AddForm(s.Draft, s.Error)
+				@TodoList(s.Todos)
+				<p class="text-xs text-ghost-50/50">
+					@OpenCount(s.Todos)
+					· open this page in two tabs and watch them stay in step
+				</p>
+			</section>
+		</main>
+	}
+}
+
+templ AddForm(draft, errMsg string) {
+	<form
+		id="add-form"
+		method="post"
+		action="/todos"
+		hx-post="/todos"
+		hx-target="this"
+		hx-swap="outerHTML"
+		class="flex flex-wrap gap-2"
+	>
+		<label for="title" class="sr-only">New todo</label>
+		<input
+			id="title"
+			name="title"
+			value={ draft }
+			required
+			maxlength="200"
+			autocomplete="off"
+			autofocus
+			placeholder="What needs haunting?"
+			if errMsg != "" {
+				aria-invalid="true"
+				aria-describedby="title-error"
+			}
+			class="min-w-0 flex-1 rounded-lg border border-ghost-50/15 bg-ink-900 px-4 py-2.5 placeholder:text-ghost-50/35 focus:border-ghost-400 focus:outline-none aria-invalid:border-red-400"
+		/>
+		<button class="rounded-lg bg-ghost-500 px-5 py-2.5 font-semibold text-white hover:bg-ghost-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ghost-300">
+			Add
+			<span class="htmx-indicator" aria-hidden="true">…</span>
+		</button>
+		if errMsg != "" {
+			<p id="title-error" role="alert" class="w-full text-sm text-red-300">{ errMsg }</p>
+		}
+	</form>
+}
+
+templ TodoList(todos []store.Todo) {
+	<ul id="todo-list" class="divide-y divide-ghost-50/10 rounded-lg border border-ghost-50/10 bg-ink-900/60">
+		for _, t := range todos {
+			@TodoItem(t)
+		}
+		if len(todos) == 0 {
+			<li class="px-4 py-6 text-center text-sm text-ghost-50/50">Nothing to do. Suspicious.</li>
+		}
+	</ul>
+}
+
+templ TodoItem(t store.Todo) {
+	<li id={ fmt.Sprintf("todo-%d", t.ID) } class="group flex items-center gap-3 px-4 py-3">
+		<form method="post" action={ templ.URL(fmt.Sprintf("/todos/%d/toggle", t.ID)) } hx-post={ fmt.Sprintf("/todos/%d/toggle", t.ID) } hx-swap="none" class="flex-1">
+			<button
+				aria-pressed={ fmt.Sprint(t.Done) }
+				class="flex w-full items-center gap-3 text-left"
+			>
+				<span class={ "grid size-5 shrink-0 place-items-center rounded border text-xs", templ.KV("border-ghost-400 bg-ghost-500 text-white", t.Done), templ.KV("border-ghost-50/30", !t.Done) }>
+					if t.Done {
+						✓
+					}
+				</span>
+				<span class={ templ.KV("text-ghost-50/40 line-through", t.Done) }>{ t.Title }</span>
+			</button>
+		</form>
+		<form method="post" action={ templ.URL(fmt.Sprintf("/todos/%d/delete", t.ID)) } hx-post={ fmt.Sprintf("/todos/%d/delete", t.ID) } hx-swap="none">
+			<button aria-label={ "Delete " + t.Title } class="rounded px-2 text-ghost-50/30 hover:text-red-300 focus-visible:text-red-300">✕</button>
+		</form>
+	</li>
+}
+
+templ OpenCount(todos []store.Todo) {
+	<span id="open-count">{ fmt.Sprint(countOpen(todos)) } open</span>
+}
+
+// Update refreshes every region that shows todos. htmx extracts each
+// <hx-partial> and swaps it into its own target; it is sent after a change and
+// down every SSE stream.
+templ Update(todos []store.Todo) {
+	<hx-partial hx-target="#todo-list" hx-swap="outerMorph">
+		@TodoList(todos)
+	</hx-partial>
+	<hx-partial hx-target="#open-count" hx-swap="outerHTML">
+		@OpenCount(todos)
+	</hx-partial>
+}
+
+func countOpen(todos []store.Todo) int {
+	n := 0
+	for _, t := range todos {
+		if !t.Done {
+			n++
+		}
+	}
+	return n
+}
