@@ -7,6 +7,8 @@ ARG TARGETOS=linux
 ARG TARGETARCH
 ARG TAILWIND_VERSION=v4.3.5
 ARG VERSION=dev
+# TAGS=otel compiles in OpenTelemetry (about 11 MB more); see docs/observability.md.
+ARG TAGS=
 WORKDIR /src
 
 RUN arch=$([ "$BUILDARCH" = arm64 ] && echo arm64 || echo x64) && \
@@ -22,7 +24,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     tailwindcss -i styles/app.css -o assets/css/app.css --minify && \
     go tool templ generate && \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-      go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/app ./cmd/app && \
+      go build -trimpath -tags "${TAGS}" -ldflags="-s -w -X main.version=${VERSION}" -o /out/app ./cmd/app && \
     mkdir -p /out/data
 
 # distroless/static: no shell, no package manager, runs as uid 65532.

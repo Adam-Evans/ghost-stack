@@ -15,13 +15,13 @@ structure, and [docs/deploy.md](docs/deploy.md) before touching release or ops.
 | Regenerate templ | `task gen` (runs automatically in `dev`, `build`, `check`) |
 | Regenerate SQL code | `task sqlc` after editing migrations or `queries.sql` |
 | Regenerate the API | `task api` after editing `api/openapi.yaml` |
-| Release binary / image | `task build` / `task docker` |
+| Release binary / image | `task build` / `task docker` (add `TAGS=otel` for OpenTelemetry) |
 
 ## Where things go
 
 | Change | Files |
 |---|---|
-| Feature rules | `internal/<feature>/` shaped like `internal/todo`, and registered in `internal/arch/arch.go` |
+| Feature rules | `internal/<feature>/` shaped like `internal/todo` (a `Store` interface, fake-based unit tests), and registered in `internal/arch/arch.go` |
 | Schema | new `internal/db/migrations/0000N_name.sql` (goose `-- +goose Up/Down`) |
 | Query | `internal/db/queries.sql`, then `task sqlc` |
 | Route | `internal/web/server.go` (`mux.HandleFunc("METHOD /path/{id}", ...)`) |

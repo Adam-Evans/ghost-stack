@@ -7,6 +7,7 @@ vars:
   TAILWIND_VERSION: v4.3.5
   SQLC_VERSION: v1.31.1
   DEV_PORT: 8090 # the app in dev; the live-reload proxy is on :7331
+  TAGS: "" # build tags, e.g. task build TAGS=otel
   TAILWIND: bin/tailwindcss
   CSS_IN: styles/app.css
   CSS_OUT: assets/css/app.css
@@ -80,6 +81,7 @@ tasks:
     cmds:
       - task: fresh
       - go vet ./...
+      - go vet -tags otel ./...   # the OpenTelemetry build must keep compiling too
       - go test -race ./...
 
   fresh:
@@ -96,18 +98,18 @@ tasks:
         [ "$before" = "$(sum)" ] || { echo "generated files were stale and have been regenerated: review and commit them"; exit 1; }
 
   build:
-    desc: Build a static binary at bin/app
+    desc: "Build a static binary at bin/app (TAGS=otel adds OpenTelemetry)"
     deps: [gen, css]
     env: { CGO_ENABLED: "0" }
     vars:
       VERSION: { sh: git describe --tags --always --dirty 2>/dev/null || echo dev }
-    cmds: ['go build -trimpath -ldflags="-s -w -X main.version={{.VERSION}}" -o bin/app ./cmd/app']
+    cmds: ['go build -trimpath -tags "{{.TAGS}}" -ldflags="-s -w -X main.version={{.VERSION}}" -o bin/app ./cmd/app']
 
   docker:
     desc: Build the container image
     vars:
       VERSION: { sh: git describe --tags --always --dirty 2>/dev/null || echo dev }
-    cmds: ['docker build --build-arg VERSION={{.VERSION}} -t {{.IMAGE | default "ghost-app"}} .']
+    cmds: ['docker build --build-arg VERSION={{.VERSION}} --build-arg TAGS="{{.TAGS}}" -t {{.IMAGE | default "ghost-app"}} .']
 
   # demo:start
   init:

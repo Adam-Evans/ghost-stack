@@ -18,6 +18,10 @@ stops scaling" in [architecture.md](architecture.md).
 | `ADDR` | `:8080` | Listen address |
 | `DB_PATH` | `data/app.db` (`/data/app.db` in the image) | The folder is created if missing. Put it on persistent storage. |
 | `DEV` | unset | `true` serves assets from disk and logs as text. Never set it in production. |
+| `APP_ENV` | `production` | Names the environment in Sentry and traces |
+| `SENTRY_DSN` | unset | Report 500s and panics to Sentry ([observability.md](observability.md)) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Send traces and metrics; needs a `TAGS=otel` build |
+| `DEBUG_ADDR` | unset | Serve pprof here; keep it private |
 
 - **Health:** `GET /healthz` returns `200 ok` when the database answers. `app healthcheck` runs the same check
   from inside a container with no shell or curl.

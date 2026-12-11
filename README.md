@@ -51,6 +51,7 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 | Live | In-process event broker → SSE → `<hx-partial>` swaps; polling with `hx-ptag` 304s |
 | Architecture | Layers as data in `internal/arch`, enforced by a test and rendered at `/architecture` |
 | Security | Strict CSP (no inline JS/CSS), cross-origin POSTs rejected, non-root distroless image |
+| Observability | JSON logs with request IDs; Sentry via `SENTRY_DSN`; OpenTelemetry traces and metrics in `TAGS=otel` builds; pprof on a private port |
 | Delivery | CI on every PR; tag → GitHub release binaries + multi-arch GHCR image; VPS, Compose, Kubernetes and Argo CD files in `deploy/` |
 
 ## Tasks
@@ -96,4 +97,5 @@ docs/                 architecture, deploy, delivery and performance guides
 - [Deploying](docs/deploy.md): VPS + binary (with costs), Docker Compose, Kubernetes, backups
 - [Delivery](docs/delivery.md): idea → PR → tag → release → deploy, Argo CD, migrations, rollback
 - [Performance](docs/performance.md): measured throughput, render cost, payload and memory
+- [Observability](docs/observability.md): logs, Sentry, OpenTelemetry, pprof; Elastic, Datadog and Grafana recipes
 - [Agent guide](AGENTS.md): rules for Claude, Codex and other coding agents

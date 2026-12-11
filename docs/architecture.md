@@ -78,6 +78,24 @@ wire layers together on purpose.
 (`ErrNotFound`), storage calls and change signals. They own their types, so views don't depend on the schema.
 Handlers stay thin: parse, call the feature, pick the response.
 
+**Ports where they cost nothing.** A feature declares the storage it needs as a small interface (`todo.Store`)
+in its own package, and sqlc's generated `*store.Queries` satisfies it with no adapter code. A compile-time
+assertion keeps them in step. Unit tests pass an in-memory fake; production passes the real queries. A second
+arch test fails if a feature struct holds `store.Queries` directly. That's the useful half of hexagonal
+architecture (a seam at storage) without the ceremony: no adapter packages, mappers or DI container.
+
+## Testing: three levels
+
+| Level | Where | Runs against | Proves | Speed |
+|---|---|---|---|---|
+| Unit | `internal/<feature>/service_test.go` | an in-memory fake `Store` | the rules: validation, not-found, error paths, publishing only on success | microseconds |
+| Integration | `internal/<feature>/sqlite_test.go`, `internal/web/*_test.go`, `internal/api/*_test.go` | real SQLite in a temp file, `httptest` servers, the generated API client | the SQL, both response modes (page and fragment), status codes, SSE, gzip, cross-origin checks | milliseconds |
+| Browser | `e2e/*.mjs` | the release binary in real Chrome | two live tabs, JavaScript off, no CSP violations | seconds |
+
+`task test` runs the first two, `task check` adds `-race` and the freshness and layer checks, and `task e2e`
+runs the third. Fakes are hand-written, about 60 lines for `todo.Store`; Go interfaces are small enough that a
+mocking library adds more than it saves.
+
 ## One handler, two outputs
 
 Every route works as a normal web page first. htmx only makes it faster.
@@ -202,6 +220,7 @@ SSE streams send it. If you add a region that shows todos, add it to `Update` an
 | Tailwind v4 standalone | Configured in CSS (`@theme`) and built by a single CLI binary, so there's no Node and no `node_modules`. |
 | SQLite (`modernc.org/sqlite`) | Pure Go, so `CGO_ENABLED=0` and the build is static. WAL + `busy_timeout` + `_txlock=immediate` are set in `internal/db`. |
 | sqlc + goose | Typed Go generated from plain SQL. Migrations are embedded and run at startup. |
+| Sentry + OpenTelemetry | Sentry for errors costs 1 MB, so it's always compiled in and off until `SENTRY_DSN` is set. OpenTelemetry costs 11 MB, so it sits behind the `otel` build tag. Both feed any vendor; see [observability.md](observability.md). |
 | ogen | Spec-first JSON API: routing, validation and a client generated from OpenAPI, on plain `net/http`, with no reflection. |
 | SSE (not WebSockets) | Plain HTTP that works through proxies, with reconnect built into `hx-sse`. Updates only flow from server to browser; the browser sends changes as normal requests. |
 

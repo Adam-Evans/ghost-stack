@@ -2,6 +2,7 @@ package arch
 
 import (
 	"bufio"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
@@ -42,6 +43,46 @@ func TestImportsFollowLayers(t *testing.T) {
 					t.Errorf("%s: imports %s — %s", file, imp, why)
 				}
 			}
+		}
+	}
+}
+
+// TestFeaturesHoldStorageAsInterfaces stops a feature package keeping the
+// concrete sqlc type in a struct: it would lose its fake-able seam, and its
+// unit tests would need a database. Constructors may still accept the real one.
+func TestFeaturesHoldStorageAsInterfaces(t *testing.T) {
+	fset := token.NewFileSet()
+	for _, l := range Layers {
+		if l.Tier != "Feature" {
+			continue
+		}
+		files, _ := filepath.Glob(filepath.Join(root, l.Path, "*.go"))
+		for _, path := range files {
+			if strings.HasSuffix(path, "_test.go") {
+				continue
+			}
+			f, err := parser.ParseFile(fset, path, nil, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ast.Inspect(f, func(n ast.Node) bool {
+				st, ok := n.(*ast.StructType)
+				if !ok {
+					return true
+				}
+				for _, field := range st.Fields.List {
+					typ := field.Type
+					if star, ok := typ.(*ast.StarExpr); ok {
+						typ = star.X
+					}
+					if sel, ok := typ.(*ast.SelectorExpr); ok && sel.Sel.Name == "Queries" {
+						if pkg, ok := sel.X.(*ast.Ident); ok && pkg.Name == "store" {
+							t.Errorf("%s: a struct field holds store.Queries; hold a small interface the feature defines (see todo.Store)", fset.Position(field.Pos()))
+						}
+					}
+				}
+				return true
+			})
 		}
 	}
 }

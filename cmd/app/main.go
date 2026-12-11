@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/pprof"
 	"os"
 	"os/signal"
 	"syscall"
@@ -17,6 +18,7 @@ import (
 	"github.com/Adam-Evans/ghost-stack/internal/api"
 	"github.com/Adam-Evans/ghost-stack/internal/config"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/obs"
 	"github.com/Adam-Evans/ghost-stack/internal/store"
 	"github.com/Adam-Evans/ghost-stack/internal/web"
 
@@ -51,6 +53,22 @@ func run(ctx context.Context, getenv func(string) string) error {
 
 	cfg := config.Load(getenv)
 	log := newLogger(cfg.Dev)
+
+	obsStatus, stopObs, err := obs.Setup(ctx, obs.Config{Service: "app", Version: version, Env: cfg.Env, SentryDSN: cfg.SentryDSN}, getenv)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := stopObs(flushCtx); err != nil {
+			log.Warn("flushing telemetry", "err", err)
+		}
+	}()
+	log.Info("observability", "sentry", obsStatus.Sentry, "otel", obsStatus.OTel, "otel_compiled", obs.OTelCompiled(), "pprof", cfg.DebugAddr != "")
+	if cfg.DebugAddr != "" {
+		go serveDebug(cfg.DebugAddr, log)
+	}
 
 	conn, err := db.Open(ctx, cfg.DBPath)
 	if err != nil {
@@ -130,11 +148,29 @@ func run(ctx context.Context, getenv func(string) string) error {
 	return nil
 }
 
+// newLogger writes text in dev and JSON lines otherwise: Elastic, Datadog and
+// Loki agents all parse JSON from a container's output without extra config.
 func newLogger(dev bool) *slog.Logger {
 	if dev {
-		return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		return slog.New(obs.LogHandler(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	}
-	return slog.New(slog.NewJSONHandler(os.Stderr, nil))
+	return slog.New(obs.LogHandler(slog.NewJSONHandler(os.Stderr, nil)))
+}
+
+// serveDebug exposes the Go profiler on its own listener, never the public
+// one: profiles reveal internals and can be costly to take.
+func serveDebug(addr string, log *slog.Logger) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/debug/pprof/", pprof.Index)
+	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	log.Info("pprof listening", "addr", addr)
+	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	if err := srv.ListenAndServe(); err != nil {
+		log.Error("pprof server", "err", err)
+	}
 }
 
 func healthcheck(addr string) int {

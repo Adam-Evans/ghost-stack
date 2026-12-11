@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/Adam-Evans/ghost-stack/assets"
+	"github.com/Adam-Evans/ghost-stack/internal/obs"
 	"github.com/Adam-Evans/ghost-stack/internal/view"
 )
 
@@ -48,6 +49,7 @@ func recoverPanics(log *slog.Logger, next http.Handler) http.Handler {
 					panic(v)
 				}
 				log.ErrorContext(r.Context(), "panic", "path", r.URL.Path, "value", v)
+				obs.CapturePanic(r.Context(), v)
 				http.Error(w, "Something went wrong.", http.StatusInternalServerError)
 			}
 		}()

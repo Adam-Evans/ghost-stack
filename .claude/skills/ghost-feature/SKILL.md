@@ -37,9 +37,14 @@ Copy the shape of `internal/todo`:
 
 - its own types (map from `store` rows), so views don't depend on the schema
 - `*InvalidError{Message}` for input the user can fix, and `ErrNotFound`
-- a `Service` with one method per use case; it calls `store` and publishes a signal after each successful write
+- a small `Store` interface listing only the queries it calls, plus
+  `var _ Store = (*store.Queries)(nil)` so the compiler proves sqlc's code satisfies it
+- a `Service` holding that interface, with one method per use case; it publishes a signal after each
+  successful write. `New(Store, Events)` for tests, `NewService(db, events)` for wiring
 - `Changes(ctx)` if anything is live
-- unit tests against a temp SQLite file, with no HTTP
+- `service_test.go`: table-driven unit tests over an in-memory fake (rules, not-found, storage failures, no
+  publish on failure), copied from `internal/todo/service_test.go`
+- `sqlite_test.go`: a few integration tests over a temp SQLite file, to prove the SQL
 
 Register it in `internal/arch/arch.go` (Feature tier; `MayImport` store/events; forbid `net/http` and templ), and
 add it to `MayImport` for `internal/web` and `internal/view`. `task test` fails until you do.
@@ -98,7 +103,8 @@ keep pushed regions small and the pace sensible.
 
 ## 8. Tests
 
-In `internal/web/web_test.go` style, using a real server and a temporary SQLite file:
+Rules are covered by the feature's unit tests (step 3). Handlers are covered in `internal/web/<feature>_test.go`,
+using a real server and a temporary SQLite file:
 
 - full page for a normal GET, fragment for an htmx request (`HX-Request: true`, `HX-Request-Type: partial`)
 - no-JS POST → 303; invalid → 422 in both modes

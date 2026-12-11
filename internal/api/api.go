@@ -13,6 +13,7 @@ import (
 	"github.com/ogen-go/ogen/ogenerrors"
 
 	"github.com/Adam-Evans/ghost-stack/internal/api/oas"
+	"github.com/Adam-Evans/ghost-stack/internal/obs"
 
 	// demo:start
 	"github.com/Adam-Evans/ghost-stack/internal/todo"
@@ -39,11 +40,12 @@ func New(d Deps) (http.Handler, error) {
 		msg := err.Error()
 		if code >= 500 {
 			d.Log.ErrorContext(ctx, "api", "path", r.URL.Path, "err", err)
+			obs.CaptureError(ctx, err)
 			msg = "Something went wrong on our side."
 		}
 		writeJSON(w, code, oas.Error{Message: msg})
 	}
-	return oas.NewServer(&handler{d},
+	srv, err := oas.NewServer(&handler{d},
 		oas.WithPathPrefix("/api/v1"),
 		oas.WithDocs(""),
 		oas.WithErrorHandler(errorJSON),
@@ -51,6 +53,22 @@ func New(d Deps) (http.Handler, error) {
 			writeJSON(w, http.StatusNotFound, oas.Error{Message: "No such endpoint. See /api/v1/openapi.json."})
 		}),
 	)
+	if err != nil {
+		return nil, err
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		obs.Route(r.Context(), routeName(srv, r))
+		srv.ServeHTTP(w, r)
+	}), nil
+}
+
+// routeName is the operation's pattern, e.g. "POST /api/v1/todos/{id}/toggle", or "" if none matches.
+func routeName(srv *oas.Server, r *http.Request) string {
+	route, ok := srv.FindPath(r.Method, r.URL)
+	if !ok {
+		return ""
+	}
+	return r.Method + " /api/v1" + route.PathPattern()
 }
 
 func (h *handler) GetStatus(ctx context.Context) (oas.GetStatusRes, error) {

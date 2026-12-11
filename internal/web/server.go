@@ -9,11 +9,13 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/a-h/templ"
 
 	"github.com/Adam-Evans/ghost-stack/assets"
+	"github.com/Adam-Evans/ghost-stack/internal/obs"
 
 	// demo:start
 	"github.com/Adam-Evans/ghost-stack/internal/ops"
@@ -72,13 +74,20 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("GET /todos/stream", s.streamTodos)
 	// demo:end
 
-	var h http.Handler = mux
+	var h http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, "/api/") { // the API names its own routes
+			_, pattern := mux.Handler(r)
+			obs.Route(r.Context(), pattern)
+		}
+		mux.ServeHTTP(w, r)
+	})
 	h = withAssets(d.Assets, h)
 	h = http.NewCrossOriginProtection().Handler(h)
 	h = securityHeaders(h)
 	h = compress(h)
 	h = logRequests(d.Log, h)
 	h = recoverPanics(d.Log, h)
+	h = obs.Middleware(h)
 	return h
 }
 
@@ -124,5 +133,6 @@ func (s *server) render(w http.ResponseWriter, r *http.Request, status int, c te
 
 func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	s.Log.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "err", err)
+	obs.CaptureError(r.Context(), err)
 	http.Error(w, "Something went wrong.", http.StatusInternalServerError)
 }

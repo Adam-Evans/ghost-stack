@@ -30,14 +30,42 @@ func (e *InvalidError) Error() string { return e.Message }
 
 const topic = "todos"
 
-// Service runs todo use cases. Every change is published so open tabs can re-render.
-type Service struct {
-	q      *store.Queries
-	events *events.Broker
+// Store is the storage this feature needs. sqlc's *store.Queries satisfies it,
+// so production code passes that and unit tests pass a fake: the interface lives
+// with the code that uses it, and lists only what that code calls.
+type Store interface {
+	ListTodos(ctx context.Context) ([]store.Todo, error)
+	CountTodos(ctx context.Context) (int64, error)
+	CreateTodo(ctx context.Context, title string) (store.Todo, error)
+	ToggleTodo(ctx context.Context, id int64) (store.Todo, error)
+	DeleteTodo(ctx context.Context, id int64) (int64, error)
 }
 
-func NewService(db store.DBTX, ev *events.Broker) *Service {
-	return &Service{q: store.New(db), events: ev}
+// Events is how the feature tells open tabs that something changed.
+type Events interface {
+	Publish(events.Event)
+	Subscribe(ctx context.Context, topic string) <-chan events.Event
+}
+
+var (
+	_ Store  = (*store.Queries)(nil)
+	_ Events = (*events.Broker)(nil)
+)
+
+// Service runs todo use cases. Every change is published so open tabs can re-render.
+type Service struct {
+	q      Store
+	events Events
+}
+
+// New returns a Service over any Store; tests use it with a fake.
+func New(st Store, ev Events) *Service {
+	return &Service{q: st, events: ev}
+}
+
+// NewService wires the real SQLite queries.
+func NewService(db store.DBTX, ev Events) *Service {
+	return New(store.New(db), ev)
 }
 
 func (s *Service) List(ctx context.Context) ([]Todo, error) {
@@ -85,7 +113,7 @@ func (s *Service) Toggle(ctx context.Context, id int64) (Todo, error) {
 	return fromRow(row), nil
 }
 
-// Delete succeeds when the todo is already gone: another tab may have beaten us to it.
+// Delete returns ErrNotFound when no todo has that ID.
 func (s *Service) Delete(ctx context.Context, id int64) error {
 	n, err := s.q.DeleteTodo(ctx, id)
 	if err != nil {

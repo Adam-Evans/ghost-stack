@@ -37,7 +37,7 @@ var Layers = []Layer{
 		Path: "internal/web", Tier: "Transport",
 		Role: "Routes, handlers and middleware. Turns HTTP into feature calls and feature results into HTML.",
 		MayImport: []string{
-			"internal/view", "internal/arch", "assets",
+			"internal/view", "internal/arch", "internal/obs", "assets",
 			// demo:start
 			"internal/todo", "internal/traffic", "internal/ops",
 			// demo:end
@@ -52,7 +52,7 @@ var Layers = []Layer{
 		Path: "internal/api", Tier: "Transport",
 		Role: "The JSON API: implements the handler interface ogen generates from api/openapi.yaml by calling feature packages.",
 		MayImport: []string{
-			"internal/api/oas",
+			"internal/api/oas", "internal/obs",
 			// demo:start
 			"internal/todo",
 			// demo:end
@@ -123,6 +123,13 @@ var Layers = []Layer{
 		Role: "In-process pub/sub. Signals that something changed; carries no data.",
 		Forbidden: map[string]string{
 			"net/http": whyNoHTTP,
+		},
+	},
+	{
+		Path: "internal/obs", Tier: "Foundation",
+		Role: "Observability: request IDs, log correlation, Sentry, and OpenTelemetry in -tags otel builds. Off until configured.",
+		Forbidden: map[string]string{
+			"database/sql": whyNoSQL,
 		},
 	},
 	{
