@@ -14,6 +14,20 @@ type Identity struct {
 	UserID  int64
 }
 
+type Job struct {
+	ID          int64
+	Kind        string
+	Payload     []byte
+	State       string
+	RunAt       int64
+	Attempts    int64
+	MaxAttempts int64
+	LockedUntil int64
+	LastError   string
+	UniqueKey   sql.NullString
+	CreatedAt   int64
+}
+
 type LoginToken struct {
 	TokenHash []byte
 	UserID    int64

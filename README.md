@@ -48,6 +48,7 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 | Styles | [Tailwind v4](https://tailwindcss.com) standalone CLI: config lives in CSS, no `node_modules` |
 | Data | SQLite via pure-Go `modernc.org/sqlite`, [sqlc](https://sqlc.dev) for typed queries, [goose](https://github.com/pressly/goose) migrations embedded |
 | API | Spec-first OpenAPI 3.1 with [ogen](https://ogen.dev): generated routing, validation and client |
+| Jobs | Background jobs in SQLite: enqueue inside a transaction, retries with backoff, schedules, clean shutdown |
 | Live | In-process event broker → SSE → `<hx-partial>` swaps; polling with `hx-ptag` 304s |
 | Architecture | Layers as data in `internal/arch`, enforced by a test and rendered at `/architecture` |
 | Identity | Server-side sessions, passkeys, argon2id passwords, emailed sign-in links, optional OIDC (Keycloak, Authentik, Entra, Google) |
@@ -79,6 +80,7 @@ internal/api/         JSON API handlers; internal/api/oas is ogen output (genera
 api/openapi.yaml      the API contract
 internal/auth/        accounts, sessions, passwords, passkeys, email links, OIDC
 internal/mail/        SMTP sender (or the log, in dev)
+internal/jobs/        background job queue and schedules, stored in SQLite
 internal/todo/        demo feature: rules, storage, change signals
 internal/traffic/     demo feature: simulated metrics
 internal/ops/         demo feature: simulated operations console

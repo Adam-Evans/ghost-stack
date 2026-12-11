@@ -21,6 +21,7 @@ import (
 
 	"github.com/go-webauthn/webauthn/webauthn"
 
+	"github.com/Adam-Evans/ghost-stack/internal/jobs"
 	"github.com/Adam-Evans/ghost-stack/internal/store"
 )
 
@@ -63,7 +64,9 @@ type Config struct {
 	BaseURL string
 	// Mailer sends sign-in links; nil turns email links off.
 	Mailer Mailer
-	OIDC   OIDCConfig
+	// Jobs sends email and prunes expired sessions in the background. Required.
+	Jobs *jobs.Queue
+	OIDC OIDCConfig
 	// Now is the clock; nil means time.Now. Tests move it forward.
 	Now func() time.Time
 }
@@ -87,6 +90,7 @@ type Store interface {
 	UpdatePasskeyUse(context.Context, store.UpdatePasskeyUseParams) error
 	DeletePasskey(context.Context, store.DeletePasskeyParams) (int64, error)
 	CreateLoginToken(context.Context, store.CreateLoginTokenParams) error
+	DeleteExpiredLoginTokens(context.Context, int64) (int64, error)
 	UseLoginToken(context.Context, store.UseLoginTokenParams) (int64, error)
 	IdentityUser(context.Context, store.IdentityUserParams) (int64, error)
 	CreateIdentity(context.Context, store.CreateIdentityParams) error
@@ -119,6 +123,9 @@ func New(st Store, cfg Config) (*Service, error) {
 	if cfg.AppName == "" {
 		cfg.AppName = "App"
 	}
+	if cfg.Jobs == nil {
+		return nil, errors.New("auth: Config.Jobs is required")
+	}
 	wa, err := newWebAuthn(cfg)
 	if err != nil {
 		return nil, err
@@ -127,6 +134,9 @@ func New(st Store, cfg Config) (*Service, error) {
 	if cfg.OIDC.Issuer != "" {
 		s.oidc = newOIDCClient(cfg)
 	}
+	jobs.Handle(cfg.Jobs, "auth.login_link", s.sendLoginLink)
+	jobs.Handle(cfg.Jobs, "auth.prune", s.prune)
+	cfg.Jobs.Every("auth.prune", time.Hour, struct{}{})
 	return s, nil
 }
 
@@ -282,21 +292,15 @@ func (s *Service) Sessions(ctx context.Context, userID int64, currentToken strin
 	return out, nil
 }
 
-// Run deletes expired sessions every hour until ctx ends.
-func (s *Service) Run(ctx context.Context) {
-	t := time.NewTicker(time.Hour)
-	defer t.Stop()
-	for {
-		now := s.cfg.Now()
-		s.q.DeleteExpiredSessions(ctx, store.DeleteExpiredSessionsParams{
-			SeenAt: now.Add(-IdleTimeout).Unix(), CreatedAt: now.Add(-MaxAge).Unix(),
-		})
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
+func (s *Service) prune(ctx context.Context, _ struct{}) error {
+	now := s.cfg.Now()
+	if _, err := s.q.DeleteExpiredSessions(ctx, store.DeleteExpiredSessionsParams{
+		SeenAt: now.Add(-IdleTimeout).Unix(), CreatedAt: now.Add(-MaxAge).Unix(),
+	}); err != nil {
+		return err
 	}
+	_, err := s.q.DeleteExpiredLoginTokens(ctx, now.Unix())
+	return err
 }
 
 // SendLoginLink emails a one-time sign-in link if the address has an account.
@@ -316,6 +320,25 @@ func (s *Service) SendLoginLink(ctx context.Context, email, key string) error {
 	row, err := s.q.UserByEmail(ctx, email)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
+	}
+	if err != nil {
+		return err
+	}
+	// Queued, not sent here: an SMTP round trip only for real accounts would let
+	// response times reveal which emails have one.
+	return s.cfg.Jobs.Enqueue(ctx, "auth.login_link", loginLink{UserID: row.ID})
+}
+
+// loginLink carries only the user. The job makes the token when it sends, so no
+// working sign-in link is ever stored in the jobs table or its backups.
+type loginLink struct {
+	UserID int64 `json:"user_id"`
+}
+
+func (s *Service) sendLoginLink(ctx context.Context, job loginLink) error {
+	row, err := s.q.UserByID(ctx, job.UserID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return jobs.Permanent(err) // the account was deleted meanwhile
 	}
 	if err != nil {
 		return err

@@ -32,7 +32,8 @@ active users clicking every couple of seconds. Most clicks are fragments, which 
 |---|---|---|
 | htmx 4.0.2 | 37.5 KB | 13.5 KB |
 | hx-sse + hx-ptag extensions | 6.2 KB | 2.6 KB |
-| **App JavaScript you wrote** | **0** | **0** |
+| **App JavaScript you wrote** | **0** on most pages | **0** |
+| `passkeys.js` (sign-in and account pages only) | 2.3 KB | 1.0 KB |
 | CSS (all pages, Tailwind v4, minified) | 32.2 KB | 6.4 KB |
 
 That's about 22 KB of gzipped JS and CSS on first visit, cached as `immutable` after it (URLs carry a content
@@ -67,6 +68,18 @@ if gzipped). It pushes six regions every second on purpose, to be a heavy demo. 
 If a page has a handful of viewers and lots of churn (an internal ops screen, say), gzipping its stream is a
 fair trade. Drop the `text/event-stream` check in `compress.go` for that route.
 
+## Background jobs
+
+Enqueue plus run, measured on 16 threads with SQLite on local SSD:
+
+| | Time | Rate |
+|---|---|---|
+| One job, enqueue to done, no-op handler (`BenchmarkEnqueueAndRun`) | 0.30 ms | **~3,300 jobs/s** |
+| 1,000 jobs on 8 workers (`TestEachJobRunsExactlyOnceAcrossWorkers`) | 0.23 s | ~4,300 jobs/s |
+
+Each job costs three small writes (insert, claim, delete). Real handlers that send email or call an API take
+milliseconds to seconds, so the queue itself is rarely the limit.
+
 ## Reproduce
 
 ```sh
@@ -74,5 +87,6 @@ task build
 ADDR=localhost:8099 DB_PATH=/tmp/perf.db taskset -c 0,1 env GOMAXPROCS=2 ./bin/app &
 go run github.com/rakyll/hey@latest -z 10s -c 50 -H "Accept-Encoding: gzip" http://localhost:8099/ops
 go test -run '^$' -bench Ops -benchmem ./internal/web
+go test -run '^$' -bench . -benchtime 2000x ./internal/jobs
 # or open http://localhost:8099/ops and press "Measure again"
 ```

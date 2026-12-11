@@ -19,6 +19,7 @@ import (
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
 	"github.com/Adam-Evans/ghost-stack/internal/config"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/jobs"
 	"github.com/Adam-Evans/ghost-stack/internal/mail"
 	"github.com/Adam-Evans/ghost-stack/internal/obs"
 	"github.com/Adam-Evans/ghost-stack/internal/store"
@@ -89,10 +90,12 @@ func run(ctx context.Context, getenv func(string) string) error {
 	}
 	log.Info("database ready", "path", cfg.DBPath, "sqlite", sqliteVersion, "version", version)
 
+	queue := jobs.New(conn, jobs.Options{Log: log})
 	authSvc, err := auth.NewService(conn, auth.Config{
 		AppName: "GHOST",
 		BaseURL: cfg.BaseURL,
 		Mailer:  newMailer(cfg, log),
+		Jobs:    queue,
 		OIDC: auth.OIDCConfig{
 			Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret, Name: cfg.OIDCName,
 		},
@@ -100,7 +103,6 @@ func run(ctx context.Context, getenv func(string) string) error {
 	if err != nil {
 		return err
 	}
-	go authSvc.Run(ctx)
 
 	deps := web.Deps{
 		Assets:     a,
@@ -127,6 +129,13 @@ func run(ctx context.Context, getenv func(string) string) error {
 	if deps.API, err = api.New(apiDeps); err != nil {
 		return fmt.Errorf("api: %w", err)
 	}
+
+	// Start jobs only once every feature has registered its handlers. The deferred
+	// wait runs before conn.Close, so jobs finish or are released while the database is open.
+	jobsCtx, stopJobs := context.WithCancel(ctx)
+	jobsDone := make(chan struct{})
+	go func() { queue.Run(jobsCtx); close(jobsDone) }()
+	defer func() { stopJobs(); <-jobsDone }()
 
 	// Request contexts derive from baseCtx. Cancelling it at shutdown ends open SSE
 	// streams, which Shutdown would otherwise wait on until its timeout.
