@@ -246,3 +246,21 @@ func TestPruneRemovesExpiredSessionsAndLinks(t *testing.T) {
 		t.Fatal("expired session survived the prune")
 	}
 }
+
+func TestLinkJobsQueuedBeforeMailIsTurnedOffDieCleanly(t *testing.T) {
+	s, _, q := newService(t, auth.Config{Mailer: &outbox{}})
+	ctx := context.Background()
+	s.SignUp(ctx, "ada@example.com", "")
+	s.SendLoginLink(ctx, "ada@example.com", "ip")
+
+	// The same database after a restart with SMTP_URL removed.
+	off, err := auth.New(nil, auth.Config{BaseURL: "http://localhost", Jobs: q})
+	if err != nil || off.EmailLinks() {
+		t.Fatalf("New = %v, links %v", err, off.EmailLinks())
+	}
+	q.Work(ctx)
+	dead, _ := q.DeadJobs(ctx)
+	if len(dead) != 1 || dead[0].Attempts != 1 || !strings.Contains(dead[0].LastError, "no mailer") {
+		t.Fatalf("dead = %+v, want one job dead on its first attempt", dead)
+	}
+}

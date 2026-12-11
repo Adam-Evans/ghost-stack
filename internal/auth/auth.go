@@ -336,6 +336,9 @@ type loginLink struct {
 }
 
 func (s *Service) sendLoginLink(ctx context.Context, job loginLink) error {
+	if s.cfg.Mailer == nil { // queued before a restart that removed SMTP_URL
+		return jobs.Permanent(errors.New("email links are off: no mailer configured"))
+	}
 	row, err := s.q.UserByID(ctx, job.UserID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return jobs.Permanent(err) // the account was deleted meanwhile

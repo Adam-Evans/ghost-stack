@@ -159,7 +159,8 @@ func (q *Queue) Enqueue(ctx context.Context, kind string, payload any, opts ...O
 
 // Run works jobs and fires schedules until ctx is cancelled, then waits up to
 // Grace for running jobs. Any still running after that are cancelled and put
-// back, without counting the attempt.
+// back, without counting the attempt. A handler that ignores its context
+// delays shutdown until it returns.
 func (q *Queue) Run(ctx context.Context) {
 	// Handlers outlive ctx by the grace period, so they get their own context.
 	work, cancelWork := context.WithCancel(context.WithoutCancel(ctx))
