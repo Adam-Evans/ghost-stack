@@ -43,7 +43,8 @@ tasks:
 
   dev:css:
     internal: true
-    cmds: ["{{.TAILWIND}} -i {{.CSS_IN}} -o {{.CSS_OUT}} --watch=always"]
+    # Minified like release builds, so running dev never dirties the committed CSS.
+    cmds: ["{{.TAILWIND}} -i {{.CSS_IN}} -o {{.CSS_OUT}} --minify --watch=always"]
 
   dev:templ:
     internal: true
