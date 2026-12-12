@@ -63,7 +63,8 @@ await v.resize({ width: 320, height: 640 });
 for (const p of pages) {
   const page = v.at(p);
   await page.goto(url(p));
-  await page.addStyleTag({ content: '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }' });
+  // Wide fonts, so the result doesn't depend on what the machine falls back to.
+  await page.addStyleTag({ content: ':root { --font-sans: Verdana, "DejaVu Sans", sans-serif; --font-mono: "DejaVu Sans Mono", monospace; } * { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }' });
   await page.waitForTimeout(100);
   const res = await page.evaluate(() => {
     const over = document.documentElement.scrollWidth - innerWidth;
