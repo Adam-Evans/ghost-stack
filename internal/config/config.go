@@ -26,6 +26,8 @@ type Config struct {
 	MailFrom   string
 
 	OIDCIssuer, OIDCClientID, OIDCClientSecret, OIDCName string
+
+	EditorEmails []string // who may use the CMS editor; empty turns the editor off
 }
 
 // Load reads settings through getenv so tests can inject their own.
@@ -51,7 +53,20 @@ func Load(getenv func(string) string) Config {
 		OIDCClientID:     getenv("OIDC_CLIENT_ID"),
 		OIDCClientSecret: getenv("OIDC_CLIENT_SECRET"),
 		OIDCName:         getenv("OIDC_NAME"),
+
+		EditorEmails: emails(getenv("EDITOR_EMAILS")),
 	}
+}
+
+// emails splits a comma-separated list, trimmed and lower-cased.
+func emails(list string) []string {
+	var out []string
+	for _, e := range strings.Split(list, ",") {
+		if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 func or(v, fallback string) string {

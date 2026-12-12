@@ -1,0 +1,486 @@
+package view
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"strconv"
+
+	"github.com/Adam-Evans/ghost-stack/internal/cms"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
+	"github.com/Adam-Evans/ghost-stack/internal/ui"
+)
+
+// CMSLang is one language's state for a page, as the editor shows it.
+type CMSLang struct {
+	Code, Name string
+	State      string // "live", "draft" (live, with changes to publish), "ready" or "missing"
+	Missing    int
+}
+
+// CMSPageRow is a page in the editor's list.
+type CMSPageRow struct {
+	ID    int64
+	Title string
+	Langs []CMSLang
+}
+
+// CMSEditor is the editor for one page in one language. In the default
+// language it edits the blocks too; in others only their wording.
+type CMSEditor struct {
+	PageID, BaseID, PublishedID int64
+	Lang, Default               CMSLang
+	Langs                       []CMSLang
+	Doc                         cms.Doc
+	Missing                     []cms.Missing
+	Error                       string
+	Conflict                    string
+	Library                     []cms.Media
+	Media                       map[string]cms.Media // the images the blocks use
+}
+
+func (e CMSEditor) structure() bool { return e.Lang.Code == e.Default.Code }
+
+func (e CMSEditor) url() string { return cmsPageURL(e.PageID, e.Lang.Code, e.Default.Code) }
+
+// CMSHistory lists a page's revisions.
+type CMSHistory struct {
+	PageID, Published, Latest int64
+	Title                     string
+	Default                   string
+	Revisions                 []cms.RevisionInfo
+}
+
+// CMSPreview shows one revision as readers would see it.
+type CMSPreview struct {
+	PageID, RevisionID int64
+	Lang               string
+	Doc                cms.Doc
+	Media              map[string]cms.Media
+}
+
+// CMSEditURL is the editor for a page in lang; the default language needs
+// no parameter.
+func CMSEditURL(id int64, lang, def string) string { return cmsPageURL(id, lang, def) }
+
+func cmsPageURL(id int64, lang, def string) string {
+	u := "/admin/cms/pages/" + strconv.FormatInt(id, 10)
+	if lang != "" && lang != def {
+		u += "?lang=" + lang
+	}
+	return u
+}
+
+func cmsLangState(ctx context.Context, l CMSLang) (string, ui.Tone) {
+	switch l.State {
+	case "live":
+		return i18n.T(ctx, "Live"), ui.Success
+	case "draft":
+		return i18n.T(ctx, "Changes to publish"), ui.Info
+	case "ready":
+		return i18n.T(ctx, "Ready to publish"), ui.Accent
+	default:
+		return i18n.T(ctx, "%d fields to fill", l.Missing), ui.Warning
+	}
+}
+
+func cmsBlockLabel(ctx context.Context, typ string) string {
+	switch typ {
+	case "image":
+		return i18n.T(ctx, "Image")
+	default:
+		return i18n.T(ctx, "Text")
+	}
+}
+
+func cmsFieldLabel(ctx context.Context, field string) string {
+	switch field {
+	case "slug":
+		return i18n.T(ctx, "Address")
+	case "title":
+		return i18n.T(ctx, "Title")
+	case "description":
+		return i18n.T(ctx, "Summary for search results")
+	case "heading":
+		return i18n.T(ctx, "Heading")
+	case "body":
+		return i18n.T(ctx, "Text")
+	case "alt":
+		return i18n.T(ctx, "Description for people who can't see the image")
+	case "caption":
+		return i18n.T(ctx, "Caption")
+	case "image":
+		return i18n.T(ctx, "Image")
+	default:
+		return field
+	}
+}
+
+func cmsMissing(ctx context.Context, m cms.Missing) string {
+	if m.Block < 0 {
+		return cmsFieldLabel(ctx, m.Field)
+	}
+	return i18n.T(ctx, "Block %[1]d: %[2]s", m.Block+1, cmsFieldLabel(ctx, m.Field))
+}
+
+func cmsFieldID(block, field string) string { return "f-" + block + "-" + field }
+
+func cmsThumb(m cms.Media) string {
+	if len(m.Widths()) > 0 {
+		return "/media/" + m.File(m.Widths()[0])
+	}
+	return "/media/" + m.File(0)
+}
+
+func cmsSrcset(m cms.Media) string {
+	s := ""
+	for _, w := range m.Widths() {
+		s += fmt.Sprintf("/media/%s %dw, ", m.File(w), w)
+	}
+	return s + fmt.Sprintf("/media/%s %dw", m.File(0), m.Width)
+}
+
+templ cmsHeader(title string, back ui.Link) {
+	<header>
+		<a href={ templ.SafeURL(back.Href) } class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> { back.Label }</a>
+		<h1 class="mt-3 text-3xl font-black tracking-tight text-accent">{ title }</h1>
+	</header>
+}
+
+// CMSPages is the editor's home: every page and where it stands per language.
+templ CMSPages(pages []CMSPageRow) {
+	@Layout(i18n.T(ctx, "Pages")) {
+		<main id="main" class="mx-auto max-w-3xl px-6 py-16 space-y-8">
+			@cmsHeader(i18n.T(ctx, "Pages"), ui.Link{Label: i18n.T(ctx, "Your account"), Href: "/account"})
+			<form method="post" action="/admin/cms/pages">
+				@ui.Button(ui.ButtonProps{}) {
+					{ i18n.T(ctx, "New page") }
+				}
+			</form>
+			if len(pages) == 0 {
+				<p class="text-sm text-fg-muted">{ i18n.T(ctx, "No pages yet.") }</p>
+			} else {
+				<ul class="divide-y divide-border rounded-lg border border-border">
+					for _, p := range pages {
+						<li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+							<a href={ templ.SafeURL(cmsPageURL(p.ID, "", "")) } class="font-semibold hover:text-accent">
+								if p.Title == "" {
+									{ i18n.T(ctx, "Untitled page") }
+								} else {
+									<span translate="no">{ p.Title }</span>
+								}
+							</a>
+							<ul class="flex flex-wrap gap-2" aria-label={ i18n.T(ctx, "Languages") }>
+								for _, l := range p.Langs {
+									{{ label, tone := cmsLangState(ctx, l) }}
+									<li>
+										@ui.Badge(tone) {
+											<span translate="no">{ l.Name }</span>: { label }
+										}
+									</li>
+								}
+							</ul>
+						</li>
+					}
+				</ul>
+			}
+		</main>
+	}
+}
+
+// CMSEdit is the page editor.
+templ CMSEdit(e CMSEditor) {
+	@Layout(i18n.T(ctx, "Edit page")) {
+		<main id="main" class="mx-auto max-w-3xl px-6 py-16 space-y-8">
+			@cmsHeader(i18n.T(ctx, "Edit page"), ui.Link{Label: i18n.T(ctx, "Pages"), Href: "/admin/cms"})
+			<nav aria-label={ i18n.T(ctx, "Languages") }>
+				<ul class="flex flex-wrap gap-2">
+					for _, l := range e.Langs {
+						<li>
+							<a
+								href={ templ.SafeURL(cmsPageURL(e.PageID, l.Code, e.Default.Code)) }
+								class={ "ui-btn ui-btn-sm", templ.KV("ui-btn-primary", l.Code == e.Lang.Code), templ.KV("ui-btn-secondary", l.Code != e.Lang.Code) }
+								if l.Code == e.Lang.Code {
+									aria-current="page"
+								}
+							>
+								<span translate="no">{ l.Name }</span>
+								if l.Code == e.Default.Code {
+									· { i18n.T(ctx, "blocks and wording") }
+								}
+							</a>
+						</li>
+					}
+				</ul>
+			</nav>
+			if e.Conflict != "" {
+				@ui.Alert(ui.AlertProps{Tone: ui.Warning, Title: i18n.T(ctx, "Someone else saved this page"), Attrs: templ.Attributes{"role": "alert"}}) {
+					{ e.Conflict }
+				}
+			}
+			if e.Error != "" {
+				@ui.Alert(ui.AlertProps{Tone: ui.Error, Title: i18n.T(ctx, "Not saved"), Attrs: templ.Attributes{"role": "alert"}}) {
+					{ e.Error }
+				}
+			}
+			@cmsStatus(e)
+			<form method="post" action={ templ.SafeURL(e.url()) } class="space-y-6">
+				<input type="hidden" name="base" value={ strconv.FormatInt(e.BaseID, 10) }/>
+				<input type="hidden" name="lang" value={ e.Lang.Code }/>
+				<section aria-labelledby="page-fields" class="space-y-4">
+					<h2 id="page-fields" class="text-lg font-bold">{ i18n.T(ctx, "Page") }</h2>
+					@cmsTextField(e, "", "slug", e.Doc.Slug, false, i18n.T(ctx, "The page's address: /%[1]s/%[2]s. Lower-case letters, digits and hyphens.", e.Lang.Code, "…"))
+					@cmsTextField(e, "", "title", e.Doc.Title, false, "")
+					@cmsTextField(e, "", "description", e.Doc.Description, false, "")
+				</section>
+				<section aria-labelledby="blocks" class="space-y-4">
+					<h2 id="blocks" class="text-lg font-bold">{ i18n.T(ctx, "Blocks") }</h2>
+					if len(e.Doc.Blocks) == 0 {
+						<p class="text-sm text-fg-muted">{ i18n.T(ctx, "No blocks yet.") }</p>
+					}
+					for i, b := range e.Doc.Blocks {
+						@cmsBlock(e, i, b)
+					}
+					if e.structure() {
+						<div class="flex flex-wrap items-end gap-2">
+							@ui.Select(ui.Control{Name: "add", ID: "add-block", Label: i18n.T(ctx, "New block")}, []ui.Option{
+								{Value: "text", Label: i18n.T(ctx, "Text")},
+								{Value: "image", Label: i18n.T(ctx, "Image")},
+							}, "text")
+							@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Attrs: templ.Attributes{"name": "op", "value": "add"}}) {
+								{ i18n.T(ctx, "Add block") }
+							}
+						</div>
+					}
+				</section>
+				@ui.Button(ui.ButtonProps{Attrs: templ.Attributes{"name": "op", "value": "save"}}) {
+					{ i18n.T(ctx, "Save") }
+				}
+			</form>
+			if e.structure() {
+				@cmsUpload(e)
+			}
+			<section aria-labelledby="publishing" class="space-y-3 border-t border-border pt-6">
+				<h2 id="publishing" class="text-lg font-bold">{ i18n.T(ctx, "Publishing") }</h2>
+				<div class="flex flex-wrap gap-2">
+					<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/cms/pages/%d/publish", e.PageID)) }>
+						<input type="hidden" name="rev" value={ strconv.FormatInt(e.BaseID, 10) }/>
+						<input type="hidden" name="lang" value={ e.Lang.Code }/>
+						@ui.Button(ui.ButtonProps{}) {
+							{ i18n.T(ctx, "Publish this version") }
+						}
+					</form>
+					if e.PublishedID != 0 {
+						<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/cms/pages/%d/unpublish", e.PageID)) }>
+							@ui.Button(ui.ButtonProps{Variant: ui.Danger}) {
+								{ i18n.T(ctx, "Unpublish") }
+							}
+						</form>
+					}
+					@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Href: fmt.Sprintf("/admin/cms/pages/%d/preview?rev=%d&lang=%s", e.PageID, e.BaseID, e.Lang.Code)}) {
+						{ i18n.T(ctx, "Preview") }
+					}
+					@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Href: fmt.Sprintf("/admin/cms/pages/%d/history", e.PageID)}) {
+						{ i18n.T(ctx, "History") }
+					}
+				</div>
+			</section>
+		</main>
+	}
+}
+
+templ cmsStatus(e CMSEditor) {
+	{{ label, tone := cmsLangState(ctx, e.Lang) }}
+	<p class="text-sm">
+		<span translate="no">{ e.Lang.Name }</span>:
+		@ui.Badge(tone) {
+			{ label }
+		}
+	</p>
+	if len(e.Missing) > 0 {
+		<details class="text-sm text-fg-muted">
+			<summary>{ i18n.T(ctx, "What's missing") }</summary>
+			<ul class="mt-2 list-disc ps-5">
+				for _, m := range e.Missing {
+					<li>{ cmsMissing(ctx, m) }</li>
+				}
+			</ul>
+		</details>
+	}
+}
+
+// cmsTextField is one field's wording in the editor's language. Outside
+// the default language the default's wording is shown above it to translate.
+templ cmsTextField(e CMSEditor, block, field string, t cms.Text, markdown bool, hint string) {
+	{{ name := field }}
+	if block != "" {
+		{{ name = "t." + block + "." + field }}
+	}
+	// The wording is the editor's own: browser translators must leave it be.
+	{{ c := ui.Control{Name: name, ID: cmsFieldID(block, field), Label: cmsFieldLabel(ctx, field), Hint: hint, Attrs: templ.Attributes{"translate": "no"}} }}
+	if !e.structure() && t[e.Default.Code] != "" {
+		<p class="text-xs text-fg-muted">
+			<span translate="no">{ e.Default.Name }</span>:
+			<span lang={ e.Default.Code } translate="no" class="whitespace-pre-line">{ t[e.Default.Code] }</span>
+		</p>
+	}
+	if markdown {
+		@ui.TextArea(c, t[e.Lang.Code])
+	} else {
+		@ui.TextField(c, "text", t[e.Lang.Code])
+	}
+}
+
+templ cmsBlock(e CMSEditor, i int, b cms.Block) {
+	<fieldset id={ "block-" + b.ID } class="space-y-4 rounded-lg border border-border p-4">
+		<legend class="px-1 font-semibold">{ i18n.T(ctx, "Block %[1]d: %[2]s", i+1, cmsBlockLabel(ctx, b.Type)) }</legend>
+		if b.Type == "image" {
+			@cmsImagePicker(e, b)
+		}
+		for _, f := range cms.BlockTypes[b.Type].Text {
+			@cmsTextField(e, b.ID, f.Name, b.Text[f.Name], f.Kind == cms.Markdown, "")
+		}
+		if e.structure() {
+			<div class="flex flex-wrap gap-2">
+				@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Size: ui.Small, Disabled: i == 0, Attrs: templ.Attributes{"name": "op", "value": "up:" + b.ID}}) {
+					{ i18n.T(ctx, "Move up") }<span class="sr-only">: { i18n.T(ctx, "block %d", i+1) }</span>
+				}
+				@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Size: ui.Small, Disabled: i == len(e.Doc.Blocks)-1, Attrs: templ.Attributes{"name": "op", "value": "down:" + b.ID}}) {
+					{ i18n.T(ctx, "Move down") }<span class="sr-only">: { i18n.T(ctx, "block %d", i+1) }</span>
+				}
+				@ui.Button(ui.ButtonProps{Variant: ui.Danger, Size: ui.Small, Attrs: templ.Attributes{"name": "op", "value": "remove:" + b.ID}}) {
+					{ i18n.T(ctx, "Remove") }<span class="sr-only">: { i18n.T(ctx, "block %d", i+1) }</span>
+				}
+			</div>
+		}
+	</fieldset>
+}
+
+templ cmsImagePicker(e CMSEditor, b cms.Block) {
+	{{ current := b.Media["image"] }}
+	if !e.structure() {
+		if m, ok := e.Media[current]; ok {
+			<img src={ cmsThumb(m) } alt="" class="max-h-40 rounded" loading="lazy"/>
+		}
+	} else if len(e.Library) == 0 {
+		<p class="text-sm text-fg-muted">{ i18n.T(ctx, "Upload an image below, then choose it here.") }</p>
+	} else {
+		<fieldset>
+			<legend class="text-sm font-medium">{ i18n.T(ctx, "Choose an image") }</legend>
+			<div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+				for n, m := range e.Library {
+					<label class="block cursor-pointer rounded-lg border border-border p-1 has-checked:border-accent has-checked:ring-2 has-checked:ring-accent">
+						<input type="radio" name={ "m." + b.ID + ".image" } value={ m.Hash } checked?={ m.Hash == current } class="sr-only"/>
+						<img src={ cmsThumb(m) } alt={ i18n.T(ctx, "Uploaded image %d", n+1) } width="160" height={ strconv.Itoa(max(1, 160*m.Height/m.Width)) } loading="lazy" class="h-24 w-full rounded object-cover"/>
+					</label>
+				}
+			</div>
+		</fieldset>
+	}
+}
+
+templ cmsUpload(e CMSEditor) {
+	<section aria-labelledby="upload" class="space-y-3 border-t border-border pt-6">
+		<h2 id="upload" class="text-lg font-bold">{ i18n.T(ctx, "Upload an image") }</h2>
+		<form method="post" action={ templ.SafeURL("/admin/cms/media?next=" + url.QueryEscape(e.url())) } enctype="multipart/form-data" class="flex flex-wrap items-end gap-2">
+			<div class="ui-field">
+				<label for="upload-file" class="ui-label">{ i18n.T(ctx, "JPEG, PNG or WebP, up to %d MB", cms.MaxUpload>>20) }</label>
+				<input id="upload-file" name="image" type="file" accept="image/jpeg,image/png,image/webp" required class="ui-input"/>
+			</div>
+			@ui.Button(ui.ButtonProps{Variant: ui.Secondary}) {
+				{ i18n.T(ctx, "Upload") }
+			}
+		</form>
+	</section>
+}
+
+// CMSHistoryPage lists revisions with preview and restore.
+templ CMSHistoryPage(h CMSHistory) {
+	@Layout(i18n.T(ctx, "History")) {
+		<main id="main" class="mx-auto max-w-3xl px-6 py-16 space-y-8">
+			@cmsHeader(i18n.T(ctx, "History"), ui.Link{Label: i18n.T(ctx, "Edit page"), Href: cmsPageURL(h.PageID, "", "")})
+			<ol class="divide-y divide-border rounded-lg border border-border">
+				for _, r := range h.Revisions {
+					<li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+						<span>
+							{ i18n.DateTime(ctx, r.CreatedAt) } · <span translate="no">{ r.AuthorEmail }</span>
+							if r.ID == h.Published {
+								@ui.Badge(ui.Success) {
+									{ i18n.T(ctx, "Published") }
+								}
+							}
+							if r.ID == h.Latest {
+								@ui.Badge(ui.Neutral) {
+									{ i18n.T(ctx, "Latest") }
+								}
+							}
+						</span>
+						<span class="flex gap-2">
+							@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Size: ui.Small, Href: fmt.Sprintf("/admin/cms/pages/%d/preview?rev=%d&lang=%s", h.PageID, r.ID, h.Default)}) {
+								{ i18n.T(ctx, "Preview") }<span class="sr-only">: { i18n.DateTime(ctx, r.CreatedAt) }</span>
+							}
+							if r.ID != h.Latest {
+								<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/cms/pages/%d/restore", h.PageID)) }>
+									<input type="hidden" name="rev" value={ strconv.FormatInt(r.ID, 10) }/>
+									<input type="hidden" name="base" value={ strconv.FormatInt(h.Latest, 10) }/>
+									@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Size: ui.Small}) {
+										{ i18n.T(ctx, "Restore") }<span class="sr-only">: { i18n.DateTime(ctx, r.CreatedAt) }</span>
+									}
+								</form>
+							}
+						</span>
+					</li>
+				}
+			</ol>
+		</main>
+	}
+}
+
+// CMSPreviewPage renders a revision in one language for editors.
+func cmsTitle(ctx context.Context, t string) string {
+	if t == "" {
+		return i18n.T(ctx, "Untitled page")
+	}
+	return t
+}
+
+templ CMSPreviewPage(p CMSPreview) {
+	@Layout(cmsTitle(ctx, p.Doc.Title[p.Lang])) {
+		<main id="main" lang={ p.Lang } class="mx-auto max-w-3xl px-6 py-16 space-y-8">
+			<p class="text-xs text-fg-muted" lang={ i18n.From(ctx).Code }>
+				<a href={ templ.SafeURL(cmsPageURL(p.PageID, "", "")) } class="hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> { i18n.T(ctx, "Edit page") }</a>
+				· { i18n.T(ctx, "Preview: readers don't see this page until it's published.") }
+			</p>
+			if t := p.Doc.Title[p.Lang]; t != "" {
+				<h1 class="text-4xl font-black tracking-tight" translate="no">{ t }</h1>
+			} else {
+				<h1 class="text-4xl font-black tracking-tight text-fg-muted">{ i18n.T(ctx, "Untitled page") }</h1>
+			}
+			if d := p.Doc.Description[p.Lang]; d != "" {
+				<p class="text-lg text-fg-muted" translate="no">{ d }</p>
+			}
+			for _, b := range p.Doc.Blocks {
+				<section class="space-y-3" translate="no">
+					switch b.Type {
+						case "image":
+							if m, ok := p.Media[b.Media["image"]]; ok {
+								<figure>
+									@ui.Image(ui.ImageProps{Src: "/media/" + m.File(0), Srcset: cmsSrcset(m), Sizes: "(width < 48rem) 100vw, 48rem", Alt: b.Text["alt"][p.Lang], Width: m.Width, Height: m.Height, Class: "rounded-lg"})
+									if c := b.Text["caption"][p.Lang]; c != "" {
+										<figcaption class="mt-2 text-sm text-fg-muted">{ c }</figcaption>
+									}
+								</figure>
+							}
+						default:
+							if h := b.Text["heading"][p.Lang]; h != "" {
+								<h2 class="text-2xl font-bold">{ h }</h2>
+							}
+							<div class="ui-prose space-y-3">
+								@CMSMarkdown(cms.ParseMarkdown(b.Text["body"][p.Lang]))
+							</div>
+					}
+				</section>
+			}
+		</main>
+	}
+}

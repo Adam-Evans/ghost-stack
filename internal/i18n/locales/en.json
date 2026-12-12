@@ -1,5 +1,6 @@
 {
   "_name": "English",
   "_note": "English is the source language: a message with no entry here prints as written. Add only plural forms.",
-  "%[2]s is running %[1]d tasks": {"one":"%[2]s is running %[1]d task","other":"%[2]s is running %[1]d tasks"}
+  "%[2]s is running %[1]d tasks": {"one":"%[2]s is running %[1]d task","other":"%[2]s is running %[1]d tasks"},
+  "%d fields to fill": {"one":"%d field to fill","other":"%d fields to fill"}
 }

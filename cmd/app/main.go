@@ -125,6 +125,7 @@ func run(ctx context.Context, getenv func(string) string) error {
 
 	deps := web.Deps{
 		CMS:             cmsSvc,
+		Editors:         cfg.EditorEmails,
 		Assets:          a,
 		Log:             log,
 		Health:          conn.PingContext,

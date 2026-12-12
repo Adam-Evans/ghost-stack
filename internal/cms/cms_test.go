@@ -119,6 +119,16 @@ func TestOptionalWordingInTheDefaultIsNeededEverywhere(t *testing.T) {
 	}
 }
 
+// An image block can be saved before its image is chosen, but can't go live.
+func TestImageBlockWithoutAnImageIsADraft(t *testing.T) {
+	d := about()
+	d.Blocks = append(d.Blocks, cms.Block{ID: cms.NewBlockID(), Type: "image", Text: map[string]cms.Text{"alt": {"en": "x"}}})
+	want := []cms.Missing{{Block: 1, Field: "image"}}
+	if got := d.Complete("en", "en"); !reflect.DeepEqual(got, want) {
+		t.Errorf("Complete = %v, want %v", got, want)
+	}
+}
+
 func TestDefaultLanguageMustBeComplete(t *testing.T) {
 	ctx := context.Background()
 	s, _ := newService(t, "en", "es")
@@ -279,9 +289,6 @@ func TestInvalidDocs(t *testing.T) {
 				d.Blocks = append(d.Blocks, cms.Block{ID: cms.NewBlockID(), Type: "text"})
 			}
 		}, "at most 100"},
-		{"image without a picture", func(d *cms.Doc) {
-			d.Blocks[0] = cms.Block{ID: cms.NewBlockID(), Type: "image", Text: map[string]cms.Text{"alt": {"en": "x"}}}
-		}, "Choose an image"},
 		{"image pointing at a path", func(d *cms.Doc) {
 			d.Blocks[0] = cms.Block{ID: cms.NewBlockID(), Type: "image", Media: map[string]string{"image": "../../etc/passwd"}}
 		}, "isn't an uploaded image"},
