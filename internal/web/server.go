@@ -105,13 +105,17 @@ func New(d Deps) http.Handler {
 		}
 		mux.ServeHTTP(w, r)
 	})
+	// Panics are recovered inside styleErrors so they get the error page, and
+	// styleErrors sits inside compress so it never replaces an already-gzipped body.
+	h = recoverPanics(d.Log, h)
+	h = s.styleErrors(h)
+	h = withFlash(h)
 	h = withAssets(d.Assets, h)
 	h = s.withSession(h)
 	h = http.NewCrossOriginProtection().Handler(h)
 	h = securityHeaders(h)
 	h = compress(h)
 	h = logRequests(d.Log, h)
-	h = recoverPanics(d.Log, h)
 	h = obs.Middleware(h)
 	return h
 }

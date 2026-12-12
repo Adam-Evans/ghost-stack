@@ -61,6 +61,14 @@ try {
   await nojs.getByRole('link', { name: email }).waitFor();
   step('with JavaScript off the passkey button stays hidden and password sign-in works');
 
+  await nojs.goto(url('/account'));
+  await nojs.fill('#new-password', 'another long enough password');
+  await nojs.getByRole('button', { name: 'Change password' }).click();
+  await nojs.getByRole('status').getByText('Password saved.').waitFor();
+  await nojs.reload();
+  assert.equal(await nojs.getByText('Password saved.').count(), 0, 'flash must show once');
+  step('with JavaScript off a flash message shows after the redirect, once');
+
   // The 422 for the wrong password is deliberate; lib.mjs ignores it.
   assert.deepEqual(problems, [], 'no console errors or CSP violations');
   step('no console errors or CSP violations');

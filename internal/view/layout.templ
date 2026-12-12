@@ -16,6 +16,7 @@ templ Layout(title string) {
 		</head>
 		<body hx-boost:inherited="true" class="min-h-full bg-ink-950 text-ghost-50 antialiased">
 			@accountBar()
+			@flashRegion()
 			{ children... }
 		</body>
 	</html>

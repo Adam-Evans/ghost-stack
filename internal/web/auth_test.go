@@ -96,7 +96,7 @@ func signUp(t *testing.T, base, email string) string {
 	t.Helper()
 	res := form(t, base, "/signup", "", url.Values{"email": {email}, "password": {pw}})
 	wantStatus(t, res, http.StatusSeeOther)
-	if loc := res.Header.Get("Location"); loc != "/account?n=welcome" {
+	if loc := res.Header.Get("Location"); loc != "/account" {
 		t.Fatalf("signup redirect = %q", loc)
 	}
 	return sessionFrom(t, res)
@@ -104,9 +104,11 @@ func signUp(t *testing.T, base, email string) string {
 
 func TestSignUpThenAccountNeedsTheSession(t *testing.T) {
 	srv := newServer(t)
-	cookie := signUp(t, srv.URL, "ada@example.com")
+	res := form(t, srv.URL, "/signup", "", url.Values{"email": {"ada@example.com"}, "password": {pw}})
+	cookie := sessionFrom(t, res)
+	flash := cookieFrom(t, res, "__Host-flash")
 
-	res, body := getWith(t, srv.URL, "/account?n=welcome", cookie, false)
+	res, body := getWith(t, srv.URL, "/account", cookie+"; "+flash, false)
 	wantStatus(t, res, http.StatusOK)
 	wantContains(t, body, "ada@example.com", "Your account is ready", "Sign out")
 	if cc := res.Header.Get("Cache-Control"); !strings.Contains(cc, "no-store") {

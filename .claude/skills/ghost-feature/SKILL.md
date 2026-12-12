@@ -75,7 +75,9 @@ mux.HandleFunc("POST /notes/{id}/delete", s.deleteNote)   // forms can't send DE
 - After a successful change (the feature has already published):
   - htmx (`isHTMX(r)`): `s.render(...)` the fresh form and/or the `Update` partials
   - no JS: `http.Redirect(w, r, "/notes", http.StatusSeeOther)`
-- `errors.Is(err, feature.ErrNotFound)` → `404`. Unexpected error → `s.fail(w, r, err)`.
+- `errors.Is(err, feature.ErrNotFound)` → `http.NotFound(w, r)`. Unexpected error → `s.fail(w, r, err)`. Both
+  become the styled error page (or an alert in `#flash` for htmx), so don't build error HTML per feature.
+- A notice after a no-JS change ("Note saved."): `setFlash(w, msg)`, then the 303. It shows once on the next page.
 - Handlers never import `internal/store`, `internal/events` or `database/sql`.
 - Per-user data: wrap the route in `s.requireUser(...)`, take the ID from `currentUser(r.Context())`, and pass it
   into every feature call so each query is scoped by owner (`WHERE user_id = ?`). Test that one user can't read
