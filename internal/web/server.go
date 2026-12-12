@@ -37,6 +37,8 @@ type Deps struct {
 	Auth   *auth.Service               // accounts and sessions
 	I18n   *i18n.Catalog               // languages on offer; nil means English and Spanish
 	CMS    *cms.Service                // the optional CMS; nil turns it off
+	// Editors are the emails (lower case) that may use the CMS editor.
+	Editors []string
 	// TrustProxy reads the client address from X-Forwarded-For; set it only
 	// behind a reverse proxy that sets that header (Caddy, nginx, an ingress).
 	TrustProxy bool
@@ -70,6 +72,7 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("GET /healthz", s.health)
 	if d.CMS != nil {
 		mux.HandleFunc("GET /media/{name}", s.media)
+		s.cmsRoutes(mux)
 	}
 	if d.API != nil {
 		mux.Handle("/api/", d.API)

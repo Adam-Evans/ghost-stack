@@ -87,6 +87,19 @@ var (
 	idEncoding     = base32.StdEncoding.WithPadding(base32.NoPadding)
 )
 
+// Clone returns a deep copy, for editing without touching a revision.
+func (d Doc) Clone() Doc {
+	b, _ := json.Marshal(d)
+	var c Doc
+	json.Unmarshal(b, &c)
+	for _, t := range []*Text{&c.Slug, &c.Title, &c.Description} {
+		if *t == nil {
+			*t = Text{}
+		}
+	}
+	return c
+}
+
 // NewBlockID returns a random ID for a new block. IDs are stable across
 // revisions, so the editor can tell a moved block from a new one.
 func NewBlockID() string {
@@ -119,6 +132,12 @@ func (d Doc) Complete(lang, def string) []Missing {
 	for i, b := range d.Blocks {
 		for _, f := range BlockTypes[b.Type].Text {
 			need(i, f.Name, b.Text[f.Name], f.Required)
+		}
+		// A block saved before its image was chosen is a draft in every language.
+		for _, name := range BlockTypes[b.Type].Media {
+			if b.Media[name] == "" {
+				out = append(out, Missing{i, name})
+			}
 		}
 	}
 	return out
@@ -209,11 +228,6 @@ func encode(d Doc, langs []string) (string, error) {
 			}
 			if !mediaPattern.MatchString(hash) {
 				return "", invalid(i18n.Mark("%s isn't an uploaded image."), name)
-			}
-		}
-		for _, name := range bt.Media {
-			if b.Media[name] == "" {
-				return "", invalid(i18n.Mark("Choose an image for every image block."))
 			}
 		}
 	}

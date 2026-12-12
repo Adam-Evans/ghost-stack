@@ -198,7 +198,8 @@ func (s *server) renderAccount(w http.ResponseWriter, r *http.Request, status in
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, status, view.Account(view.AccountPage{User: u, Passkeys: keys, Sessions: sessions, Error: errMsg}))
+	_, editor := s.isEditor(r.Context())
+	s.render(w, r, status, view.Account(view.AccountPage{User: u, Passkeys: keys, Sessions: sessions, Error: errMsg, Editor: editor && s.CMS != nil}))
 }
 
 func (s *server) setPassword(w http.ResponseWriter, r *http.Request) {

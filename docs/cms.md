@@ -3,8 +3,32 @@
 An optional content system for public pages, built into the app: no hosted service, no SDK, and no HTML from
 editors. The [spec on #43](https://github.com/Adam-Evans/ghost-stack/issues/43) holds the decisions behind it.
 
-**Status:** the core (storage, revisions, publishing), the Markdown subset and image storage are in. The editor
-and public pages come in #49–#50.
+**Status:** the core, the Markdown subset, image storage and the editor are in. Public pages at `/{lang}/{slug}`
+come with the storefront layout (#36, then #49).
+
+## Turning it on
+
+Set `EDITOR_EMAILS` to the people who may edit, comma-separated: `EDITOR_EMAILS=ada@example.com,bob@example.com`.
+They sign in as usual and find **Edit the site's pages** on their account page (`/admin/cms`). Everyone else,
+signed in or not, gets a 404 there: the editor isn't advertised. Removing an address takes effect on that
+person's next request; what they wrote stays in the history.
+
+## The editor
+
+Everything is an ordinary form, so it works without JavaScript; htmx only makes it smoother.
+
+- **Pages** lists each page with its state in every language: live, changes to publish, ready to publish, or
+  how many fields are still empty.
+- **The default language edits the structure:** add a text or image block, move blocks up and down, remove them,
+  and choose each image block's picture from the uploads. **Other languages translate:** each field shows the
+  default language's wording above it, and the blocks can't be changed there.
+- **Saving** adds a revision. If someone saved the page since you opened it, nothing is saved: you get a 409 with
+  your changes still in the form and who saved when, and saving again is a deliberate choice to replace theirs.
+- **Publish this version** makes the revision live in every language that's complete. **Preview** shows any
+  revision in any language (`noindex`, editors only). **History** lists every revision with **Restore**, which
+  copies an old one back as the newest draft.
+- **Upload an image** streams the file straight into the media store, with no temporary files, so it works on a
+  read-only filesystem.
 
 ## How a page is stored
 

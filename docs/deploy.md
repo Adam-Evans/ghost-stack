@@ -17,6 +17,7 @@ availability, move to Postgres with [postgres.md](postgres.md).
 |---|---|---|
 | `ADDR` | `:8080` | Listen address |
 | `DB_PATH` | `data/app.db` (`/data/app.db` in the image) | The folder is created if missing. Put it on persistent storage. |
+| `EDITOR_EMAILS` | unset | Who may use the CMS editor at `/admin/cms`, comma-separated ([cms.md](cms.md)). Unset turns the editor off. |
 | `MEDIA_DIR` | `media` beside the database (`/data/media` in the image) | Images uploaded to the CMS. Same volume as the database; back it up too (below). |
 | `DEV` | unset | `true` serves assets from disk and logs as text. Never set it in production. |
 | `APP_ENV` | `production` | Names the environment in Sentry and traces |
