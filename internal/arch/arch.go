@@ -34,6 +34,11 @@ var Layers = []Layer{
 		MayImport: []string{"*"},
 	},
 	{
+		Path: "cmd/dbreset", Tier: "Entry",
+		Role:      "Dev only: drops and recreates a local database for e2e runs and after strip-demos.",
+		MayImport: []string{"internal/config"},
+	},
+	{
 		Path: "cmd/sqlite2pg", Tier: "Entry",
 		Role:      "One-off: copies an existing SQLite database into Postgres when moving a deployment.",
 		MayImport: []string{"internal/db"},

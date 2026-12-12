@@ -16,8 +16,8 @@ done
 rm -f internal/db/migrations/00001_todos.sql e2e/demos.mjs
 
 # The dev database already holds the demo tables and migration version 1, which
-# your own first migration would collide with.
-rm -f data/app.db data/app.db-wal data/app.db-shm
+# your own first migration would collide with. dbreset only touches local hosts.
+go run ./cmd/dbreset 2>/dev/null || echo "Reset your dev database before the next run: go run ./cmd/dbreset"
 
 files=$(grep -rlE '(//|#|--|<!--) demo:(start|replace)' \
 	--exclude-dir=.git --exclude-dir=node_modules --exclude-dir=bin --exclude-dir=scripts . || true)

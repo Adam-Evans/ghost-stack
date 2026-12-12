@@ -1,11 +1,12 @@
 # docker compose -f deploy/compose/compose.yaml up -d
-# The app plus Caddy for TLS. Set DOMAIN, IMAGE and TAG in deploy/compose/.env.
-# For emailed sign-in links, add SMTP_URL and MAIL_FROM to the app's environment.
+# The app, Postgres and Caddy for TLS. Set DOMAIN, IMAGE, TAG and POSTGRES_PASSWORD
+# in deploy/compose/.env. For emailed sign-in links, add SMTP_URL and MAIL_FROM to
+# the app's environment. Using managed Postgres? Delete the db service and set
+# DATABASE_URL to its URL. For two app instances behind one proxy, see compose.ha.yaml.
 services:
   app:
     image: ${IMAGE:-ghcr.io/adam-evans/ghost-stack}:${TAG:-latest}
     restart: unless-stopped
-    volumes: [app-data:/data]
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -13,6 +14,22 @@ services:
     environment:
       BASE_URL: https://${DOMAIN:-localhost}
       TRUST_PROXY: "true"
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/app?sslmode=disable
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [db-data:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app"]
+      interval: 2s
+      retries: 30
 
   caddy:
     image: caddy:2
@@ -24,5 +41,5 @@ services:
       app: { condition: service_healthy }
 
 volumes:
-  app-data:
+  db-data:
   caddy-data:

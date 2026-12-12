@@ -3,7 +3,7 @@ kind: Kustomization
 labels:
   - pairs: { app.kubernetes.io/name: app }
     includeSelectors: true
-resources: [pvc.yaml, deployment.yaml, service.yaml, ingress.yaml]
+resources: [deployment.yaml, service.yaml, ingress.yaml]
 images:
   - name: app
     newName: ghcr.io/adam-evans/ghost-stack

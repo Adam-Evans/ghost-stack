@@ -55,22 +55,3 @@ jobs:
           build-args: VERSION=${{ github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - id: meta-litestream
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository }}
-          flavor: suffix=-litestream,onlatest=true
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          target: litestream
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta-litestream.outputs.tags }}
-          labels: ${{ steps.meta-litestream.outputs.labels }}
-          build-args: VERSION=${{ github.ref_name }}
-          cache-from: type=gha

@@ -1,11 +1,13 @@
-# One replica on purpose: the event broker is in memory and SQLite has one
-# writer. Recreate stops the old pod before the new one mounts the volume.
+# Two replicas: state lives in Postgres and events cross pods over LISTEN/NOTIFY,
+# so any pod can serve any request and a rolling update never drops to zero.
+# DATABASE_URL comes from a Secret:
+#   kubectl -n app create secret generic db --from-literal=url='postgres://...?sslmode=require'
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: app }
 spec:
-  replicas: 1
-  strategy: { type: Recreate }
+  replicas: 2
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
   template:
     spec:
       terminationGracePeriodSeconds: 15
@@ -19,10 +21,10 @@ spec:
           image: app
           ports: [{ name: http, containerPort: 8080 }]
           env:
-            - { name: DB_PATH, value: /data/app.db }
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: db, key: url } }
             - { name: BASE_URL, value: https://app.example.com }
             - { name: TRUST_PROXY, value: "true" }
-          volumeMounts: [{ name: data, mountPath: /data }]
           readinessProbe:
             httpGet: { path: /healthz, port: http }
             periodSeconds: 5
@@ -37,6 +39,3 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: { drop: [ALL] }
-      volumes:
-        - name: data
-          persistentVolumeClaim: { claimName: app-data }

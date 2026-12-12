@@ -7,14 +7,12 @@ Wants=network-online.target
 [Service]
 ExecStart=/usr/local/bin/app
 Environment=ADDR=127.0.0.1:8080
-Environment=DB_PATH=/var/lib/app/app.db
 Environment=BASE_URL=https://app.example.com
 Environment=TRUST_PROXY=true
-# Secrets (SMTP_URL, OIDC_CLIENT_SECRET, SENTRY_DSN) go in a root-only file, not here.
+# Secrets (DATABASE_URL, SMTP_URL, OIDC_CLIENT_SECRET, SENTRY_DSN) go in a root-only file, not here.
 EnvironmentFile=-/etc/app/env
-# A throwaway system user owns /var/lib/app; nothing else on the box is writable.
+# A throwaway system user; nothing on the box is writable. Data lives in Postgres.
 DynamicUser=yes
-StateDirectory=app
 Restart=on-failure
 RestartSec=2
 TimeoutStopSec=15
