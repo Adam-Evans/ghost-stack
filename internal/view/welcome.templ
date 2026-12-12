@@ -17,7 +17,7 @@ type About struct {
 // page: this file, internal/web/welcome.go, and the welcome routes in server.go.
 templ Welcome(info About, todos int64, ping string) {
 	@Layout("GHOST · it's alive") {
-		<main class="mx-auto max-w-4xl px-6 pb-24">
+		<main id="main" class="mx-auto max-w-4xl px-6 pb-24">
 			@welcomeHero(info, ping)
 			@welcomeFacts(info, todos)
 			@welcomeDemos()
@@ -212,7 +212,7 @@ templ welcomeMap() {
 				@place("internal/arch/", "layer rules, enforced by a test")
 				@place("internal/view/", "templ pages and fragments")
 				@place("internal/db/", "migrations and queries.sql")
-								@place("styles/theme.css", "the theme tokens")
+				@place("styles/theme.css", "the theme tokens")
 				@place("docs/", "architecture and deploy guides")
 			</dl>
 		</div>

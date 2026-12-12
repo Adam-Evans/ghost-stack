@@ -78,7 +78,9 @@ templ Panel(p PanelProps) {
 			</header>
 		}
 		if p.Scroll {
-			<div class="ui-panel-body" role="region" aria-label={ or(p.Title, "Scrolling content") } tabindex="0">
+			// Focusable so the keyboard can scroll it; named apart from the panel
+			// itself, which is already a landmark called p.Title.
+			<div class="ui-panel-body" role="region" aria-label={ scrollLabel(p.Title) } tabindex="0">
 				{ children... }
 			</div>
 		} else {
@@ -92,6 +94,13 @@ templ Panel(p PanelProps) {
 			</footer>
 		}
 	</section>
+}
+
+func scrollLabel(title string) string {
+	if title == "" {
+		return "Scrolling content"
+	}
+	return title + " (scrolls)"
 }
 
 // Link is one entry in breadcrumbs, a navbar or tabs. Current marks the page
@@ -108,6 +117,9 @@ type PageHeaderProps struct {
 	Description string
 	Breadcrumbs []Link
 	Actions     templ.Component
+	// Nested is for a header that isn't the page's own title, such as an
+	// example in a gallery: it renders an h2, so the page keeps one h1.
+	Nested bool
 }
 
 // PageHeader is a page's title, with breadcrumbs above and actions beside it.
@@ -118,7 +130,11 @@ templ PageHeader(p PageHeaderProps) {
 		}
 		<div class="ui-page-header">
 			<div class="min-w-0">
-				<h1 class="ui-page-title">{ p.Title }</h1>
+				if p.Nested {
+					<h2 class="ui-page-title">{ p.Title }</h2>
+				} else {
+					<h1 class="ui-page-title">{ p.Title }</h1>
+				}
 				if p.Description != "" {
 					<p class="ui-page-description">{ p.Description }</p>
 				}

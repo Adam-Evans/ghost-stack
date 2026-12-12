@@ -19,6 +19,7 @@ templ Layout(title string) {
 			<script src={ asset(ctx, "js/passkeys.js") } defer></script>
 		</head>
 		<body hx-boost:inherited="true" class="min-h-full bg-canvas text-fg antialiased">
+			<a href="#main" class="ui-skip-link">Skip to content</a>
 			@accountBar()
 			@flashRegion()
 			{ children... }

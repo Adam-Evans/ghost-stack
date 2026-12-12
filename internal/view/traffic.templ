@@ -11,7 +11,7 @@ import (
 // every second, and an event feed polled every 2 s that skips unchanged polls.
 templ Traffic(m traffic.Metrics, f traffic.Feed) {
 	@Layout("GHOST · live traffic") {
-		<main class="mx-auto max-w-5xl px-6 pt-16 pb-24">
+		<main id="main" class="mx-auto max-w-5xl px-6 pt-16 pb-24">
 			<a href="/" class="text-xs text-fg-muted hover:text-accent">← Welcome</a>
 			<div class="mt-3 flex flex-wrap items-end justify-between gap-4">
 				<div>

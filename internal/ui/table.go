@@ -59,6 +59,10 @@ type TableProps[T any] struct {
 	// hx-get, hx-trigger and hx-include="#<ID>-form, #<ID>-page" (the form
 	// holds the search and filters; #<ID>-page the page being shown).
 	Attrs templ.Attributes
+	// Refreshes marks a table that updates itself (polling, server push). Its
+	// result count then isn't a live region, so screen readers aren't
+	// interrupted every time the data moves.
+	Refreshes bool
 	// StickyFirst pins the first column while the rest scroll sideways: for
 	// tables people read across, where hiding columns would lose the point.
 	StickyFirst bool
@@ -170,16 +174,16 @@ func (q TableQuery) URL(path string) string {
 }
 
 type tableView struct {
-	ID, Caption, Path, Search, Empty string
-	Cols                             []tableCol
-	Rows                             []tableRow
-	HasActions, StickyFirst          bool
-	Filters                          templ.Component
-	Attrs                            templ.Attributes
-	Query                            TableQuery
-	Total, From, To, Pages           int
-	Prev, Next                       string
-	HasP2, HasP3                     bool
+	ID, Caption, Path, Search, Empty   string
+	Cols                               []tableCol
+	Rows                               []tableRow
+	HasActions, StickyFirst, Refreshes bool
+	Filters                            templ.Component
+	Attrs                              templ.Attributes
+	Query                              TableQuery
+	Total, From, To, Pages             int
+	Prev, Next                         string
+	HasP2, HasP3                       bool
 }
 
 type tableCol struct {
@@ -208,7 +212,7 @@ func Table[T any](p TableProps[T]) templ.Component {
 	}
 	v := tableView{
 		ID: p.ID, Caption: p.Caption, Path: p.Path, Search: p.Search, Empty: or(p.Empty, "Nothing matches."),
-		HasActions: p.Actions != nil, StickyFirst: p.StickyFirst, Filters: p.Filters, Attrs: p.Attrs, Query: q,
+		HasActions: p.Actions != nil, StickyFirst: p.StickyFirst, Refreshes: p.Refreshes, Filters: p.Filters, Attrs: p.Attrs, Query: q,
 		Total: p.Total, Pages: q.pages(p.Total),
 	}
 	if len(p.Rows) > 0 {

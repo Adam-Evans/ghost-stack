@@ -47,7 +47,7 @@ func UIGallery(tab string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"ui-themed mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Home</a><h1 class=\"mt-2 font-display text-3xl font-black tracking-tight text-accent\">UI kit</h1><p class=\"mt-2 max-w-2xl text-fg-muted\">Components from <code class=\"font-mono text-accent\">internal/ui</code>. Their look comes only from <code class=\"font-mono text-accent\">styles/theme.css</code>: change it and everything here, and every page built from these, changes with it.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"ui-themed mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Home</a><h1 class=\"mt-2 font-display text-3xl font-black tracking-tight text-accent\">UI kit</h1><p class=\"mt-2 max-w-2xl text-fg-muted\">Components from <code class=\"font-mono text-accent\">internal/ui</code>. Their look comes only from <code class=\"font-mono text-accent\">styles/theme.css</code>: change it and everything here, and every page built from these, changes with it.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1502,6 +1502,7 @@ func kitNavigationPane(p, tab string) templ.Component {
 			Description: "Invoices, payment methods and usage.",
 			Breadcrumbs: []ui.Link{{Label: "Home", Href: "/"}, {Label: "Settings", Href: "#navigation"}, {Label: "Billing"}},
 			Actions:     kitMenu(p),
+			Nested:      true,
 		}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -1517,7 +1518,7 @@ func kitNavigationPane(p, tab string) templ.Component {
 		var templ_7745c5c3_Var63 string
 		templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinStringErrs(kitTabLabel(tab))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/kit.templ`, Line: 291, Col: 62}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/kit.templ`, Line: 292, Col: 62}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var63))
 		if templ_7745c5c3_Err != nil {
@@ -1680,7 +1681,7 @@ func kitSmallButton(label string) templ.Component {
 			var templ_7745c5c3_Var71 string
 			templ_7745c5c3_Var71, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/kit.templ`, Line: 314, Col: 9}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/kit.templ`, Line: 315, Col: 9}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var71))
 			if templ_7745c5c3_Err != nil {
@@ -1716,7 +1717,7 @@ func kitText(s string) templ.Component {
 		var templ_7745c5c3_Var73 string
 		templ_7745c5c3_Var73, templ_7745c5c3_Err = templ.JoinStringErrs(s)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/kit.templ`, Line: 319, Col: 4}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/kit.templ`, Line: 320, Col: 4}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var73))
 		if templ_7745c5c3_Err != nil {

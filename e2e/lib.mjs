@@ -102,3 +102,37 @@ export function contrast([checks, scope]) {
   return out;
 }
 
+
+// Every page the app serves, for suites that check them all. The demo pages go
+// when the demos are stripped; whatever is still served gets checked, plus a 404.
+export const listedPages = ['/', '/architecture', '/traffic', '/ops', '/todos', '/login', '/signup', '/account',
+  '/ui', '/ui/table', '/ui/photos/1'];
+
+// signedIn opens a page in a new context with a fresh account, so /account is reachable.
+export async function signedIn(options = {}) {
+  const ctx = await browser.newContext(options);
+  const page = await ctx.newPage();
+  await page.goto(url('/signup'));
+  await page.fill('#email', `pages-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`);
+  await page.fill('#password', 'a long enough password for pages');
+  await page.getByRole('button', { name: /create account/i }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/signup'));
+  return { ctx, page };
+}
+
+// visitors gives a signed-out page and a signed-in one in the same browser
+// settings: signed in, /login and /signup redirect away, and signed out,
+// /account does. at(path) is the one that sees the page itself.
+export async function visitors(options = {}, name = 'pages') {
+  const anon = watch(await (await browser.newContext(options)).newPage(), `${name} (signed out)`);
+  const { page } = await signedIn(options);
+  const user = watch(page, `${name} (signed in)`);
+  const at = (p) => (p === '/account' ? user : anon);
+  const pages = [];
+  for (const p of listedPages) {
+    const res = await at(p).request.get(url(p));
+    if (res.status() === 200 && new URL(res.url()).pathname === p) pages.push(p);
+  }
+  pages.push('/no-such-page');
+  return { anon, user, at, pages, resize: (size) => Promise.all([anon.setViewportSize(size), user.setViewportSize(size)]) };
+}

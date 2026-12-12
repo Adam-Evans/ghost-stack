@@ -38,32 +38,34 @@ type Speed struct {
 // filters, so the stream only signals and each tab re-fetches its own view.
 templ Ops(p OpsPage) {
 	@Layout("GHOST · ops console") {
-		<div id="ops-live" hx-sse:connect="/ops/stream" hx-swap="none" class="mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6">
-			<header class="flex flex-wrap items-center justify-between gap-4">
-				<div class="flex items-center gap-3">
-					<a href="/" class="text-xs text-fg-muted hover:text-accent">← Welcome</a>
-					<h1 class="text-2xl font-black tracking-tight text-accent">Operations console</h1>
-					<span class="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning ring-1 ring-warning/30">simulated</span>
+		<main id="main">
+			<div id="ops-live" hx-sse:connect="/ops/stream" hx-swap="none" class="mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6">
+				<header class="flex flex-wrap items-center justify-between gap-4">
+					<div class="flex flex-wrap items-center gap-3">
+						<a href="/" class="text-xs text-fg-muted hover:text-accent">← Welcome</a>
+						<h1 class="text-2xl font-black tracking-tight text-accent">Operations console</h1>
+						<span class="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning ring-1 ring-warning/30">simulated</span>
+					</div>
+					@OpsClock(p.Snap.At)
+				</header>
+				@OpsKPIs(p.Snap.KPIs)
+				<div class="mt-6 grid gap-6 xl:grid-cols-3">
+					<section class="min-w-0 rounded-panel border border-border bg-surface p-4 xl:col-span-2">
+						<h2 id="ops-tasks-title" class="mb-3 text-lg font-bold">Tasks</h2>
+						@OpsTasks(p.Tasks)
+					</section>
+					<div class="space-y-6">
+						@OpsServices(p.Snap.Services)
+						@OpsTeam(p.Snap.Team)
+					</div>
 				</div>
-				@OpsClock(p.Snap.At)
-			</header>
-			@OpsKPIs(p.Snap.KPIs)
-			<div class="mt-6 grid gap-6 xl:grid-cols-3">
-				<section aria-labelledby="ops-tasks-title" class="min-w-0 rounded-panel border border-border bg-surface p-4 xl:col-span-2">
-					<h2 id="ops-tasks-title" class="mb-3 text-lg font-bold">Tasks</h2>
-					@OpsTasks(p.Tasks)
-				</section>
-				<div class="space-y-6">
-					@OpsServices(p.Snap.Services)
-					@OpsTeam(p.Snap.Team)
+				<div class="mt-6 grid gap-6 xl:grid-cols-3">
+					@OpsActivity(p.Snap.Activity)
+					@OpsLoad(p.Snap.Load)
 				</div>
+				@opsSpeedPanel(p.Speed)
 			</div>
-			<div class="mt-6 grid gap-6 xl:grid-cols-3">
-				@OpsActivity(p.Snap.Activity)
-				@OpsLoad(p.Snap.Load)
-			</div>
-			@opsSpeedPanel(p.Speed)
-		</div>
+		</main>
 	}
 }
 
@@ -146,7 +148,8 @@ templ OpsTasks(t OpsTable) {
 			{Label: "Status", Cell: opsStatus},
 			{Label: "Progress", Priority: 3, Cell: opsProgress},
 		},
-		Actions: opsActions,
+		Actions:   opsActions,
+		Refreshes: true,
 		Attrs: templ.Attributes{
 			"hx-get":     "/ops/tasks",
 			"hx-trigger": "tasks from:#ops-live",
@@ -172,7 +175,7 @@ templ opsFilters(f ops.Filter, counts ops.Counts) {
 
 // opsCounts is the status tab strip; its numbers follow the current search.
 templ opsCounts(f ops.Filter, counts ops.Counts) {
-	<fieldset id="ops-counts" class="flex overflow-hidden rounded-control border border-border-strong text-xs">
+	<fieldset id="ops-counts" class="flex flex-wrap overflow-hidden rounded-control border border-border-strong text-xs">
 		<legend class="sr-only">Status</legend>
 		@statusTab("", "Open", counts[ops.Queued]+counts[ops.Running]+counts[ops.Blocked], f.Status == "")
 		for _, s := range ops.Statuses {
