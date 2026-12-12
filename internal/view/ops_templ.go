@@ -1802,7 +1802,7 @@ func OpsSpeed(s Speed) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = speedFact("App JavaScript", kb(s.AppJSBytes), "the UI kit's ui.js: lightbox and arrow keys").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = speedFact("App JavaScript", kb(s.AppJSBytes), "ui.js (lightbox) + passkeys.js").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -458,7 +458,7 @@ templ OpsSpeed(s Speed) {
 			@speedFact("Live tick", kb(s.UpdateBytes), "per second, per open tab; streams are sent uncompressed")
 			@speedFact("Task rows", kb(s.TasksBytes), "raw, per refetch")
 			@speedFact("JavaScript", kb(s.JSBytes), "htmx + 2 extensions")
-			@speedFact("App JavaScript", kb(s.AppJSBytes), "the UI kit's ui.js: lightbox and arrow keys")
+			@speedFact("App JavaScript", kb(s.AppJSBytes), "ui.js (lightbox) + passkeys.js")
 			@speedFact("CSS", kb(s.CSSBytes), "whole app")
 		</dl>
 	</div>

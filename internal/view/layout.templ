@@ -14,6 +14,9 @@ templ Layout(title string) {
 			<script src={ asset(ctx, "vendor/hx-sse.min.js") } defer></script>
 			<script src={ asset(ctx, "vendor/hx-ptag.min.js") } defer></script>
 			<script src={ asset(ctx, "js/ui.js") } defer></script>
+			// Loaded on every page, not just the auth ones: a boosted visit swaps the page in
+			// and would run a page's own script after the swap it needs to see.
+			<script src={ asset(ctx, "js/passkeys.js") } defer></script>
 		</head>
 		<body hx-boost:inherited="true" class="min-h-full bg-canvas text-fg antialiased">
 			@accountBar()
