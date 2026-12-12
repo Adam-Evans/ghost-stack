@@ -67,6 +67,21 @@ try {
   }
   step(`every word on ${xa.pages.length} pages comes from the catalogue, and 40% longer text still fits at 360px`);
 
+  // Messages that appear only after an interaction: the passkey prompt is
+  // cancelled, then fails with a browser error (whose own text is English).
+  const login = xa.at('/login');
+  for (const [name, error, want] of [['NotAllowedError', 'cancelled', 'Cancelled. Nothing was changed.'], ['InvalidStateError', 'failed', 'Something went wrong. Try again.']]) {
+    await login.goto(url('/login'));
+    await login.evaluate((n) => { navigator.credentials.get = () => Promise.reject(new DOMException('browser text', n)); }, name);
+    await login.locator('[data-passkey-action="login"]').click();
+    const status = login.locator('#passkey-status');
+    await status.filter({ hasText: '⟦' }).waitFor({ timeout: 3000 });
+    const text = await status.textContent();
+    assert.ok(text.startsWith('⟦') && text.endsWith('⟧') && !text.includes('browser text'), `${error} passkey message should be translated, got ${text}`);
+    assert.equal(await login.locator('[data-passkey-action="login"]').getAttribute(`data-passkey-${error}`), text, want);
+  }
+  step('a cancelled or failed passkey prompt says so in the reader\'s language');
+
   const xb = await inLanguage('ar-XB', { viewport: { width: 360, height: 740 } }, 'ar-XB');
   for (const p of xb.pages) {
     const page = xb.at(p);

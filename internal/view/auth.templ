@@ -78,7 +78,7 @@ templ Login(p LoginPage) {
 		<main id="main" class="mx-auto max-w-sm px-6 py-16">
 			<h1 class="text-3xl font-black tracking-tight text-accent">{ i18n.T(ctx, "Sign in") }</h1>
 			<div data-passkey hidden class="mt-8">
-				<button type="button" data-passkey-action="login" data-passkey-status="passkey-status" data-next={ p.Next } class={ primaryButton }>
+				<button type="button" data-passkey-action="login" data-passkey-status="passkey-status" data-passkey-cancelled={ i18n.T(ctx, "Cancelled. Nothing was changed.") } data-passkey-failed={ i18n.T(ctx, "Something went wrong. Try again.") } data-next={ p.Next } class={ primaryButton }>
 					{ i18n.T(ctx, "Sign in with a passkey") }
 				</button>
 				<p id="passkey-status" role="alert" class="mt-2 min-h-5 text-sm text-danger"></p>
@@ -178,7 +178,7 @@ templ Account(p AccountPage) {
 					}
 				</ul>
 				<div data-passkey hidden class="mt-3">
-					<button type="button" data-passkey-action="register" data-passkey-status="register-status" class={ secondaryButton }>{ i18n.T(ctx, "Add a passkey") }</button>
+					<button type="button" data-passkey-action="register" data-passkey-status="register-status" data-passkey-cancelled={ i18n.T(ctx, "Cancelled. Nothing was changed.") } data-passkey-failed={ i18n.T(ctx, "Something went wrong. Try again.") } class={ secondaryButton }>{ i18n.T(ctx, "Add a passkey") }</button>
 					<p id="register-status" role="alert" class="mt-2 min-h-5 text-sm text-danger"></p>
 				</div>
 			</section>

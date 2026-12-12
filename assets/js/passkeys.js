@@ -1,5 +1,7 @@
 // Passkey sign-in and registration. Without WebAuthn (or JavaScript) the
 // passkey controls stay hidden and the password and email-link forms still work.
+// Every message comes translated from the server: the button's
+// data-passkey-cancelled and data-passkey-failed, or a JSON error's message.
 (() => {
   const supported = !!(window.PublicKeyCredential && PublicKeyCredential.parseCreationOptionsFromJSON);
   const reveal = () => document.querySelectorAll('[data-passkey]').forEach(el => { el.hidden = !supported; });
@@ -13,7 +15,7 @@
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || 'Something went wrong. Try again.');
+    if (!res.ok) throw Object.assign(new Error(data.message), { fromServer: true });
     return data;
   }
 
@@ -38,8 +40,10 @@
         location.assign(redirect);
       }
     } catch (err) {
-      // NotAllowedError is the browser's answer when the person cancels or times out.
-      say(err.name === 'NotAllowedError' ? 'Cancelled. Nothing was changed.' : err.message);
+      // NotAllowedError is the browser's answer when the person cancels or times
+      // out. Other browser errors carry English text, so they get the general message.
+      if (err.name === 'NotAllowedError') say(btn.dataset.passkeyCancelled);
+      else say((err.fromServer && err.message) || btn.dataset.passkeyFailed);
       btn.disabled = false;
     }
   });
