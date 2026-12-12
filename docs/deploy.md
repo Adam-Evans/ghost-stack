@@ -130,15 +130,66 @@ its CRD schema; the release workflow passes actionlint. Not yet applied to a liv
 
 ## Backups
 
-SQLite is a file, so copying it is the backup, but copy it safely while it's live:
+The database is one file on one volume, so back it up continuously with [Litestream](https://litestream.io). It
+streams every change to S3-compatible storage within about a second, and fills an empty volume from the backup on
+start, so a lost disk or a new server is a restart, not a recovery project.
 
-- **Continuous:** [Litestream](https://litestream.io) streams the WAL to S3-compatible storage (Hetzner Object
-  Storage, Cloudflare R2, Backblaze B2). On a VPS run it as its own systemd service; in Compose or Kubernetes,
-  as a sidecar on the same volume.
-- **Snapshot:** `sqlite3 /var/lib/app/app.db ".backup /backups/app-$(date +%F).db"` is safe while the app is
-  running. Don't `cp` a live WAL database.
+Every target uses the same config, [`deploy/litestream.yml`](../deploy/litestream.yml), and these settings:
 
-Test a restore before you need one.
+| Setting | Example | Notes |
+|---|---|---|
+| `LITESTREAM_REPLICA_URL` | `s3://my-bucket/app` | Bucket and path. One app per path. |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | | A key that can only read and write that bucket |
+| `LITESTREAM_ENDPOINT` | `https://<account>.r2.cloudflarestorage.com` | Unset for AWS. Needed for R2, B2, Hetzner, MinIO. |
+| `LITESTREAM_REGION` | `us-east-1` (default) | `auto` for R2 |
+
+| Target | Turn it on |
+|---|---|
+| Docker / Compose | Use the `-litestream` image (`ghcr.io/<you>/<repo>:<version>-litestream`, or `docker build --target litestream`). With Compose: `docker compose -f compose.yaml -f compose.litestream.yaml up -d`, with the settings in `deploy/compose/.env`. |
+| Kubernetes | The prod overlay includes `components/litestream`. Create the `litestream` Secret first (the command is in the component's file). |
+| VPS | Install the Litestream `.deb`, copy `deploy/litestream.yml` to `/etc/litestream.yml`, put the settings in `/etc/app/env`, and install `deploy/vps/litestream.conf` as `/etc/systemd/system/app.service.d/litestream.conf`. |
+
+The `-litestream` image is separate because Litestream adds 52 MB to a 20 MB image. Litestream runs the app as its
+child process, so the restore and the app use the same user and volume, with no sidecar or shell needed.
+
+**What happens when:**
+
+- **First start, empty bucket:** the app starts empty, and replication begins.
+- **Empty volume, backup exists:** restored before the app starts (`restore completed` in the log).
+- **Stop or deploy (SIGTERM):** Litestream passes the signal to the app and pushes the last writes before exiting.
+- **Storage unreachable or credentials wrong on a fresh volume:** the restore fails and the app does not start.
+  That's deliberate: running empty while a backup exists would fork your data.
+- **Known gap:** writes in roughly the first second after a brand-new database is created, before Litestream has
+  picked the file up, are not in the backup if the process dies at that moment.
+
+**Cost (estimates, Dec 2026; check current prices):** a small app's backup is a few hundred MB. That fits
+Cloudflare R2's free tier (10 GB) or costs cents on Backblaze B2 or AWS S3. Hetzner Object Storage is a flat
+monthly fee that covers far more.
+
+### Restore drill
+
+Do this once before you need it, against a scratch copy:
+
+```sh
+# Pull the latest backup into a new file, without touching production.
+docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -v "$PWD:/out" \
+  litestream/litestream:0.5.20 restore -o /out/restored.db s3://my-bucket/app
+# Not AWS? Put the endpoint in the URL: "s3://my-bucket/app?endpoint=https://...&region=auto"
+sqlite3 restored.db 'PRAGMA integrity_check; SELECT count(*) FROM users;'
+```
+
+To recover a server: stop the app, move the old database files (`app.db`, `app.db-wal`, `app.db-shm`) aside, and
+start it again. It restores itself. For a point in time, add `-timestamp 2026-12-12T09:00:00Z` to `restore`.
+
+*Verified for this template, against an S3-compatible server (rclone):*
+- *Compose: wiped the volume, and the account restored and signed in.*
+- *A sign-up 0.2 s before SIGTERM survived a second wipe.*
+- *VPS mode (`replicate -exec`): same drill, and an account that never existed still fails to sign in.*
+- *The restore command above, with `?endpoint=`, gives a file that passes `integrity_check`.*
+- *An unset endpoint falls back to AWS.*
+
+**Without Litestream:** `sqlite3 /var/lib/app/app.db ".backup /backups/app-$(date +%F).db"` is a safe snapshot
+while the app runs. Don't `cp` a live WAL database.
 
 ## Release checklist
 

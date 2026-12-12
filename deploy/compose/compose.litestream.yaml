@@ -1,0 +1,13 @@
+# Continuous backups: the same app in its -litestream image, which restores an
+# empty volume on start and streams every write to S3-compatible storage.
+#   docker compose -f compose.yaml -f compose.litestream.yaml up -d
+# Put the settings in deploy/compose/.env; see docs/deploy.md#backups.
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/adam-evans/ghost-stack}:${TAG:-latest}-litestream
+    environment:
+      LITESTREAM_REPLICA_URL: ${LITESTREAM_REPLICA_URL:?set LITESTREAM_REPLICA_URL, e.g. s3://my-bucket/app}
+      LITESTREAM_ENDPOINT: ${LITESTREAM_ENDPOINT:-}
+      LITESTREAM_REGION: ${LITESTREAM_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID for the bucket}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY for the bucket}
