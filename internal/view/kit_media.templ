@@ -1,0 +1,92 @@
+package view
+
+import (
+	"context"
+	"fmt"
+	"strconv"
+
+	"github.com/Adam-Evans/ghost-stack/internal/ui"
+)
+
+// KitPhoto is one of the gallery example's pictures.
+type KitPhoto struct {
+	Title, Alt string
+}
+
+// KitPhotos are the gallery example's pictures, numbered from 1 in URLs.
+var KitPhotos = []KitPhoto{
+	{"Dusk", "Purple dusk over three dark ridges, a low yellow sun"},
+	{"Dawn", "Pink dawn sky above layered plum hills"},
+	{"Noon", "Pale blue noon sky over green rolling hills"},
+	{"Storm", "Grey storm light over slate-coloured ridges"},
+	{"Desert", "Warm orange sky above sandstone ridges"},
+	{"Night", "Deep blue night with a white moon over black hills"},
+}
+
+func kitPhotoSrc(ctx context.Context, n int) string {
+	return asset(ctx, fmt.Sprintf("img/kit/%d.svg", n))
+}
+
+func kitPhotoHref(n int) string { return "/ui/photos/" + strconv.Itoa(n) }
+
+func kitGalleryItems(ctx context.Context) []ui.GalleryItem {
+	var out []ui.GalleryItem
+	for i, ph := range KitPhotos {
+		n := i + 1
+		out = append(out, ui.GalleryItem{
+			Href:    kitPhotoHref(n),
+			Caption: ph.Title,
+			Thumb:   ui.ImageProps{Src: kitPhotoSrc(ctx, n), Alt: ph.Alt, Width: 1200, Height: 800, Ratio: ui.Landscape},
+		})
+	}
+	return out
+}
+
+func kitLightbox(ctx context.Context, n int, inDialog bool) ui.LightboxProps {
+	ph := KitPhotos[n-1]
+	p := ui.LightboxProps{
+		Image:    ui.ImageProps{Src: kitPhotoSrc(ctx, n), Alt: ph.Alt, Width: 1200, Height: 800},
+		Caption:  ph.Title,
+		Index:    n,
+		Count:    len(KitPhotos),
+		InDialog: inDialog,
+		Back:     "/ui#images",
+	}
+	if n > 1 {
+		p.Prev = kitPhotoHref(n - 1)
+	}
+	if n < len(KitPhotos) {
+		p.Next = kitPhotoHref(n + 1)
+	}
+	return p
+}
+
+templ kitImages(p string) {
+	<div class="ui-stack">
+		@ui.Figure("A single image: it keeps its space while loading, so nothing below it jumps.") {
+			@ui.Image(ui.ImageProps{Src: kitPhotoSrc(ctx, 3), Alt: KitPhotos[2].Alt, Width: 1200, Height: 800, Ratio: ui.Wide})
+		}
+		@ui.Gallery(ui.GalleryProps{ID: p + "photos", Label: "Example photos", Items: kitGalleryItems(ctx), Size: ui.Small})
+	</div>
+}
+
+// UIPhoto is one gallery picture on its own page: where a thumbnail leads
+// without JavaScript.
+templ UIPhoto(n int) {
+	@Layout(KitPhotos[n-1].Title + " · UI kit") {
+		<main class="ui-themed mx-auto max-w-5xl px-4 pt-8 pb-20 sm:px-6">
+			@ui.PageHeader(ui.PageHeaderProps{
+				Title:       KitPhotos[n-1].Title,
+				Breadcrumbs: []ui.Link{{Label: "UI kit", Href: "/ui"}, {Label: "Images", Href: "/ui#images"}, {Label: KitPhotos[n-1].Title}},
+			})
+			<div class="mt-6">
+				@ui.Lightbox(kitLightbox(ctx, n, false))
+			</div>
+		</main>
+	}
+}
+
+// UIPhotoFragment is the same picture for a gallery's lightbox.
+templ UIPhotoFragment(n int) {
+	@ui.Lightbox(kitLightbox(ctx, n, true))
+}

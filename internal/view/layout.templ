@@ -13,6 +13,7 @@ templ Layout(title string) {
 			<script src={ asset(ctx, "vendor/htmx.min.js") } defer></script>
 			<script src={ asset(ctx, "vendor/hx-sse.min.js") } defer></script>
 			<script src={ asset(ctx, "vendor/hx-ptag.min.js") } defer></script>
+			<script src={ asset(ctx, "js/ui.js") } defer></script>
 		</head>
 		<body hx-boost:inherited="true" class="min-h-full bg-ink-950 text-ghost-50 antialiased">
 			@accountBar()

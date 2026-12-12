@@ -1,0 +1,152 @@
+package ui
+
+import "strconv"
+
+// Ratio crops an image to a shape; the zero value keeps its own.
+type Ratio string
+
+const (
+	Square    Ratio = "square"
+	Landscape Ratio = "landscape" // 3:2
+	Wide      Ratio = "wide"      // 16:9
+	Portrait  Ratio = "portrait"  // 4:5
+)
+
+// ImageProps configures Image. Width and Height are the file's own pixel
+// size: they let the browser reserve the space before the image arrives, so
+// nothing jumps. Alt is required; use "" only for purely decorative images.
+type ImageProps struct {
+	Src, Alt      string
+	Srcset, Sizes string // e.g. "a-400.jpg 400w, a-800.jpg 800w" and "(width < 40rem) 100vw, 33vw"
+	Width, Height int
+	Ratio         Ratio
+	Contain       bool // fit inside the ratio instead of filling it
+	Eager         bool // load straight away: for the first image on screen
+	Class         string
+	Attrs         templ.Attributes
+}
+
+// Image is a responsive <img>: lazy by default, sized to never shift the page.
+templ Image(p ImageProps) {
+	<img
+		src={ p.Src }
+		alt={ p.Alt }
+		if p.Srcset != "" {
+			srcset={ p.Srcset }
+			sizes={ or(p.Sizes, "100vw") }
+		}
+		if p.Width > 0 && p.Height > 0 {
+			width={ strconv.Itoa(p.Width) }
+			height={ strconv.Itoa(p.Height) }
+		}
+		if p.Eager {
+			loading="eager"
+			fetchpriority="high"
+		} else {
+			loading="lazy"
+		}
+		decoding="async"
+		class={ join("ui-img", flag(p.Ratio != "", "ui-ratio-"+string(p.Ratio)), flag(p.Contain, "ui-img-contain"), p.Class) }
+		{ p.Attrs... }
+	/>
+}
+
+// Figure is an image (or anything) with a caption under it.
+templ Figure(caption string) {
+	<figure class="ui-figure">
+		{ children... }
+		if caption != "" {
+			<figcaption>{ caption }</figcaption>
+		}
+	</figure>
+}
+
+// GalleryItem is one picture in a Gallery. Href is the picture's own page:
+// where the thumbnail goes without JavaScript, and what htmx loads into the
+// lightbox with it. That page renders a Lightbox, alone for htmx requests.
+type GalleryItem struct {
+	Thumb   ImageProps
+	Href    string
+	Caption string
+}
+
+// GalleryProps configures Gallery.
+type GalleryProps struct {
+	ID    string // unique on the page
+	Label string // names the gallery and its lightbox
+	Items []GalleryItem
+	Size  Size // the narrowest a thumbnail gets: Small, Medium or Large
+}
+
+// Gallery is a grid of thumbnails that open in a lightbox.
+templ Gallery(p GalleryProps) {
+	<section aria-label={ p.Label } class="ui-gallery">
+		<ul class={ "ui-grid", templ.KV("ui-grid-sm", p.Size == Small), templ.KV("ui-grid-lg", p.Size == Large) }>
+			for _, it := range p.Items {
+				<li>
+					<a href={ templ.URL(it.Href) } class="ui-gallery-item" hx-get={ it.Href } hx-target={ "#" + p.ID + "-body" } hx-swap="innerHTML">
+						@Image(it.Thumb)
+						if it.Caption != "" {
+							<span class="ui-gallery-caption">{ it.Caption }</span>
+						}
+					</a>
+				</li>
+			}
+		</ul>
+		<dialog id={ p.ID } class="ui-modal ui-lightbox" aria-label={ p.Label } closedby="any" data-ui-open-on-swap>
+			<div class="ui-modal-header">
+				<span></span>
+				<button type="button" commandfor={ p.ID } command="close" class="ui-btn ui-btn-ghost ui-btn-sm" aria-label="Close">✕</button>
+			</div>
+			<div id={ p.ID + "-body" } class="ui-modal-body"></div>
+		</dialog>
+	</section>
+}
+
+// LightboxProps configures Lightbox.
+type LightboxProps struct {
+	Image        ImageProps // the full-size picture
+	Caption      string
+	Index, Count int // 1-based position, for "2 of 6"
+	Prev, Next   string
+	// InDialog is true when htmx asked for the picture to show in a Gallery's
+	// lightbox; otherwise this is the picture's own page and links to Back.
+	InDialog bool
+	Back     string
+}
+
+// Lightbox is one picture with previous and next. In a Gallery's dialog the
+// arrow keys work too (assets/js/ui.js); alone, it is the picture's page.
+templ Lightbox(p LightboxProps) {
+	<figure class="ui-lightbox-figure">
+		@Image(ImageProps{Src: p.Image.Src, Alt: p.Image.Alt, Srcset: p.Image.Srcset, Sizes: p.Image.Sizes, Width: p.Image.Width, Height: p.Image.Height, Contain: true, Eager: true, Class: "ui-lightbox-img"})
+		<figcaption class="ui-lightbox-caption">
+			<span>{ p.Caption }</span>
+			<span class="ui-lightbox-count">{ strconv.Itoa(p.Index) } of { strconv.Itoa(p.Count) }</span>
+		</figcaption>
+	</figure>
+	<nav aria-label="Pictures" class="ui-lightbox-nav">
+		@lightboxLink(p.Prev, "Previous", "prev", p.InDialog)
+		if p.Back != "" && !p.InDialog {
+			<a href={ templ.URL(p.Back) } class="ui-btn ui-btn-ghost ui-btn-sm">Back to gallery</a>
+		}
+		@lightboxLink(p.Next, "Next", "next", p.InDialog)
+	</nav>
+}
+
+templ lightboxLink(href, label, rel string, inDialog bool) {
+	if href == "" {
+		<span class="ui-btn ui-btn-secondary ui-btn-sm" aria-disabled="true">{ label }</span>
+	} else {
+		<a
+			href={ templ.URL(href) }
+			rel={ rel }
+			class="ui-btn ui-btn-secondary ui-btn-sm"
+			if inDialog {
+				hx-get={ href }
+				hx-target="closest .ui-modal-body"
+				hx-swap="innerHTML"
+			}
+		>{ label }</a>
+	}
+}

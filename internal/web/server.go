@@ -81,6 +81,7 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("POST /ui/toast", s.uiToast)
 	mux.HandleFunc("GET /ui/table", s.uiTable)
 	mux.HandleFunc("POST /ui/table/{id}/paid", s.uiInvoicePaid)
+	mux.HandleFunc("GET /ui/photos/{n}", s.uiPhoto)
 	// demo:replace mux.HandleFunc("GET /{$}", s.home)
 
 	// Demo routes. `task init` removes them along with the demo packages.

@@ -392,6 +392,28 @@
   .ui-table-sticky th:first-child, .ui-table-sticky td:first-child { position: sticky; left: 0; z-index: 1; background-color: var(--color-surface); }
   .ui-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--color-fg-muted); font-size: 0.875rem; }
 
+  /* Images and galleries */
+  .ui-img { display: block; max-width: 100%; height: auto; border-radius: var(--radius-control); background-color: var(--color-surface-raised); }
+  .ui-ratio-square { aspect-ratio: 1; width: 100%; object-fit: cover; }
+  .ui-ratio-landscape { aspect-ratio: 3 / 2; width: 100%; object-fit: cover; }
+  .ui-ratio-wide { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; }
+  .ui-ratio-portrait { aspect-ratio: 4 / 5; width: 100%; object-fit: cover; }
+  .ui-img-contain { object-fit: contain; }
+  .ui-figure { display: grid; gap: 0.5rem; min-width: 0; }
+  .ui-figure figcaption { color: var(--color-fg-muted); font-size: 0.875rem; }
+  .ui-gallery-item { display: grid; gap: 0.375rem; border-radius: var(--radius-control); color: var(--color-fg-muted); font-size: 0.8125rem; text-decoration: none; }
+  .ui-gallery-item .ui-img { transition: opacity var(--ui-duration) var(--ui-ease); }
+  .ui-gallery-item:hover .ui-img { opacity: 0.85; }
+  .ui-gallery-item:hover { color: var(--color-fg); }
+  .ui-gallery-item:focus-visible { outline: var(--ui-focus-width) solid var(--color-focus); outline-offset: 3px; }
+  .ui-lightbox { width: min(64rem, calc(100vw - 2rem)); }
+  .ui-lightbox .ui-modal-header { padding-top: 0.5rem; }
+  .ui-lightbox-figure { display: grid; gap: 0.75rem; min-width: 0; }
+  .ui-lightbox-img { width: 100%; max-height: 70dvh; background-color: transparent; }
+  .ui-lightbox-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; color: var(--color-fg); font-size: 0.875rem; }
+  .ui-lightbox-count { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .ui-lightbox-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-top: 1rem; }
+
 }
 
 @keyframes ui-spin { to { rotate: 360deg; } }

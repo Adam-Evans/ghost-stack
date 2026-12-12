@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -140,4 +141,13 @@ func (s *server) uiInvoicePaid(w http.ResponseWriter, r *http.Request) {
 		back.Set("status", p.Status)
 	}
 	http.Redirect(w, r, "/ui/table?"+back.Encode(), http.StatusSeeOther)
+}
+
+func (s *server) uiPhoto(w http.ResponseWriter, r *http.Request) {
+	n, err := strconv.Atoi(r.PathValue("n"))
+	if err != nil || n < 1 || n > len(view.KitPhotos) {
+		http.NotFound(w, r)
+		return
+	}
+	s.respond(w, r, http.StatusOK, view.UIPhoto(n), view.UIPhotoFragment(n))
 }
