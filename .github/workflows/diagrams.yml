@@ -1,0 +1,15 @@
+# Mermaid diagrams render on GitHub only if they parse; this catches a broken one
+# before merge. It runs only when Markdown changes, so most PRs skip it.
+name: diagrams
+on:
+  push: { branches: [main], paths: ["**.md", "Taskfile.yml"] }
+  pull_request: { paths: ["**.md", "Taskfile.yml"] }
+
+jobs:
+  diagrams:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: go-task/setup-task@v2
+        with: { repo-token: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: task diagrams

@@ -43,6 +43,13 @@
     },
     {
       "customType": "regex",
+      "description": "mermaid-cli image for task diagrams",
+      "managerFilePatterns": ["/^Taskfile\\.yml$/"],
+      "matchStrings": ["MERMAID_CLI:\\s*(?<depName>minlag/mermaid-cli):(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
       "description": "The Litestream image named in the restore drill",
       "managerFilePatterns": ["/^docs/.+\\.md$/"],
       "matchStrings": ["(?<depName>litestream/litestream):(?<currentValue>\\d+\\.\\d+\\.\\d+)"],

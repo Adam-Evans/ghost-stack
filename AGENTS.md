@@ -12,6 +12,7 @@ structure, and [docs/deploy.md](docs/deploy.md) before touching release or ops.
 | Tests (fast) | `task test` |
 | Everything CI checks | `task check` |
 | Browser smoke test (real Chrome, JS on and off) | `task e2e` |
+| Mermaid diagrams in docs render (needs Docker) | `task diagrams` |
 | Regenerate templ | `task gen` (runs automatically in `dev`, `build`, `check`) |
 | Regenerate SQL code | `task sqlc` after editing migrations or `queries.sql` |
 | Regenerate the API | `task api` after editing `api/openapi.yaml` |

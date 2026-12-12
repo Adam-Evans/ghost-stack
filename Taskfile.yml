@@ -7,6 +7,7 @@ vars:
   TAILWIND_VERSION: v4.3.5
   SQLC_VERSION: v1.31.1
   HTMX_VERSION: 4.0.2 # assets/vendor; change it, then run task vendor
+  MERMAID_CLI: minlag/mermaid-cli:12.0.0
   DEV_PORT: 8090 # the app in dev; the live-reload proxy is on :7331
   TAGS: "" # build tags, e.g. task build TAGS=otel
   TAILWIND: bin/tailwindcss
@@ -68,6 +69,18 @@ tasks:
     desc: Regenerate internal/store from migrations + queries.sql (first run compiles sqlc, ~1 min)
     sources: [internal/db/migrations/*.sql, internal/db/queries.sql, sqlc.yaml]
     cmds: ["go run github.com/sqlc-dev/sqlc/cmd/sqlc@{{.SQLC_VERSION}} generate"]
+
+  diagrams:
+    desc: Render every Mermaid diagram in the Markdown docs (needs Docker); fails on a broken one
+    cmds:
+      - |
+        out=$(mktemp -d) && chmod 777 "$out"
+        for f in $(git grep -l '^```mermaid' -- '*.md'); do
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/data:ro" -v "$out:/out" {{.MERMAID_CLI}} \
+            -q -i "/data/$f" -o "/out/$(echo "$f" | tr / _)" || { echo "broken diagram in $f"; exit 1; }
+          echo "ok $f"
+        done
+        rm -rf "$out"
 
   vendor:
     desc: Download htmx and its extensions at HTMX_VERSION into assets/vendor
