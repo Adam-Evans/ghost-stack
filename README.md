@@ -64,6 +64,7 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 | `task test` | Go tests |
 | `task check` | generated files fresh + vet + race tests (what CI runs) |
 | `task e2e` | real Chrome: two live tabs, JS off, no CSP violations |
+| `task diagrams` | every Mermaid diagram in the docs renders (Docker; CI runs it when Markdown changes) |
 | `task sqlc` | regenerate `internal/store` after SQL changes |
 | `task api` | regenerate `internal/api/oas` after editing `api/openapi.yaml` |
 | `task init MODULE=…` | rename the module and delete the demos (start of a project) |

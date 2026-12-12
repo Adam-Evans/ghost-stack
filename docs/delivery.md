@@ -92,6 +92,11 @@ To automate the bump, add a job to the release workflow that runs the same comma
 and promote by bumping the tag in staging, then prod. For a VPS, a second small box and a second
 `deploy.sh` target do the same job.
 
+## Diagrams
+
+Docs use [Mermaid](https://mermaid.js.org), which GitHub renders, but only if the diagram parses. `task diagrams`
+renders every one with mermaid-cli in Docker and fails on a broken diagram. CI runs it whenever Markdown changes.
+
 ## Dependency updates (Renovate)
 
 [`renovate.json`](../renovate.json) opens update PRs every Monday morning. To turn it on, install the
