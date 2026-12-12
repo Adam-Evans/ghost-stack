@@ -116,7 +116,12 @@ var Layers = []Layer{
 	},
 	{
 		Path: "internal/db", Tier: "Data",
-		Role: "Opens SQLite with the right pragmas and runs the embedded migrations.",
+		Role: "Opens Postgres with a bounded pool and runs the embedded migrations.",
+	},
+	{
+		Path: "internal/db/dbtest", Tier: "Data",
+		Role: "Tests only: a fresh, migrated database per test, dropped afterwards.",
+		MayImport: []string{"internal/db"},
 	},
 	{
 		Path: "internal/events", Tier: "Foundation",

@@ -6,13 +6,12 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Adam-Evans/ghost-stack/internal/api"
 	"github.com/Adam-Evans/ghost-stack/internal/api/oas"
-	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/db/dbtest"
 
 	// demo:start
 	"github.com/Adam-Evans/ghost-stack/internal/events"
@@ -28,11 +27,7 @@ type env struct {
 
 func newEnv(t *testing.T) env {
 	t.Helper()
-	conn, err := db.Open(context.Background(), filepath.Join(t.TempDir(), "api.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { conn.Close() })
+	conn := dbtest.Open(t)
 	deps := api.Deps{Version: "v-test", Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Health: conn.PingContext}
 	// demo:start
 	deps.Todos = todo.NewService(conn, events.NewBroker())

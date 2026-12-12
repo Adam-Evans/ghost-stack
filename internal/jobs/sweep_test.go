@@ -4,12 +4,11 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/db/dbtest"
 	"github.com/Adam-Evans/ghost-stack/internal/jobs"
 )
 
@@ -27,10 +26,7 @@ func TestWorkerSweep(t *testing.T) {
 		for _, workers := range []int{1, 2, 4, 8, 16, 32} {
 			var best float64
 			for range 3 {
-				conn, err := db.Open(context.Background(), filepath.Join(t.TempDir(), "s.db"))
-				if err != nil {
-					t.Fatal(err)
-				}
+				conn := dbtest.Open(t)
 				q := jobs.New(conn, jobs.Options{Workers: workers, Poll: 2 * time.Millisecond})
 				var done atomic.Int64
 				jobs.Handle(q, "w", func(context.Context, struct{}) error {

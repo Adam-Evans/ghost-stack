@@ -8,8 +8,8 @@ import (
 // About describes this build and its environment for the welcome page.
 type About struct {
 	GoVersion     string
-	SQLiteVersion string
-	DBPath        string
+	DBVersion     string
+	Database      string
 	Dev           bool
 }
 
@@ -90,8 +90,8 @@ templ welcomeFacts(info About, todos int64) {
 		<h2 id="facts" class="text-xs font-semibold tracking-widest text-ghost-50/50 uppercase">This server, right now</h2>
 		<dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
 			@fact("Go", info.GoVersion)
-			@fact("SQLite", info.SQLiteVersion)
-			@fact("Database", info.DBPath)
+			@fact("Postgres", info.DBVersion)
+			@fact("Database", info.Database)
 			if info.Dev {
 				@fact("Assets", "from disk")
 			} else {
@@ -145,7 +145,7 @@ templ welcomeFlow() {
 		<p class="mt-2 text-ghost-50/60">Here's what happens when you add a todo in the demo.</p>
 		<ol class="mt-6 grid gap-3 sm:grid-cols-4">
 			@step("1", "Browser", "htmx sends a normal form POST. With JavaScript off, the browser sends the same form itself.")
-			@step("2", "Handler → feature", "The handler calls internal/todo, which validates, writes to SQLite through typed sqlc queries, and publishes “todos changed”.")
+			@step("2", "Handler → feature", "The handler calls internal/todo, which validates, writes to Postgres through typed sqlc queries, and publishes “todos changed”.")
 			@step("3", "templ", "The same components that build the page render just the changed parts as HTML.")
 			@step("4", "Every tab", "htmx swaps the HTML in. Other open tabs get the same HTML pushed over server-sent events.")
 		</ol>

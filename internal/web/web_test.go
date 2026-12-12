@@ -9,14 +9,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Adam-Evans/ghost-stack/assets"
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
-	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/db/dbtest"
 	"github.com/Adam-Evans/ghost-stack/internal/jobs"
 	"github.com/Adam-Evans/ghost-stack/internal/web"
 
@@ -31,11 +30,7 @@ import (
 
 func newServer(t *testing.T) *httptest.Server {
 	t.Helper()
-	conn, err := db.Open(context.Background(), filepath.Join(t.TempDir(), "test.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { conn.Close() })
+	conn := dbtest.Open(t)
 	a, err := assets.New(false)
 	if err != nil {
 		t.Fatal(err)
@@ -63,7 +58,7 @@ func newServer(t *testing.T) *httptest.Server {
 	deps.Todos = todo.NewService(conn, broker)
 	deps.Traffic = sim
 	deps.Ops = ops.New(1, broker, time.Unix(1_800_000_000, 0))
-	deps.About = view.About{GoVersion: "go-test", SQLiteVersion: "test", DBPath: "test.db"}
+	deps.About = view.About{GoVersion: "go-test", DBVersion: "test", Database: "test.db"}
 	// demo:end
 	srv := httptest.NewServer(web.New(deps))
 	t.Cleanup(srv.Close)

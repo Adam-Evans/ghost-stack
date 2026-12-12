@@ -5,22 +5,17 @@ package todo_test
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/db/dbtest"
 	"github.com/Adam-Evans/ghost-stack/internal/events"
 	"github.com/Adam-Evans/ghost-stack/internal/todo"
 )
 
 func newService(t *testing.T) *todo.Service {
 	t.Helper()
-	conn, err := db.Open(context.Background(), filepath.Join(t.TempDir(), "todo.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { conn.Close() })
+	conn := dbtest.Open(t)
 	return todo.NewService(conn, events.NewBroker())
 }
 

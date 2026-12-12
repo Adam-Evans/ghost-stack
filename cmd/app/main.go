@@ -73,7 +73,7 @@ func run(ctx context.Context, getenv func(string) string) error {
 		go serveDebug(cfg.DebugAddr, log)
 	}
 
-	conn, err := db.Open(ctx, cfg.DBPath)
+	conn, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
@@ -84,11 +84,11 @@ func run(ctx context.Context, getenv func(string) string) error {
 		return fmt.Errorf("assets: %w", err)
 	}
 
-	sqliteVersion, err := store.New(conn).SQLiteVersion(ctx)
+	dbVersion, err := store.New(conn).ServerVersion(ctx)
 	if err != nil {
-		return fmt.Errorf("sqlite version: %w", err)
+		return fmt.Errorf("postgres version: %w", err)
 	}
-	log.Info("database ready", "path", cfg.DBPath, "sqlite", sqliteVersion, "version", version)
+	log.Info("database ready", "db", db.Describe(cfg.DatabaseURL), "postgres", dbVersion, "version", version)
 
 	queue := jobs.New(conn, jobs.Options{Log: log})
 	authSvc, err := auth.NewService(conn, auth.Config{
@@ -122,7 +122,7 @@ func run(ctx context.Context, getenv func(string) string) error {
 	deps.Todos = todo.NewService(conn, broker)
 	deps.Traffic = sim
 	deps.Ops = console
-	deps.About = view.About{GoVersion: runtime.Version(), SQLiteVersion: sqliteVersion, DBPath: cfg.DBPath, Dev: cfg.Dev}
+	deps.About = view.About{GoVersion: runtime.Version(), DBVersion: dbVersion, Database: db.Describe(cfg.DatabaseURL), Dev: cfg.Dev}
 	apiDeps.Todos = deps.Todos
 	// demo:end
 

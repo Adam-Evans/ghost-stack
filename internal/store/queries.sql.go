@@ -12,15 +12,15 @@ import (
 
 const claimJob = `-- name: ClaimJob :one
 UPDATE jobs
-SET state = 'running', attempts = attempts + 1, locked_until = ?1
+SET state = 'running', attempts = attempts + 1, locked_until = $1
 WHERE id = coalesce(
     (SELECT stale.id FROM jobs AS stale
-     WHERE stale.state = 'running' AND stale.locked_until < ?2
-     LIMIT 1),
+     WHERE stale.state = 'running' AND stale.locked_until < $2
+     LIMIT 1 FOR UPDATE SKIP LOCKED),
     (SELECT due.id FROM jobs AS due
-     WHERE due.state = 'queued' AND due.run_at <= ?2
+     WHERE due.state = 'queued' AND due.run_at <= $2
      ORDER BY due.run_at, due.id
-     LIMIT 1)
+     LIMIT 1 FOR UPDATE SKIP LOCKED)
 )
 RETURNING id, kind, payload, attempts, max_attempts
 `
@@ -38,11 +38,11 @@ type ClaimJobRow struct {
 	MaxAttempts int64
 }
 
-// Claim is one statement, and SQLite runs one writer at a time, so two workers
-// can never take the same job. A running job whose lock has expired belonged to
-// a process that died, and is taken first. The two lookups are separate LIMIT 1
-// searches on purpose: joined with OR, SQLite collects and sorts every due job
-// to pick one, and claims slow from 0.07 ms to 0.74 ms at 4,000 queued.
+// Each lookup locks the row it picks and skips rows other claimers hold, so any
+// number of workers in any number of processes never take the same job and never
+// wait on each other. A running job whose lock has expired belonged to a process
+// that died, and is taken first. The two lookups stay separate LIMIT 1 searches so
+// each walks the jobs_due index instead of sorting every due job.
 func (q *Queries) ClaimJob(ctx context.Context, arg ClaimJobParams) (ClaimJobRow, error) {
 	row := q.db.QueryRowContext(ctx, claimJob, arg.LockedUntil, arg.Now)
 	var i ClaimJobRow
@@ -68,7 +68,7 @@ func (q *Queries) CountTodos(ctx context.Context) (int64, error) {
 }
 
 const createIdentity = `-- name: CreateIdentity :exec
-INSERT INTO identities (issuer, subject, user_id) VALUES (?, ?, ?)
+INSERT INTO identities (issuer, subject, user_id) VALUES ($1, $2, $3)
 `
 
 type CreateIdentityParams struct {
@@ -83,7 +83,7 @@ func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) 
 }
 
 const createLoginToken = `-- name: CreateLoginToken :exec
-INSERT INTO login_tokens (token_hash, user_id, expires_at) VALUES (?, ?, ?)
+INSERT INTO login_tokens (token_hash, user_id, expires_at) VALUES ($1, $2, $3)
 `
 
 type CreateLoginTokenParams struct {
@@ -98,7 +98,7 @@ func (q *Queries) CreateLoginToken(ctx context.Context, arg CreateLoginTokenPara
 }
 
 const createPasskey = `-- name: CreatePasskey :exec
-INSERT INTO passkeys (id, user_id, name, credential, created_at) VALUES (?, ?, ?, ?, ?)
+INSERT INTO passkeys (id, user_id, name, credential, created_at) VALUES ($1, $2, $3, $4, $5)
 `
 
 type CreatePasskeyParams struct {
@@ -121,7 +121,7 @@ func (q *Queries) CreatePasskey(ctx context.Context, arg CreatePasskeyParams) er
 }
 
 const createSession = `-- name: CreateSession :exec
-INSERT INTO sessions (token_hash, user_id, created_at, seen_at, user_agent) VALUES (?, ?, ?, ?, ?)
+INSERT INTO sessions (token_hash, user_id, created_at, seen_at, user_agent) VALUES ($1, $2, $3, $4, $5)
 `
 
 type CreateSessionParams struct {
@@ -144,7 +144,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 }
 
 const createTodo = `-- name: CreateTodo :one
-INSERT INTO todos (title) VALUES (?) RETURNING id, title, done
+INSERT INTO todos (title) VALUES ($1) RETURNING id, title, done
 `
 
 func (q *Queries) CreateTodo(ctx context.Context, title string) (Todo, error) {
@@ -156,7 +156,7 @@ func (q *Queries) CreateTodo(ctx context.Context, title string) (Todo, error) {
 
 const createUser = `-- name: CreateUser :one
 
-INSERT INTO users (email, password_hash, webauthn_id, created_at) VALUES (?, ?, ?, ?) RETURNING id, email, password_hash, webauthn_id, created_at
+INSERT INTO users (email, password_hash, webauthn_id, created_at) VALUES ($1, $2, $3, $4) RETURNING id, email, password_hash, webauthn_id, created_at
 `
 
 type CreateUserParams struct {
@@ -225,7 +225,7 @@ func (q *Queries) DeadJobs(ctx context.Context) ([]DeadJobsRow, error) {
 }
 
 const deleteDeadJobs = `-- name: DeleteDeadJobs :execrows
-DELETE FROM jobs WHERE state = 'dead' AND run_at < ?
+DELETE FROM jobs WHERE state = 'dead' AND run_at < $1
 `
 
 func (q *Queries) DeleteDeadJobs(ctx context.Context, runAt int64) (int64, error) {
@@ -237,7 +237,7 @@ func (q *Queries) DeleteDeadJobs(ctx context.Context, runAt int64) (int64, error
 }
 
 const deleteExpiredLoginTokens = `-- name: DeleteExpiredLoginTokens :execrows
-DELETE FROM login_tokens WHERE expires_at <= ?
+DELETE FROM login_tokens WHERE expires_at <= $1
 `
 
 func (q *Queries) DeleteExpiredLoginTokens(ctx context.Context, expiresAt int64) (int64, error) {
@@ -249,7 +249,7 @@ func (q *Queries) DeleteExpiredLoginTokens(ctx context.Context, expiresAt int64)
 }
 
 const deleteExpiredSessions = `-- name: DeleteExpiredSessions :execrows
-DELETE FROM sessions WHERE seen_at < ? OR created_at < ?
+DELETE FROM sessions WHERE seen_at < $1 OR created_at < $2
 `
 
 type DeleteExpiredSessionsParams struct {
@@ -266,7 +266,7 @@ func (q *Queries) DeleteExpiredSessions(ctx context.Context, arg DeleteExpiredSe
 }
 
 const deleteOtherSessions = `-- name: DeleteOtherSessions :execrows
-DELETE FROM sessions WHERE user_id = ? AND token_hash != ?
+DELETE FROM sessions WHERE user_id = $1 AND token_hash != $2
 `
 
 type DeleteOtherSessionsParams struct {
@@ -283,7 +283,7 @@ func (q *Queries) DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessio
 }
 
 const deletePasskey = `-- name: DeletePasskey :execrows
-DELETE FROM passkeys WHERE id = ? AND user_id = ?
+DELETE FROM passkeys WHERE id = $1 AND user_id = $2
 `
 
 type DeletePasskeyParams struct {
@@ -300,7 +300,7 @@ func (q *Queries) DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (i
 }
 
 const deleteSession = `-- name: DeleteSession :exec
-DELETE FROM sessions WHERE token_hash = ?
+DELETE FROM sessions WHERE token_hash = $1
 `
 
 func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
@@ -309,7 +309,7 @@ func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 }
 
 const deleteTodo = `-- name: DeleteTodo :execrows
-DELETE FROM todos WHERE id = ?
+DELETE FROM todos WHERE id = $1
 `
 
 func (q *Queries) DeleteTodo(ctx context.Context, id int64) (int64, error) {
@@ -323,7 +323,7 @@ func (q *Queries) DeleteTodo(ctx context.Context, id int64) (int64, error) {
 const enqueueJob = `-- name: EnqueueJob :exec
 
 INSERT INTO jobs (kind, payload, run_at, max_attempts, unique_key, created_at)
-VALUES (?, ?, ?, ?, ?, ?)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (unique_key) DO NOTHING
 `
 
@@ -350,7 +350,7 @@ func (q *Queries) EnqueueJob(ctx context.Context, arg EnqueueJobParams) error {
 }
 
 const finishJob = `-- name: FinishJob :exec
-DELETE FROM jobs WHERE id = ?
+DELETE FROM jobs WHERE id = $1
 `
 
 func (q *Queries) FinishJob(ctx context.Context, id int64) error {
@@ -359,7 +359,7 @@ func (q *Queries) FinishJob(ctx context.Context, id int64) error {
 }
 
 const identityUser = `-- name: IdentityUser :one
-SELECT user_id FROM identities WHERE issuer = ? AND subject = ?
+SELECT user_id FROM identities WHERE issuer = $1 AND subject = $2
 `
 
 type IdentityUserParams struct {
@@ -407,7 +407,7 @@ func (q *Queries) JobCounts(ctx context.Context) ([]JobCountsRow, error) {
 }
 
 const killJob = `-- name: KillJob :exec
-UPDATE jobs SET state = 'dead', run_at = ?, last_error = ?, unique_key = NULL WHERE id = ?
+UPDATE jobs SET state = 'dead', run_at = $1, last_error = $2, unique_key = NULL WHERE id = $3
 `
 
 type KillJobParams struct {
@@ -423,7 +423,7 @@ func (q *Queries) KillJob(ctx context.Context, arg KillJobParams) error {
 }
 
 const listPasskeys = `-- name: ListPasskeys :many
-SELECT id, user_id, name, credential, created_at, last_used_at FROM passkeys WHERE user_id = ? ORDER BY created_at
+SELECT id, user_id, name, credential, created_at, last_used_at FROM passkeys WHERE user_id = $1 ORDER BY created_at
 `
 
 func (q *Queries) ListPasskeys(ctx context.Context, userID int64) ([]Passkey, error) {
@@ -457,7 +457,7 @@ func (q *Queries) ListPasskeys(ctx context.Context, userID int64) ([]Passkey, er
 }
 
 const listSessions = `-- name: ListSessions :many
-SELECT token_hash, created_at, seen_at, user_agent FROM sessions WHERE user_id = ? ORDER BY seen_at DESC
+SELECT token_hash, created_at, seen_at, user_agent FROM sessions WHERE user_id = $1 ORDER BY seen_at DESC
 `
 
 type ListSessionsRow struct {
@@ -524,7 +524,7 @@ func (q *Queries) ListTodos(ctx context.Context) ([]Todo, error) {
 }
 
 const releaseJob = `-- name: ReleaseJob :exec
-UPDATE jobs SET state = 'queued', attempts = attempts - 1 WHERE id = ?
+UPDATE jobs SET state = 'queued', attempts = attempts - 1 WHERE id = $1
 `
 
 func (q *Queries) ReleaseJob(ctx context.Context, id int64) error {
@@ -533,7 +533,7 @@ func (q *Queries) ReleaseJob(ctx context.Context, id int64) error {
 }
 
 const retryJob = `-- name: RetryJob :exec
-UPDATE jobs SET state = 'queued', run_at = ?, last_error = ? WHERE id = ?
+UPDATE jobs SET state = 'queued', run_at = $1, last_error = $2 WHERE id = $3
 `
 
 type RetryJobParams struct {
@@ -547,23 +547,23 @@ func (q *Queries) RetryJob(ctx context.Context, arg RetryJobParams) error {
 	return err
 }
 
-const sQLiteVersion = `-- name: SQLiteVersion :one
+const serverVersion = `-- name: ServerVersion :one
 
-SELECT CAST(sqlite_version() AS TEXT)
+SELECT current_setting('server_version')
 `
 
 // demo:end
-func (q *Queries) SQLiteVersion(ctx context.Context) (string, error) {
-	row := q.db.QueryRowContext(ctx, sQLiteVersion)
-	var column_1 string
-	err := row.Scan(&column_1)
-	return column_1, err
+func (q *Queries) ServerVersion(ctx context.Context) (string, error) {
+	row := q.db.QueryRowContext(ctx, serverVersion)
+	var current_setting string
+	err := row.Scan(&current_setting)
+	return current_setting, err
 }
 
 const sessionUser = `-- name: SessionUser :one
 SELECT sessions.created_at, sessions.seen_at, users.id, users.email, users.password_hash, users.webauthn_id, users.created_at
 FROM sessions JOIN users ON users.id = sessions.user_id
-WHERE sessions.token_hash = ?
+WHERE sessions.token_hash = $1
 `
 
 type SessionUserRow struct {
@@ -588,7 +588,7 @@ func (q *Queries) SessionUser(ctx context.Context, tokenHash []byte) (SessionUse
 }
 
 const setPasswordHash = `-- name: SetPasswordHash :exec
-UPDATE users SET password_hash = ? WHERE id = ?
+UPDATE users SET password_hash = $1 WHERE id = $2
 `
 
 type SetPasswordHashParams struct {
@@ -602,7 +602,7 @@ func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams
 }
 
 const toggleTodo = `-- name: ToggleTodo :one
-UPDATE todos SET done = NOT done WHERE id = ? RETURNING id, title, done
+UPDATE todos SET done = NOT done WHERE id = $1 RETURNING id, title, done
 `
 
 func (q *Queries) ToggleTodo(ctx context.Context, id int64) (Todo, error) {
@@ -613,7 +613,7 @@ func (q *Queries) ToggleTodo(ctx context.Context, id int64) (Todo, error) {
 }
 
 const touchSession = `-- name: TouchSession :exec
-UPDATE sessions SET seen_at = ? WHERE token_hash = ?
+UPDATE sessions SET seen_at = $1 WHERE token_hash = $2
 `
 
 type TouchSessionParams struct {
@@ -627,7 +627,7 @@ func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) erro
 }
 
 const updatePasskeyUse = `-- name: UpdatePasskeyUse :exec
-UPDATE passkeys SET credential = ?, last_used_at = ? WHERE id = ?
+UPDATE passkeys SET credential = $1, last_used_at = $2 WHERE id = $3
 `
 
 type UpdatePasskeyUseParams struct {
@@ -642,7 +642,7 @@ func (q *Queries) UpdatePasskeyUse(ctx context.Context, arg UpdatePasskeyUsePara
 }
 
 const useLoginToken = `-- name: UseLoginToken :one
-DELETE FROM login_tokens WHERE token_hash = ? AND expires_at > ? RETURNING user_id
+DELETE FROM login_tokens WHERE token_hash = $1 AND expires_at > $2 RETURNING user_id
 `
 
 type UseLoginTokenParams struct {
@@ -658,7 +658,7 @@ func (q *Queries) UseLoginToken(ctx context.Context, arg UseLoginTokenParams) (i
 }
 
 const userByEmail = `-- name: UserByEmail :one
-SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE email = ?
+SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE email = $1
 `
 
 func (q *Queries) UserByEmail(ctx context.Context, email string) (User, error) {
@@ -675,7 +675,7 @@ func (q *Queries) UserByEmail(ctx context.Context, email string) (User, error) {
 }
 
 const userByID = `-- name: UserByID :one
-SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE id = ?
+SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE id = $1
 `
 
 func (q *Queries) UserByID(ctx context.Context, id int64) (User, error) {
@@ -692,7 +692,7 @@ func (q *Queries) UserByID(ctx context.Context, id int64) (User, error) {
 }
 
 const userByWebAuthnID = `-- name: UserByWebAuthnID :one
-SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE webauthn_id = ?
+SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE webauthn_id = $1
 `
 
 func (q *Queries) UserByWebAuthnID(ctx context.Context, webauthnID []byte) (User, error) {

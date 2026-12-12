@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
@@ -13,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/db/dbtest"
 	"github.com/Adam-Evans/ghost-stack/internal/jobs"
 )
 
@@ -36,11 +35,7 @@ func (c *clock) Add(d time.Duration) {
 
 func open(t *testing.T) *sql.DB {
 	t.Helper()
-	conn, err := db.Open(context.Background(), filepath.Join(t.TempDir(), "jobs.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { conn.Close() })
+	conn := dbtest.Open(t)
 	return conn
 }
 
@@ -183,8 +178,10 @@ func TestJobsAbandonedByACrashAreTakenAgain(t *testing.T) {
 	jobs.Handle(q, "work", func(context.Context, msg) error { runs++; return nil })
 	start := c.Now().Unix()
 	// As a process that died mid-job leaves it: running, lock still held.
-	conn.Exec(`INSERT INTO jobs (kind, payload, state, run_at, attempts, max_attempts, locked_until, created_at)
-		VALUES ('work', '{}', 'running', ?, 1, 5, ?, ?)`, start, start+120, start)
+	if _, err := conn.Exec(`INSERT INTO jobs (kind, payload, state, run_at, attempts, max_attempts, locked_until, created_at)
+		VALUES ('work', '{}', 'running', $1, 1, 5, $2, $3)`, start, start+120, start); err != nil {
+		t.Fatal(err)
+	}
 
 	q.Work(ctx)
 	if runs != 0 {
@@ -280,10 +277,7 @@ func TestDeadJobsArePruned(t *testing.T) {
 }
 
 func BenchmarkEnqueueAndRun(b *testing.B) {
-	conn, err := db.Open(context.Background(), filepath.Join(b.TempDir(), "bench.db"))
-	if err != nil {
-		b.Fatal(err)
-	}
+	conn := dbtest.Open(b)
 	defer conn.Close()
 	q := jobs.New(conn, jobs.Options{})
 	jobs.Handle(q, "noop", func(context.Context, msg) error { return nil })
@@ -296,7 +290,7 @@ func BenchmarkEnqueueAndRun(b *testing.B) {
 }
 
 // The claim runs once per job, so it must stay an index lookup. Joining its two
-// conditions with OR once made SQLite sort every due job per claim.
+// conditions with OR once made the claim sort every due job.
 func TestClaimPlanUsesIndexesOnly(t *testing.T) {
 	src, err := os.ReadFile("../db/queries.sql")
 	if err != nil {
@@ -304,22 +298,31 @@ func TestClaimPlanUsesIndexesOnly(t *testing.T) {
 	}
 	_, rest, _ := strings.Cut(string(src), "-- name: ClaimJob :one")
 	stmt, _, _ := strings.Cut(rest, ";")
-	stmt = regexp.MustCompile(`sqlc\.arg\(\w+\)`).ReplaceAllString(stmt, "?")
-	conn := open(t)
-	rows, err := conn.Query("EXPLAIN QUERY PLAN "+stmt, 0, 0, 0)
+	stmt = regexp.MustCompile(`sqlc\.arg\(\w+\)`).ReplaceAllString(stmt, "0")
+	ctx := context.Background()
+	conn, err := open(t).Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	// An empty table makes a sequential scan the cheapest plan; forbid it so the
+	// plan shows whether an index can serve the claim at all.
+	if _, err := conn.ExecContext(ctx, "SET enable_seqscan = off"); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := conn.QueryContext(ctx, "EXPLAIN "+stmt)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer rows.Close()
 	var plan []string
 	for rows.Next() {
-		var id, parent, unused int
-		var detail string
-		rows.Scan(&id, &parent, &unused, &detail)
-		plan = append(plan, detail)
+		var line string
+		rows.Scan(&line)
+		plan = append(plan, line)
 	}
 	joined := strings.Join(plan, "\n")
-	if strings.Contains(joined, "TEMP B-TREE") || regexp.MustCompile(`(?m)^SCAN`).MatchString(joined) {
+	if strings.Contains(joined, "Sort") || strings.Contains(joined, "Seq Scan") {
 		t.Fatalf("claim plan sorts or scans:\n%s", joined)
 	}
 }

@@ -6,14 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
-	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/db/dbtest"
 	"github.com/Adam-Evans/ghost-stack/internal/jobs"
 )
 
@@ -37,11 +36,7 @@ func (o *outbox) Send(_ context.Context, to, subject, body string) error {
 
 func newService(t *testing.T, cfg auth.Config) (*auth.Service, *clock, *jobs.Queue) {
 	t.Helper()
-	conn, err := db.Open(context.Background(), filepath.Join(t.TempDir(), "auth.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { conn.Close() })
+	conn := dbtest.Open(t)
 	c := &clock{time.Unix(1_800_000_000, 0)}
 	cfg.Now = c.Now
 	if cfg.BaseURL == "" {

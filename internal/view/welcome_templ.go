@@ -16,10 +16,10 @@ import (
 
 // About describes this build and its environment for the welcome page.
 type About struct {
-	GoVersion     string
-	SQLiteVersion string
-	DBPath        string
-	Dev           bool
+	GoVersion string
+	DBVersion string
+	Database  string
+	Dev       bool
 }
 
 // Welcome is the first-run splash page. Delete it once you build your own home
@@ -300,11 +300,11 @@ func welcomeFacts(info About, todos int64) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = fact("SQLite", info.SQLiteVersion).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = fact("Postgres", info.DBVersion).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = fact("Database", info.DBPath).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = fact("Database", info.Database).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -543,7 +543,7 @@ func welcomeFlow() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = step("2", "Handler → feature", "The handler calls internal/todo, which validates, writes to SQLite through typed sqlc queries, and publishes “todos changed”.").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = step("2", "Handler → feature", "The handler calls internal/todo, which validates, writes to Postgres through typed sqlc queries, and publishes “todos changed”.").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

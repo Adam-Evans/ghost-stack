@@ -7,13 +7,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Adam-Evans/ghost-stack/assets"
-	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/db/dbtest"
 	"github.com/Adam-Evans/ghost-stack/internal/events"
 	"github.com/Adam-Evans/ghost-stack/internal/ops"
 	"github.com/Adam-Evans/ghost-stack/internal/web"
@@ -106,11 +105,7 @@ func between(s, start, end string) string {
 // Benchmarks: go test -bench Ops -benchmem ./internal/web
 func benchHandler(b *testing.B) http.Handler {
 	b.Helper()
-	conn, err := db.Open(context.Background(), filepath.Join(b.TempDir(), "bench.db"))
-	if err != nil {
-		b.Fatal(err)
-	}
-	b.Cleanup(func() { conn.Close() })
+	conn := dbtest.Open(b)
 	a, _ := assets.New(false)
 	return web.New(web.Deps{
 		Assets: a,
