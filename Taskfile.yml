@@ -168,11 +168,17 @@ tasks:
     vars: { PORT: 8097 }
     cmds:
       - cmd: test -d e2e/node_modules || npm --prefix e2e install --silent
+      # Each suite gets a fresh server and database, so no suite depends on what
+      # ran before it (the demos' simulators and data change as the server runs).
+      # On failure the server's log is printed.
       - |
         tmp=$(mktemp -d)
-        ADDR=localhost:{{.PORT}} BASE_URL=http://localhost:{{.PORT}} DB_PATH="$tmp/e2e.db" ./bin/app 2>"$tmp/app.log" & pid=$!
-        trap 'kill $pid; rm -rf "$tmp"' EXIT
-        for i in $(seq 50); do curl -sf localhost:{{.PORT}}/healthz >/dev/null && break; sleep 0.1; done
+        trap 'kill $pid 2>/dev/null; rm -rf "$tmp"' EXIT
         for f in e2e/smoke.mjs $(ls e2e/*.mjs | grep -v -e smoke.mjs -e lib.mjs); do
-          echo "# $f"; BASE_URL=http://localhost:{{.PORT}}/ node "$f" || exit 1
+          rm -f "$tmp"/e2e.db*
+          ADDR=localhost:{{.PORT}} BASE_URL=http://localhost:{{.PORT}} DB_PATH="$tmp/e2e.db" ./bin/app 2>"$tmp/app.log" & pid=$!
+          for i in $(seq 50); do curl -sf localhost:{{.PORT}}/healthz >/dev/null && break; sleep 0.1; done
+          echo "# $f"
+          BASE_URL=http://localhost:{{.PORT}}/ node "$f" || { echo "--- server log (last 40 lines)"; tail -n 40 "$tmp/app.log"; exit 1; }
+          kill $pid; wait $pid 2>/dev/null || true
         done

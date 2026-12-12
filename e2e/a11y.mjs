@@ -91,7 +91,9 @@ for (const p of pages) {
   await reduced.goto(url(p));
   await reduced.waitForTimeout(800);
   const moving = await reduced.evaluate(() => document.getAnimations()
+    // A live update can start a 1 ms transition just as we look; that isn't motion.
     .filter((a) => a.playState === 'running' && !a.effect?.target?.closest?.('.ui-spinner'))
+    .filter((a) => { const t = a.effect.getComputedTiming(); return t.iterations === Infinity || t.duration > 50; })
     .map((a) => `${a.animationName ?? a.transitionProperty ?? 'animation'} on ${a.effect?.target?.className}`));
   assert.deepEqual(moving, [], `${p} keeps moving under reduced motion`);
 }
