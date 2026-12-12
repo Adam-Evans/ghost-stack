@@ -146,6 +146,15 @@ var Layers = []Layer{
 		},
 	},
 	{
+		Path: "internal/cms", Tier: "Feature",
+		Role:      i18n.Mark("The optional CMS: pages of typed blocks worded per language, immutable revisions, publishing."),
+		MayImport: []string{"internal/store", "internal/i18n"},
+		Forbidden: map[string]string{
+			"net/http":             whyNoHTTP,
+			"github.com/a-h/templ": whyNoHTML,
+		},
+	},
+	{
 		Path: "internal/jobs", Tier: "Data",
 		Role:      i18n.Mark("Background jobs in SQLite: enqueue inside a transaction, retries with backoff, schedules, clean shutdown."),
 		MayImport: []string{"internal/store", "internal/obs"},
