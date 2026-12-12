@@ -1,0 +1,210 @@
+/* The kit's components (internal/ui). Built only from the tokens in theme.css: restyle a component
+   here, retheme everything in theme.css. Literal colours here fail TestUICSSUsesTokens. */
+@layer components {
+  .ui-themed {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+  }
+
+  /* Buttons */
+  .ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    border: var(--ui-border-width) solid transparent;
+    border-radius: var(--radius-control);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--ui-duration) var(--ui-ease), border-color var(--ui-duration) var(--ui-ease),
+      color var(--ui-duration) var(--ui-ease);
+  }
+  .ui-btn:focus-visible { outline: var(--ui-focus-width) solid var(--color-focus); outline-offset: 2px; }
+  .ui-btn:disabled, .ui-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+  .ui-btn-sm { min-height: 2rem; padding: 0.25rem 0.75rem; font-size: 0.8125rem; }
+  .ui-btn-lg { min-height: 3rem; padding: 0.75rem 1.5rem; font-size: 1rem; }
+  .ui-btn-block { display: flex; width: 100%; }
+
+  .ui-btn-primary { background-color: var(--color-primary); color: var(--color-primary-fg); }
+  .ui-btn-primary:hover:not(:disabled) { background-color: color-mix(in oklab, var(--color-primary) 85%, var(--color-fg)); }
+  .ui-btn-secondary { background-color: var(--color-surface-raised); border-color: var(--color-border-strong); color: var(--color-fg); }
+  .ui-btn-secondary:hover:not(:disabled) { border-color: var(--color-accent); }
+  .ui-btn-ghost { background-color: transparent; color: var(--color-fg-muted); }
+  .ui-btn-ghost:hover:not(:disabled) { background-color: var(--color-surface-raised); color: var(--color-fg); }
+  .ui-btn-danger { background-color: transparent; border-color: var(--color-danger); color: var(--color-danger); }
+  .ui-btn-danger:hover:not(:disabled) { background-color: color-mix(in oklab, var(--color-danger) 12%, transparent); }
+
+  /* The spinner in a button shows only while htmx has a request in flight. */
+  .ui-btn .ui-spinner.htmx-indicator { display: none; }
+  .htmx-request .ui-btn .ui-spinner.htmx-indicator, .ui-btn.htmx-request .ui-spinner.htmx-indicator { display: inline-block; }
+
+  /* Form fields */
+  .ui-field { display: grid; gap: 0.25rem; min-width: 0; }
+  .ui-label { font-size: 0.875rem; font-weight: 500; color: var(--color-fg); }
+  .ui-hint { font-size: 0.75rem; color: var(--color-fg-muted); }
+  .ui-error { font-size: 0.875rem; color: var(--color-danger); }
+  .ui-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: var(--ui-border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    transition: border-color var(--ui-duration) var(--ui-ease);
+  }
+  .ui-input::placeholder { color: var(--color-fg-subtle); }
+  .ui-input:focus-visible { outline: var(--ui-focus-width) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-primary); }
+  .ui-input[aria-invalid="true"] { border-color: var(--color-danger); }
+  textarea.ui-input { min-height: 6rem; resize: vertical; }
+  select.ui-input { padding-right: 2rem; }
+
+  .ui-fieldset { display: grid; gap: 0.5rem; min-width: 0; border: 0; padding: 0; margin: 0; }
+  .ui-choice { display: flex; align-items: flex-start; gap: 0.625rem; font-size: 0.875rem; color: var(--color-fg); cursor: pointer; }
+  .ui-choice input { flex: none; margin-top: 0.125rem; width: 1.125rem; height: 1.125rem; accent-color: var(--color-primary); cursor: pointer; }
+  .ui-choice input:focus-visible { outline: var(--ui-focus-width) solid var(--color-focus); outline-offset: 2px; }
+
+  .ui-choice .ui-switch {
+    appearance: none;
+    position: relative;
+    width: 2.5rem;
+    height: 1.375rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-border-strong);
+    transition: background-color var(--ui-duration) var(--ui-ease);
+  }
+  .ui-choice .ui-switch::before {
+    content: "";
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface);
+    transition: translate var(--ui-duration) var(--ui-ease);
+  }
+  .ui-choice .ui-switch:checked { background-color: var(--color-primary); }
+  .ui-choice .ui-switch:checked::before { translate: 1.125rem 0; background-color: var(--color-primary-fg); }
+
+  /* Surfaces */
+  .ui-card {
+    min-width: 0;
+    padding: 1rem;
+    border: var(--ui-border-width) solid var(--color-border);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-panel);
+    overflow-wrap: anywhere;
+  }
+  .ui-card-title { margin-bottom: 0.5rem; font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; color: var(--color-fg); }
+
+  /* Badges and alerts take their colour from one tone variable. */
+  .ui-tone-neutral { --ui-tone: var(--color-fg-muted); }
+  .ui-tone-primary { --ui-tone: var(--color-accent); }
+  .ui-tone-info { --ui-tone: var(--color-info); }
+  .ui-tone-success { --ui-tone: var(--color-success); }
+  .ui-tone-warning { --ui-tone: var(--color-warning); }
+  .ui-tone-danger { --ui-tone: var(--color-danger); }
+
+  .ui-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border: var(--ui-border-width) solid color-mix(in oklab, var(--ui-tone) 35%, transparent);
+    border-radius: var(--radius-pill);
+    background-color: color-mix(in oklab, var(--ui-tone) 12%, transparent);
+    color: var(--ui-tone);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+    white-space: nowrap;
+  }
+
+  .ui-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.75rem 1rem;
+    border: var(--ui-border-width) solid color-mix(in oklab, var(--ui-tone) 45%, transparent);
+    border-radius: var(--radius-control);
+    background-color: color-mix(in oklab, var(--ui-tone) 10%, var(--color-surface));
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .ui-alert-body { flex: 1; min-width: 0; }
+  .ui-alert-title { font-weight: 600; color: var(--ui-tone); }
+  /* Dismissing is a checkbox, so it works without JavaScript. */
+  .ui-alert:has(.ui-dismiss:checked) { display: none; }
+  .ui-dismiss-label { flex: none; padding: 0 0.25rem; border-radius: var(--radius-control); color: var(--color-fg-muted); cursor: pointer; }
+  .ui-dismiss-label:hover { color: var(--color-fg); }
+  .ui-dismiss-label:has(:focus-visible) { outline: var(--ui-focus-width) solid var(--color-focus); }
+
+  .ui-spinner {
+    display: inline-block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    border: 0.15em solid color-mix(in oklab, currentColor 25%, transparent);
+    border-top-color: currentColor;
+    border-radius: var(--radius-pill);
+    animation: ui-spin 0.7s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) { .ui-spinner { animation-duration: 2s; } }
+
+  .ui-empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 2.5rem 1rem;
+    border: var(--ui-border-width) dashed var(--color-border-strong);
+    border-radius: var(--radius-panel);
+    color: var(--color-fg-muted);
+    text-align: center;
+  }
+  .ui-empty-title { font-family: var(--font-display); font-weight: 600; color: var(--color-fg); }
+
+  /* Modal: a native <dialog>, opened and closed by commandfor/command invokers. */
+  .ui-modal {
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    border: var(--ui-border-width) solid var(--color-border);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-surface-raised);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    box-shadow: var(--shadow-overlay);
+    overflow-wrap: anywhere;
+    opacity: 0;
+    translate: 0 0.5rem;
+    transition: opacity var(--ui-duration) var(--ui-ease), translate var(--ui-duration) var(--ui-ease),
+      overlay var(--ui-duration) allow-discrete, display var(--ui-duration) allow-discrete;
+  }
+  .ui-modal[open] { opacity: 1; translate: 0 0; }
+  @starting-style { .ui-modal[open] { opacity: 0; translate: 0 0.5rem; } }
+  .ui-modal::backdrop { background-color: var(--color-backdrop); }
+  .ui-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem 0; }
+  .ui-modal-title { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; }
+  .ui-modal-body { padding: 1rem 1.25rem; }
+  .ui-modal-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; padding: 0 1.25rem 1.25rem; }
+}
+
+@keyframes ui-spin { to { rotate: 360deg; } }

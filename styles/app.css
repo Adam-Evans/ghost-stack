@@ -1,4 +1,6 @@
-@import "tailwindcss" source("../internal/view");
+@import "tailwindcss" source("../internal");
+@import "./theme.css";
+@import "./ui.css";
 
 @theme {
   --color-ghost-50: oklch(0.97 0.02 300);

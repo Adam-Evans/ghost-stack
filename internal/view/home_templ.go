@@ -52,7 +52,7 @@ func Home() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" alt=\"\" class=\"mx-auto size-14\"><h1 class=\"text-4xl font-black tracking-tight text-ghost-300\">It's all yours</h1><p class=\"text-ghost-50/70\">This page lives in <code class=\"text-ghost-300\">internal/view/home.templ</code>. To add your first feature, ask your agent to use the <code class=\"text-ghost-300\">ghost-feature</code> skill, or follow <code class=\"text-ghost-300\">AGENTS.md</code>.</p></main>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" alt=\"\" class=\"mx-auto size-14\"><h1 class=\"text-4xl font-black tracking-tight text-ghost-300\">It's all yours</h1><p class=\"text-ghost-50/70\">This page lives in <code class=\"text-ghost-300\">internal/view/home.templ</code>. To add your first feature, ask your agent to use the <code class=\"text-ghost-300\">ghost-feature</code> skill, or follow <code class=\"text-ghost-300\">AGENTS.md</code>.</p><p class=\"text-ghost-50/70\">Build pages from the components in the <a href=\"/ui\" class=\"text-ghost-300 underline\">UI kit</a>.</p></main>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

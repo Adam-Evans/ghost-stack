@@ -71,13 +71,21 @@ var Layers = []Layer{
 		Path: "internal/view", Tier: "Presentation",
 		Role: "templ components: full pages and the fragments htmx swaps. Renders data; never fetches it.",
 		MayImport: []string{
-			"internal/arch", "internal/auth",
+			"internal/arch", "internal/auth", "internal/ui",
 			// demo:start
 			"internal/todo", "internal/traffic", "internal/ops",
 			// demo:end
 		},
 		Forbidden: map[string]string{
 			"net/http":     "views render what they are given; requests are handled in internal/web",
+			"database/sql": whyNoSQL,
+		},
+	},
+	{
+		Path: "internal/ui", Tier: "Presentation",
+		Role: "The component kit: buttons, forms, modals, tables and more. Looks come only from styles/theme.css and styles/ui.css.",
+		Forbidden: map[string]string{
+			"net/http":     "components render what they are given; requests are handled in internal/web",
 			"database/sql": whyNoSQL,
 		},
 	},
