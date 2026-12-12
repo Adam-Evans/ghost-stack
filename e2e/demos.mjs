@@ -49,15 +49,18 @@ try {
 
   // The simulator moves tasks every second, so the row we pick can change under us; retry with a fresh pick.
   let completed = '';
+  const tries = [];
   for (let attempt = 0; attempt < 5 && !completed; attempt++) {
     const id = (await a.locator('#ops-tasks-body tr.ui-row').first().getAttribute('id')).replace('ops-tasks-row-', '');
     try {
       await a.locator(`#ops-tasks-row-${id}`).getByRole('button', { name: `Complete #${id}` }).click({ timeout: 1500 });
       await a.locator(`#ops-tasks-row-${id}`).waitFor({ state: 'detached', timeout: 3000 });
       completed = id;
-    } catch { /* the row moved before the click landed */ }
+    } catch (e) { // usually the row moved before the click landed
+      tries.push(`#${id}: ${e.message.split('\n')[0]}`);
+    }
   }
-  assert.ok(completed, 'could not complete a running task in 5 tries');
+  assert.ok(completed, `could not complete a running task in 5 tries:\n${tries.join('\n')}`);
   step(`completing #${completed} drops it from the running view`);
 
   await a.fill('#ops-tasks-q', 'gateway');
