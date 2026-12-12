@@ -34,6 +34,11 @@ var Layers = []Layer{
 		MayImport: []string{"*"},
 	},
 	{
+		Path: "cmd/sqlite2pg", Tier: "Entry",
+		Role:      "One-off: copies an existing SQLite database into Postgres when moving a deployment.",
+		MayImport: []string{"internal/db"},
+	},
+	{
 		Path: "internal/web", Tier: "Transport",
 		Role: "Routes, handlers and middleware. Turns HTTP into feature calls and feature results into HTML.",
 		MayImport: []string{
