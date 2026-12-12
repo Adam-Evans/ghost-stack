@@ -19,6 +19,7 @@ import (
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
 	"github.com/Adam-Evans/ghost-stack/internal/config"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/events"
 	"github.com/Adam-Evans/ghost-stack/internal/jobs"
 	"github.com/Adam-Evans/ghost-stack/internal/mail"
 	"github.com/Adam-Evans/ghost-stack/internal/obs"
@@ -28,7 +29,6 @@ import (
 	// demo:start
 	"runtime"
 
-	"github.com/Adam-Evans/ghost-stack/internal/events"
 	"github.com/Adam-Evans/ghost-stack/internal/ops"
 	"github.com/Adam-Evans/ghost-stack/internal/todo"
 	"github.com/Adam-Evans/ghost-stack/internal/traffic"
