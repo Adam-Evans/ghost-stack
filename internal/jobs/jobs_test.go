@@ -121,6 +121,53 @@ func TestEachJobRunsExactlyOnceAcrossWorkers(t *testing.T) {
 	t.Logf("%d jobs across 8 workers", total)
 }
 
+// Two app instances share one database: SKIP LOCKED must keep them from taking
+// the same job, and neither may stall the other.
+func TestTwoProcessesShareTheWorkExactlyOnce(t *testing.T) {
+	url := dbtest.New(t)
+	const total = 1000
+	var seen [total]atomic.Int32
+	var done atomic.Int32
+	var byProcess [2]atomic.Int32
+	queues := make([]*jobs.Queue, 2)
+	for p := range queues {
+		queues[p] = jobs.New(dbtest.Connect(t, url), jobs.Options{Workers: 8, Poll: 10 * time.Millisecond})
+		jobs.Handle(queues[p], "count", func(_ context.Context, m msg) error {
+			seen[m.N].Add(1)
+			byProcess[p].Add(1)
+			done.Add(1)
+			return nil
+		})
+	}
+	ctx := context.Background()
+	for i := range total {
+		if err := queues[i%2].Enqueue(ctx, "count", msg{i}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runCtx, stop := context.WithCancel(ctx)
+	var wg sync.WaitGroup
+	for _, q := range queues {
+		wg.Go(func() { q.Run(runCtx) })
+	}
+	deadline := time.Now().Add(20 * time.Second)
+	for done.Load() < total && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	stop()
+	wg.Wait()
+
+	for i := range total {
+		if n := seen[i].Load(); n != 1 {
+			t.Fatalf("job %d ran %d times", i, n)
+		}
+	}
+	if byProcess[0].Load() == 0 || byProcess[1].Load() == 0 {
+		t.Fatalf("one process did all the work: %d / %d", byProcess[0].Load(), byProcess[1].Load())
+	}
+	t.Logf("%d jobs: %d in process A, %d in process B", total, byProcess[0].Load(), byProcess[1].Load())
+}
+
 func TestFailuresBackOffThenDie(t *testing.T) {
 	q, c, _ := newQueue(t, jobs.Options{MaxAttempts: 3})
 	ctx := context.Background()

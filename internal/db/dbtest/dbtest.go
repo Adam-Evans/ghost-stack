@@ -26,6 +26,24 @@ func URL() string {
 // Open creates a fresh database, migrates it and returns a connection to it.
 func Open(tb testing.TB) *sql.DB {
 	tb.Helper()
+	return Connect(tb, New(tb))
+}
+
+// Connect opens and migrates the database at url, closing it when the test ends.
+// Two calls with one url act like two app processes sharing a database.
+func Connect(tb testing.TB, url string) *sql.DB {
+	tb.Helper()
+	conn, err := db.Open(context.Background(), url)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	tb.Cleanup(func() { conn.Close() })
+	return conn
+}
+
+// New creates an empty database, dropped when the test ends, and returns its URL.
+func New(tb testing.TB) string {
+	tb.Helper()
 	ctx := context.Background()
 	admin, err := sql.Open("pgx", URL())
 	if err != nil {
@@ -56,10 +74,5 @@ func Open(tb testing.TB) *sql.DB {
 		tb.Fatal(err)
 	}
 	u.Path = "/" + name
-	conn, err := db.Open(ctx, u.String())
-	if err != nil {
-		tb.Fatal(err)
-	}
-	tb.Cleanup(func() { conn.Close() })
-	return conn
+	return u.String()
 }

@@ -43,11 +43,6 @@ type Queue struct {
 	handlers  map[string]func(context.Context, []byte) error
 	schedules []schedule
 	wake      chan struct{}
-	// writes serialises the queue's own bookkeeping. SQLite allows one writer, and
-	// workers that collide wait in its busy handler, which sleeps. Measured with
-	// 5 ms handlers: without this, throughput stalls near 950 jobs/s from 8
-	// workers on; with it, 32 workers reach 5,200 (TestWorkerSweep).
-	writes sync.Mutex
 }
 
 type schedule struct {
@@ -242,13 +237,11 @@ func (q *Queue) notify() {
 // runOne claims one due job and runs it. ran is false when nothing was due.
 func (q *Queue) runOne(work context.Context) (ran bool, err error) {
 	now := q.opts.Now()
-	q.writes.Lock()
 	job, err := q.q.ClaimJob(work, store.ClaimJobParams{
 		Now: now.Unix(),
 		// Twice the timeout: past that, the process that claimed it must have died.
 		LockedUntil: now.Add(2 * q.opts.Timeout).Unix(),
 	})
-	q.writes.Unlock()
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -260,10 +253,6 @@ func (q *Queue) runOne(work context.Context) (ran bool, err error) {
 	log := q.opts.Log.With("job_id", job.ID, "kind", job.Kind, "attempt", job.Attempts)
 
 	handler, ok := q.handlers[job.Kind]
-	if !ok || job.Attempts > job.MaxAttempts {
-		q.writes.Lock()
-		defer q.writes.Unlock()
-	}
 	switch {
 	case !ok:
 		return true, q.kill(db, log, job.ID, fmt.Errorf("no handler registered for %q", job.Kind))
@@ -277,8 +266,6 @@ func (q *Queue) runOne(work context.Context) (ran bool, err error) {
 	err = call(ctx, handler, job.Payload)
 	cancel()
 
-	q.writes.Lock()
-	defer q.writes.Unlock()
 	switch {
 	case err == nil:
 		log.DebugContext(db, "job done", "ms", time.Since(start).Milliseconds())
