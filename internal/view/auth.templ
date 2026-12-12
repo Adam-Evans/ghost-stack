@@ -46,7 +46,6 @@ type LoginPage struct {
 
 templ Login(p LoginPage) {
 	@Layout("Sign in") {
-		<script src={ asset(ctx, "js/passkeys.js") } defer></script>
 		<main class="mx-auto max-w-sm px-6 py-16">
 			<h1 class="text-3xl font-black tracking-tight text-accent">Sign in</h1>
 			<div data-passkey hidden class="mt-8">
@@ -121,7 +120,6 @@ type AccountPage struct {
 
 templ Account(p AccountPage) {
 	@Layout("Your account") {
-		<script src={ asset(ctx, "js/passkeys.js") } defer></script>
 		<main class="mx-auto max-w-2xl px-6 py-16 space-y-10">
 			<header>
 				<a href="/" class="text-xs text-fg-muted hover:text-accent">← Home</a>

@@ -31,6 +31,17 @@ try {
   step('passkey registered: one discoverable credential on the authenticator');
 
   await page.getByRole('button', { name: 'Sign out' }).click();
+  // Reached through a boosted link, the page arrives by swap rather than a full load.
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.waitForURL(url('/login'));
+  const begins = [];
+  page.on('request', (r) => { if (r.url().includes('/auth/passkeys/login/begin')) begins.push(r); });
+  await page.getByRole('button', { name: 'Sign in with a passkey' }).click({ timeout: 3000 });
+  await page.getByRole('link', { name: email }).waitFor();
+  assert.equal(begins.length, 1, 'one click should start one passkey sign-in');
+  step('after a boosted visit to the login page, the passkey button shows and one click signs in once');
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('link', { name: 'Sign in' }).waitFor();
   await page.goto(url('/login?next=/account'));
   await page.getByRole('button', { name: 'Sign in with a passkey' }).click();

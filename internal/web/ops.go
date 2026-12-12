@@ -126,7 +126,7 @@ func (s *server) measureOps(ctx context.Context) view.Speed {
 		UpdateBytes:   update.Len(),
 		TasksBytes:    rows.Len(),
 		JSBytes:       s.Assets.Size("vendor/"),
-		AppJSBytes:    s.Assets.Size("js/ui.js"),
+		AppJSBytes:    s.Assets.Size("js/"),
 		CSSBytes:      s.Assets.Size("css/"),
 	}
 }
