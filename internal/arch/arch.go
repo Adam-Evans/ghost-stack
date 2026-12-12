@@ -125,7 +125,7 @@ var Layers = []Layer{
 	},
 	{
 		Path: "internal/events", Tier: "Foundation",
-		Role: "In-process pub/sub. Signals that something changed; carries no data.",
+		Role: "Pub/sub: in-process Broker, and Relay across instances over Postgres LISTEN/NOTIFY. Signals that something changed; carries no data.",
 		Forbidden: map[string]string{
 			"net/http": whyNoHTTP,
 		},

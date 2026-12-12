@@ -112,14 +112,17 @@ func run(ctx context.Context, getenv func(string) string) error {
 		TrustProxy: cfg.TrustProxy,
 	}
 	apiDeps := api.Deps{Version: version, Log: log, Health: conn.PingContext}
+	bus := events.NewRelay(conn, log)
+	go bus.Run(ctx)
 
 	// demo:start
+	// The simulations run in every instance, so their ticks stay local.
 	broker := events.NewBroker()
 	sim := traffic.NewSimulator(uint64(time.Now().UnixNano()), broker)
 	go sim.Run(ctx)
 	console := ops.New(uint64(time.Now().UnixNano()), broker, time.Now())
 	go console.Run(ctx)
-	deps.Todos = todo.NewService(conn, broker)
+	deps.Todos = todo.NewService(conn, bus)
 	deps.Traffic = sim
 	deps.Ops = console
 	deps.About = view.About{GoVersion: runtime.Version(), DBVersion: dbVersion, Database: db.Describe(cfg.DatabaseURL), Dev: cfg.Dev}

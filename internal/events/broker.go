@@ -1,9 +1,7 @@
-// Package events is an in-process publish/subscribe hub. Handlers publish after
-// a change; SSE streams subscribe and re-render for each open tab.
-//
-// It lives in one process. To run more than one instance, put the same API in
-// front of something shared (SQLite polling, Postgres LISTEN/NOTIFY, NATS);
-// callers don't change. See docs/architecture.md.
+// Package events is a publish/subscribe hub. Handlers publish after a change;
+// SSE streams subscribe and re-render for each open tab. Broker works inside one
+// process; Relay puts Postgres LISTEN/NOTIFY in front of it so every instance
+// hears every event, with the same API.
 package events
 
 import (
@@ -57,4 +55,18 @@ func (b *Broker) Publish(e Event) {
 		default:
 		}
 	}
+}
+
+func (b *Broker) topics() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	seen := map[string]bool{}
+	var out []string
+	for _, topic := range b.subs {
+		if !seen[topic] {
+			seen[topic] = true
+			out = append(out, topic)
+		}
+	}
+	return out
 }
