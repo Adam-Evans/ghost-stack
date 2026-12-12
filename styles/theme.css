@@ -1,9 +1,11 @@
 /* The whole look of the app. Every colour, font, radius and shadow lives here and nowhere else:
    change these values to restyle every component and page.
 
-   Colours are light-dark(light, dark). Which one applies follows `color-scheme`: set
-   data-theme="light" or "dark" on <html> (or any element, for one region) to choose. */
+   Colours are light-dark(light, dark). The page follows the visitor's system setting; set
+   data-theme="light" or "dark" on <html> (or any element, for one region) to choose instead.
+   Tailwind's own palette is switched off, so a class like text-red-500 does nothing: use these. */
 @theme static {
+  --color-*: initial;
   --color-canvas: light-dark(oklch(0.985 0.005 300), oklch(0.13 0.025 290));
   --color-surface: light-dark(oklch(1 0 0), oklch(0.17 0.03 290));
   --color-surface-raised: light-dark(oklch(0.965 0.01 300), oklch(0.215 0.035 290));
@@ -44,7 +46,7 @@
 }
 
 @layer base {
-  :root { color-scheme: dark; }
+  :root { color-scheme: light dark; background-color: var(--color-canvas); }
   [data-theme="light"] { color-scheme: light; }
   [data-theme="dark"] { color-scheme: dark; }
 }

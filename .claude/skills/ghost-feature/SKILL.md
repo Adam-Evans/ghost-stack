@@ -57,8 +57,10 @@ add it to `MayImport` for `internal/web` and `internal/view`. `task test` fails 
 - Give every swap target a stable `id`. Use `:inherited` for attributes meant to reach children.
 - If more than one region shows this data, write an `Update` component of `<hx-partial hx-target="#id"
   hx-swap="...">` blocks. Use `outerMorph` for lists, so a repeated update changes nothing.
-- No `style=`, no inline `<script>`, no `hx-on`: the CSP blocks them. Style with Tailwind classes, and add
-  tokens in `styles/app.css` under `@theme`.
+- No `style=`, no inline `<script>`, no `hx-on`: the CSP blocks them. Build from `internal/ui`
+  components; for the rest, use Tailwind classes on theme tokens (`bg-surface`, `text-fg-muted`, `text-danger`).
+  Raw palette colours (`text-red-500`, `bg-[#123]`) don't exist here and a test rejects them; add a token in
+  `styles/theme.css` instead.
 - Prefer native elements: `<dialog>`, `popover`, `<details>`, `commandfor` invokers.
 
 Run `task gen` (or keep `task dev` running).

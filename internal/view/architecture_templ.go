@@ -46,7 +46,7 @@ func Architecture(tiers []string, layers [][]arch.Layer) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"mx-auto max-w-4xl px-6 pt-16 pb-24\"><a href=\"/\" class=\"text-xs text-ghost-50/50 hover:text-ghost-300\">← Welcome</a><h1 class=\"mt-3 text-4xl font-black tracking-tight text-ghost-300\">How it's built</h1><p class=\"mt-4 max-w-2xl text-lg text-ghost-50/80\">Each layer may only use the layers below it. This page is rendered from <code class=\"text-ghost-300\">internal/arch</code>, and a Go test checks every import in the codebase against that table, so the rules here are the rules the build enforces.</p><ol class=\"mt-12 space-y-2\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"mx-auto max-w-4xl px-6 pt-16 pb-24\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Welcome</a><h1 class=\"mt-3 text-4xl font-black tracking-tight text-accent\">How it's built</h1><p class=\"mt-4 max-w-2xl text-lg text-fg-muted\">Each layer may only use the layers below it. This page is rendered from <code class=\"text-accent\">internal/arch</code>, and a Go test checks every import in the codebase against that table, so the rules here are the rules the build enforces.</p><ol class=\"mt-12 space-y-2\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -57,7 +57,7 @@ func Architecture(tiers []string, layers [][]arch.Layer) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					if i > 0 {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div aria-hidden=\"true\" class=\"mb-2 text-center text-ghost-50/25\">↓</div>")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div aria-hidden=\"true\" class=\"mb-2 text-center text-fg-subtle\">↓</div>")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -75,14 +75,14 @@ func Architecture(tiers []string, layers [][]arch.Layer) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" class=\"rounded-2xl border border-ghost-50/10 bg-ink-900/40 p-4\"><h2 class=\"px-1 text-xs font-semibold tracking-widest text-ghost-50/50 uppercase\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" class=\"rounded-2xl border border-border bg-surface p-4\"><h2 class=\"px-1 text-xs font-semibold tracking-widest text-fg-muted uppercase\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var4 string
 					templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(tier)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 29, Col: 96}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 29, Col: 93}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 					if templ_7745c5c3_Err != nil {
@@ -104,20 +104,20 @@ func Architecture(tiers []string, layers [][]arch.Layer) templ.Component {
 					}
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</ol><section aria-labelledby=\"break\" class=\"mt-16\"><h2 id=\"break\" class=\"text-2xl font-bold\">Try breaking it</h2><p class=\"mt-2 text-ghost-50/60\">Add <code class=\"text-ghost-300\">import \"database/sql\"</code> to a handler in <code class=\"text-ghost-300\">internal/web</code> and run <code class=\"text-ghost-300\">task check</code>:</p><pre class=\"mt-4 overflow-x-auto rounded-lg bg-ink-950 p-4 font-mono text-sm text-red-300 ring-1 ring-ghost-50/10\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</ol><section aria-labelledby=\"break\" class=\"mt-16\"><h2 id=\"break\" class=\"text-2xl font-bold\">Try breaking it</h2><p class=\"mt-2 text-fg-muted\">Add <code class=\"text-accent\">import \"database/sql\"</code> to a handler in <code class=\"text-accent\">internal/web</code> and run <code class=\"text-accent\">task check</code>:</p><pre class=\"mt-4 overflow-x-auto rounded-lg bg-canvas p-4 font-mono text-sm text-danger ring-1 ring-border\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs("--- FAIL: TestImportsFollowLayers\n    internal/web/todos.go: imports database/sql — only feature packages talk to the database")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 46, Col: 252}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 46, Col: 245}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</pre><p class=\"mt-4 text-ghost-50/60\">A new package that isn't in the table fails too, so every package gets a place and a job before it gets code.</p></section><section aria-labelledby=\"feature\" class=\"mt-16\"><h2 id=\"feature\" class=\"text-2xl font-bold\">Adding a feature</h2><ol class=\"mt-4 list-decimal space-y-2 pl-5 text-ghost-50/80 marker:text-ghost-400\"><li>Add a migration and queries in <code class=\"text-ghost-300\">internal/db</code>, then run <code class=\"text-ghost-300\">task sqlc</code>.</li><li>Create a feature package such as <code class=\"text-ghost-300\">internal/notes</code>, shaped like <code class=\"text-ghost-300\">internal/todo</code>: its own types, validation errors, use cases and change signals.</li><li>Add it to <code class=\"text-ghost-300\">arch.Layers</code> in the Feature tier, and let <code class=\"text-ghost-300\">internal/web</code> and <code class=\"text-ghost-300\">internal/view</code> import it.</li><li>Write thin handlers in <code class=\"text-ghost-300\">internal/web</code> and components in <code class=\"text-ghost-300\">internal/view</code>.</li></ol><p class=\"mt-4 text-ghost-50/60\">The <code class=\"text-ghost-300\">ghost-feature</code> agent skill walks through the whole thing.</p></section></main>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</pre><p class=\"mt-4 text-fg-muted\">A new package that isn't in the table fails too, so every package gets a place and a job before it gets code.</p></section><section aria-labelledby=\"feature\" class=\"mt-16\"><h2 id=\"feature\" class=\"text-2xl font-bold\">Adding a feature</h2><ol class=\"mt-4 list-decimal space-y-2 pl-5 text-fg-muted marker:text-accent\"><li>Add a migration and queries in <code class=\"text-accent\">internal/db</code>, then run <code class=\"text-accent\">task sqlc</code>.</li><li>Create a feature package such as <code class=\"text-accent\">internal/notes</code>, shaped like <code class=\"text-accent\">internal/todo</code>: its own types, validation errors, use cases and change signals.</li><li>Add it to <code class=\"text-accent\">arch.Layers</code> in the Feature tier, and let <code class=\"text-accent\">internal/web</code> and <code class=\"text-accent\">internal/view</code> import it.</li><li>Write thin handlers in <code class=\"text-accent\">internal/web</code> and components in <code class=\"text-accent\">internal/view</code>.</li></ol><p class=\"mt-4 text-fg-muted\">The <code class=\"text-accent\">ghost-feature</code> agent skill walks through the whole thing.</p></section></main>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -148,44 +148,44 @@ func layerCard(l arch.Layer) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<article class=\"rounded-xl border border-ghost-50/10 bg-ink-950/60 p-4\"><h3 class=\"font-mono text-sm font-semibold text-ghost-300\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<article class=\"rounded-xl border border-border bg-canvas p-4\"><h3 class=\"font-mono text-sm font-semibold text-accent\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(l.Path)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 67, Col: 69}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 67, Col: 66}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</h3><p class=\"mt-1 text-sm text-ghost-50/70\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</h3><p class=\"mt-1 text-sm text-fg-muted\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(l.Role)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 68, Col: 51}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 68, Col: 48}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</p><dl class=\"mt-3 space-y-2 text-xs\"><div class=\"flex flex-wrap items-baseline gap-1.5\"><dt class=\"text-ghost-50/45\">May use</dt>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</p><dl class=\"mt-3 space-y-2 text-xs\"><div class=\"flex flex-wrap items-baseline gap-1.5\"><dt class=\"text-fg-muted\">May use</dt>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if len(l.MayImport) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<dd class=\"text-ghost-50/45\">no other app packages</dd>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<dd class=\"text-fg-muted\">no other app packages</dd>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
 		for _, p := range l.MayImport {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<dd class=\"rounded bg-ghost-500/15 px-1.5 py-0.5 font-mono text-ghost-300\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<dd class=\"rounded bg-primary/15 px-1.5 py-0.5 font-mono text-accent\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -215,19 +215,19 @@ func layerCard(l arch.Layer) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if len(l.Forbidden) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<div class=\"flex flex-wrap items-baseline gap-1.5\"><dt class=\"text-ghost-50/45\">Never</dt>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<div class=\"flex flex-wrap items-baseline gap-1.5\"><dt class=\"text-fg-muted\">Never</dt>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, p := range sortedKeys(l.Forbidden) {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<dd class=\"rounded bg-red-400/10 px-1.5 py-0.5 font-mono text-red-300\" title=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<dd class=\"rounded bg-danger/10 px-1.5 py-0.5 font-mono text-danger\" title=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var10 string
 				templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(l.Forbidden[p]).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 89, Col: 99}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 89, Col: 97}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 				if templ_7745c5c3_Err != nil {
@@ -240,7 +240,7 @@ func layerCard(l arch.Layer) templ.Component {
 				var templ_7745c5c3_Var11 string
 				templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(shortImport(p))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 89, Col: 118}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/architecture.templ`, Line: 89, Col: 116}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 				if templ_7745c5c3_Err != nil {

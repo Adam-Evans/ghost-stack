@@ -17,16 +17,16 @@ templ Todos(s TodoState) {
 	@Layout("GHOST · todos") {
 		<main class="mx-auto max-w-xl px-6 py-16">
 			<header class="mb-10">
-				<a href="/" class="text-xs text-ghost-50/50 hover:text-ghost-300">← Welcome</a>
-				<h1 class="mt-3 text-4xl font-black tracking-tight text-ghost-300">GHOST</h1>
-				<p class="mt-2 text-sm text-ghost-50/60">Go · HTMX · One binary · SQLite · Templ + Tailwind</p>
+				<a href="/" class="text-xs text-fg-muted hover:text-accent">← Welcome</a>
+				<h1 class="mt-3 text-4xl font-black tracking-tight text-accent">GHOST</h1>
+				<p class="mt-2 text-sm text-fg-muted">Go · HTMX · One binary · SQLite · Templ + Tailwind</p>
 			</header>
 			// One SSE connection per tab. Its events carry <hx-partial> swaps only, so the
 			// section itself never swaps (hx-swap="none").
 			<section hx-sse:connect="/todos/stream" hx-swap="none" class="space-y-6">
 				@AddForm(s.Draft, s.Error)
 				@TodoList(s.Todos)
-				<p class="text-xs text-ghost-50/50">
+				<p class="text-xs text-fg-muted">
 					@OpenCount(s.Todos)
 					· open this page in two tabs and watch them stay in step
 				</p>
@@ -59,25 +59,25 @@ templ AddForm(draft, errMsg string) {
 				aria-invalid="true"
 				aria-describedby="title-error"
 			}
-			class="min-w-0 flex-1 rounded-lg border border-ghost-50/15 bg-ink-900 px-4 py-2.5 placeholder:text-ghost-50/35 focus:border-ghost-400 focus:outline-none aria-invalid:border-red-400"
+			class="min-w-0 flex-1 rounded-lg border border-border-strong bg-surface px-4 py-2.5 placeholder:text-fg-subtle focus:border-primary focus:outline-none aria-invalid:border-danger"
 		/>
-		<button class="rounded-lg bg-ghost-500 px-5 py-2.5 font-semibold text-white hover:bg-ghost-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ghost-300">
+		<button class="rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-fg hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
 			Add
 			<span class="htmx-indicator" aria-hidden="true">…</span>
 		</button>
 		if errMsg != "" {
-			<p id="title-error" role="alert" class="w-full text-sm text-red-300">{ errMsg }</p>
+			<p id="title-error" role="alert" class="w-full text-sm text-danger">{ errMsg }</p>
 		}
 	</form>
 }
 
 templ TodoList(todos []todo.Todo) {
-	<ul id="todo-list" class="divide-y divide-ghost-50/10 rounded-lg border border-ghost-50/10 bg-ink-900/60">
+	<ul id="todo-list" class="divide-y divide-border rounded-lg border border-border bg-surface">
 		for _, t := range todos {
 			@TodoItem(t)
 		}
 		if len(todos) == 0 {
-			<li class="px-4 py-6 text-center text-sm text-ghost-50/50">Nothing to do. Suspicious.</li>
+			<li class="px-4 py-6 text-center text-sm text-fg-muted">Nothing to do. Suspicious.</li>
 		}
 	</ul>
 }
@@ -89,16 +89,16 @@ templ TodoItem(t todo.Todo) {
 				aria-pressed={ fmt.Sprint(t.Done) }
 				class="flex w-full items-center gap-3 text-left"
 			>
-				<span class={ "grid size-5 shrink-0 place-items-center rounded border text-xs", templ.KV("border-ghost-400 bg-ghost-500 text-white", t.Done), templ.KV("border-ghost-50/30", !t.Done) }>
+				<span class={ "grid size-5 shrink-0 place-items-center rounded border text-xs", templ.KV("border-primary bg-primary text-primary-fg", t.Done), templ.KV("border-border-strong", !t.Done) }>
 					if t.Done {
 						✓
 					}
 				</span>
-				<span class={ templ.KV("text-ghost-50/40 line-through", t.Done) }>{ t.Title }</span>
+				<span class={ templ.KV("text-fg-subtle line-through", t.Done) }>{ t.Title }</span>
 			</button>
 		</form>
 		<form method="post" action={ templ.URL(fmt.Sprintf("/todos/%d/delete", t.ID)) } hx-post={ fmt.Sprintf("/todos/%d/delete", t.ID) } hx-swap="none">
-			<button aria-label={ "Delete " + t.Title } class="rounded px-2 text-ghost-50/30 hover:text-red-300 focus-visible:text-red-300">✕</button>
+			<button aria-label={ "Delete " + t.Title } class="rounded px-2 text-fg-subtle hover:text-danger focus-visible:text-danger">✕</button>
 		</form>
 	</li>
 }

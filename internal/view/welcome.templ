@@ -24,8 +24,8 @@ templ Welcome(info About, todos int64, ping string) {
 			@welcomeFlow()
 			@welcomeNext()
 			@welcomeMap()
-			<footer class="mt-20 border-t border-ghost-50/10 pt-6 text-xs text-ghost-50/40">
-				This page and the demos disappear when you run <code class="text-ghost-300">task init</code> or <code class="text-ghost-300">task strip-demos</code>.
+			<footer class="mt-20 border-t border-border pt-6 text-xs text-fg-subtle">
+				This page and the demos disappear when you run <code class="text-accent">task init</code> or <code class="text-accent">task strip-demos</code>.
 			</footer>
 		</main>
 	}
@@ -33,42 +33,42 @@ templ Welcome(info About, todos int64, ping string) {
 
 templ welcomeHero(info About, ping string) {
 	<section class="relative pt-20 pb-14 text-center">
-		<div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-80 max-w-2xl rounded-full bg-ghost-500/20 blur-3xl"></div>
-		<p class="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
-			<span class="size-1.5 animate-pulse rounded-full bg-emerald-400"></span>
+		<div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-80 max-w-2xl rounded-full bg-primary/20 blur-3xl"></div>
+		<p class="inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success">
+			<span class="size-1.5 animate-pulse rounded-full bg-success"></span>
 			Running
 			if info.Dev {
 				· dev mode, live reload on
 			}
 		</p>
 		<img src={ asset(ctx, "favicon.svg") } alt="" class="mx-auto mt-8 size-16 motion-safe:animate-bounce [animation-duration:3s]"/>
-		<h1 class="mt-4 text-6xl font-black tracking-tight text-ghost-300 sm:text-7xl">GHOST</h1>
-		<p class="mt-4 font-mono text-sm text-ghost-50/70 sm:text-base">
+		<h1 class="mt-4 text-6xl font-black tracking-tight text-accent sm:text-7xl">GHOST</h1>
+		<p class="mt-4 font-mono text-sm text-fg-muted sm:text-base">
 			@letter("G", "o")
-			<span class="text-ghost-50/30">·</span>
+			<span class="text-fg-subtle">·</span>
 			@letter("H", "TMX")
-			<span class="text-ghost-50/30">·</span>
+			<span class="text-fg-subtle">·</span>
 			@letter("O", "ne binary")
-			<span class="text-ghost-50/30">·</span>
+			<span class="text-fg-subtle">·</span>
 			@letter("S", "QLite")
-			<span class="text-ghost-50/30">·</span>
+			<span class="text-fg-subtle">·</span>
 			@letter("T", "empl + Tailwind")
 		</p>
-		<p class="mx-auto mt-6 max-w-xl text-lg text-ghost-50/80">
+		<p class="mx-auto mt-6 max-w-xl text-lg text-fg-muted">
 			The server renders HTML and the browser swaps it in.
 			No React, no Node, no JSON API, no client-side store. It ships as one file.
 		</p>
 		<div class="mt-10 flex flex-wrap items-center justify-center gap-3">
-			<a href="#demos" class="rounded-lg bg-ghost-500 px-6 py-3 font-semibold text-white shadow-lg shadow-ghost-500/25 hover:bg-ghost-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ghost-300">
+			<a href="#demos" class="rounded-lg bg-primary px-6 py-3 font-semibold text-primary-fg shadow-lg shadow-primary/25 hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
 				See the demos ↓
 			</a>
 			<form method="get" action="/welcome/ping" hx-get="/welcome/ping" hx-target="#ping" hx-swap="innerHTML">
-				<button class="rounded-lg border border-ghost-50/15 px-6 py-3 font-semibold text-ghost-50 hover:border-ghost-400 hover:text-ghost-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ghost-300">
+				<button class="rounded-lg border border-border-strong px-6 py-3 font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
 					Ping the server
 				</button>
 			</form>
 		</div>
-		<p id="ping" aria-live="polite" class="mt-4 min-h-6 font-mono text-sm text-ghost-300">
+		<p id="ping" aria-live="polite" class="mt-4 min-h-6 font-mono text-sm text-accent">
 			if ping != "" {
 				@Ping(ping)
 			}
@@ -77,7 +77,7 @@ templ welcomeHero(info About, ping string) {
 }
 
 templ letter(initial, rest string) {
-	<span><span class="font-bold text-ghost-300">{ initial }</span>{ rest }</span>
+	<span><span class="font-bold text-accent">{ initial }</span>{ rest }</span>
 }
 
 // Ping is the fragment the ping button swaps in: proof that htmx and Go are talking.
@@ -87,7 +87,7 @@ templ Ping(msg string) {
 
 templ welcomeFacts(info About, todos int64) {
 	<section aria-labelledby="facts" class="mt-6">
-		<h2 id="facts" class="text-xs font-semibold tracking-widest text-ghost-50/50 uppercase">This server, right now</h2>
+		<h2 id="facts" class="text-xs font-semibold tracking-widest text-fg-muted uppercase">This server, right now</h2>
 		<dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
 			@fact("Go", info.GoVersion)
 			@fact("SQLite", info.SQLiteVersion)
@@ -103,16 +103,16 @@ templ welcomeFacts(info About, todos int64) {
 }
 
 templ fact(label, value string) {
-	<div class="rounded-lg border border-ghost-50/10 bg-ink-900/60 px-4 py-3">
-		<dt class="text-xs text-ghost-50/50">{ label }</dt>
-		<dd class="mt-1 truncate font-mono text-sm text-ghost-50" title={ value }>{ value }</dd>
+	<div class="rounded-lg border border-border bg-surface px-4 py-3">
+		<dt class="text-xs text-fg-muted">{ label }</dt>
+		<dd class="mt-1 truncate font-mono text-sm text-fg" title={ value }>{ value }</dd>
 	</div>
 }
 
 templ welcomeDemos() {
 	<section id="demos" aria-labelledby="demos-title" class="mt-16 scroll-mt-8">
 		<h2 id="demos-title" class="text-2xl font-bold">Demos</h2>
-		<p class="mt-2 text-ghost-50/60">Each one is a pattern to copy. Open them in two tabs, then try again with JavaScript off.</p>
+		<p class="mt-2 text-fg-muted">Each one is a pattern to copy. Open them in two tabs, then try again with JavaScript off.</p>
 		<div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:[&>:first-child]:col-span-2">
 			@demo("/ops", "Ops console", "A busy work dashboard: KPIs, live task table with search and actions, service health, team, activity. It measures its own weight.")
 			@demo("/api/v1/openapi.json", "JSON API", "Spec-first with ogen: api/openapi.yaml generates routing, validation and a typed client. Try curl -X POST /api/v1/todos and watch an open /todos tab update.")
@@ -125,8 +125,8 @@ templ welcomeDemos() {
 }
 
 templ demo(href, title, body string) {
-	<article class="group relative rounded-xl border border-ghost-50/10 bg-ink-900/60 p-5 hover:border-ghost-400/60">
-		<h3 class="font-semibold text-ghost-300">
+	<article class="group relative rounded-xl border border-border bg-surface p-5 hover:border-accent">
+		<h3 class="font-semibold text-accent">
 			<a
 				href={ templ.URL(href) }
 				class="after:absolute after:inset-0 focus-visible:outline-none"
@@ -136,14 +136,14 @@ templ demo(href, title, body string) {
 			>{ title }</a>
 			<span aria-hidden="true" class="ml-1 inline-block transition-transform group-hover:translate-x-0.5">→</span>
 		</h3>
-		<p class="mt-2 text-sm text-ghost-50/60">{ body }</p>
+		<p class="mt-2 text-sm text-fg-muted">{ body }</p>
 	</article>
 }
 
 templ welcomeFlow() {
 	<section aria-labelledby="flow" class="mt-16">
 		<h2 id="flow" class="text-2xl font-bold">How a click works</h2>
-		<p class="mt-2 text-ghost-50/60">Here's what happens when you add a todo in the demo.</p>
+		<p class="mt-2 text-fg-muted">Here's what happens when you add a todo in the demo.</p>
 		<ol class="mt-6 grid gap-3 sm:grid-cols-4">
 			@step("1", "Browser", "htmx sends a normal form POST. With JavaScript off, the browser sends the same form itself.")
 			@step("2", "Handler → feature", "The handler calls internal/todo, which validates, writes to SQLite through typed sqlc queries, and publishes “todos changed”.")
@@ -154,10 +154,10 @@ templ welcomeFlow() {
 }
 
 templ step(n, title, body string) {
-	<li class="relative rounded-xl border border-ghost-50/10 bg-ink-900/60 p-5">
-		<span class="grid size-7 place-items-center rounded-full bg-ghost-500/20 font-mono text-xs font-bold text-ghost-300">{ n }</span>
+	<li class="relative rounded-xl border border-border bg-surface p-5">
+		<span class="grid size-7 place-items-center rounded-full bg-primary/20 font-mono text-xs font-bold text-accent">{ n }</span>
 		<h3 class="mt-3 font-semibold">{ title }</h3>
-		<p class="mt-1 text-sm text-ghost-50/60">{ body }</p>
+		<p class="mt-1 text-sm text-fg-muted">{ body }</p>
 	</li>
 }
 
@@ -171,8 +171,8 @@ templ welcomeNext() {
 			@next("2", "Build your first feature", "Migration, then query, handler, view, live updates and tests. Ask your agent to use the ghost-feature skill, or follow AGENTS.md yourself.") {
 				@cmd("claude \"use the ghost-feature skill to add notes\"")
 			}
-			@next("3", "Make it look like yours", "Colours and fonts are CSS variables under @theme. The favicon is in assets/.") {
-				@cmd("styles/app.css")
+			@next("3", "Make it look like yours", "Colours, fonts, corners and shadows are tokens, for dark and light. Change them and every page follows. The favicon is in assets/.") {
+				@cmd("styles/theme.css")
 			}
 			@next("4", "Clear the demos", "Deletes this page and every demo, leaves a starter home page, and re-runs the tests. Run task init when you start a project; it renames and clears in one go.") {
 				@cmd("task strip-demos")
@@ -185,11 +185,11 @@ templ welcomeNext() {
 }
 
 templ next(n, title, body string) {
-	<li class="flex gap-4 rounded-xl border border-ghost-50/10 bg-ink-900/60 p-5">
-		<span class="grid size-7 shrink-0 place-items-center rounded-full bg-ghost-500 font-mono text-xs font-bold text-white">{ n }</span>
+	<li class="flex gap-4 rounded-xl border border-border bg-surface p-5">
+		<span class="grid size-7 shrink-0 place-items-center rounded-full bg-primary font-mono text-xs font-bold text-primary-fg">{ n }</span>
 		<div class="min-w-0 flex-1">
 			<h3 class="font-semibold">{ title }</h3>
-			<p class="mt-1 text-sm text-ghost-50/60">{ body }</p>
+			<p class="mt-1 text-sm text-fg-muted">{ body }</p>
 			<div class="mt-3">
 				{ children... }
 			</div>
@@ -198,7 +198,7 @@ templ next(n, title, body string) {
 }
 
 templ cmd(text string) {
-	<code class="block overflow-x-auto rounded-md bg-ink-950 px-3 py-2 font-mono text-sm whitespace-pre text-ghost-300 ring-1 ring-ghost-50/10">{ text }</code>
+	<code class="block overflow-x-auto rounded-md bg-canvas px-3 py-2 font-mono text-sm whitespace-pre text-accent ring-1 ring-border">{ text }</code>
 }
 
 templ welcomeMap() {
@@ -212,7 +212,7 @@ templ welcomeMap() {
 				@place("internal/arch/", "layer rules, enforced by a test")
 				@place("internal/view/", "templ pages and fragments")
 				@place("internal/db/", "migrations and queries.sql")
-								@place("styles/app.css", "Tailwind theme")
+								@place("styles/theme.css", "the theme tokens")
 				@place("docs/", "architecture and deploy guides")
 			</dl>
 		</div>
@@ -232,7 +232,7 @@ templ welcomeMap() {
 
 templ place(name, what string) {
 	<div class="flex gap-3">
-		<dt class="w-36 shrink-0 font-mono text-ghost-300">{ name }</dt>
-		<dd class="text-ghost-50/60">{ what }</dd>
+		<dt class="w-36 shrink-0 font-mono text-accent">{ name }</dt>
+		<dd class="text-fg-muted">{ what }</dd>
 	</div>
 }

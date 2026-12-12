@@ -23,7 +23,7 @@ func TestOpsConsoleRendersEveryRegion(t *testing.T) {
 	srv := newServer(t)
 	res, body := get(t, srv, "/ops")
 	wantStatus(t, res, http.StatusOK)
-	wantContains(t, body, `hx-sse:connect="/ops/stream"`, `id="ops-kpis"`, `id="ops-task-rows"`,
+	wantContains(t, body, `hx-sse:connect="/ops/stream"`, `id="ops-kpis"`, `id="ops-tasks-body"`,
 		`hx-trigger="tasks from:#ops-live"`, `id="ops-services"`, `id="ops-team"`, `id="ops-activity"`, `id="ops-load"`, `id="ops-speed"`)
 }
 
@@ -34,7 +34,7 @@ func TestOpsFilterReturnsRowsAndCounts(t *testing.T) {
 	req.Header.Set("HX-Request-Type", "partial")
 	res, body := do(t, req)
 	wantStatus(t, res, http.StatusOK)
-	wantContains(t, body, "<tr", `<hx-partial hx-target="#ops-counts"`)
+	wantContains(t, body, "<tr", `id="ops-counts"`)
 	if strings.Contains(body, ">Queued</span>") {
 		t.Fatal("running filter returned queued rows")
 	}
@@ -47,7 +47,7 @@ func TestOpsFilterReturnsRowsAndCounts(t *testing.T) {
 func TestOpsActionsInBothModes(t *testing.T) {
 	srv := newServer(t)
 	_, body := get(t, srv, "/ops")
-	id := between(body, `id="task-`, `"`)
+	id := between(body, `id="ops-tasks-row-`, `"`)
 	if id == "" {
 		t.Fatal("no task rows")
 	}
@@ -57,7 +57,7 @@ func TestOpsActionsInBothModes(t *testing.T) {
 
 	res, body = post(t, srv, "/ops/tasks/"+id+"/escalate", url.Values{"status": {"done"}}, true)
 	wantStatus(t, res, http.StatusOK)
-	wantContains(t, body, `id="task-`+id+`"`, ">Done</span>")
+	wantContains(t, body, `id="ops-tasks-row-`+id+`"`, ">Done</span>")
 
 	res, _ = post(t, srv, "/ops/tasks/1/explode", nil, true)
 	wantStatus(t, res, http.StatusNotFound)

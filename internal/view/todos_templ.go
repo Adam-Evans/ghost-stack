@@ -51,7 +51,7 @@ func Todos(s TodoState) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"mx-auto max-w-xl px-6 py-16\"><header class=\"mb-10\"><a href=\"/\" class=\"text-xs text-ghost-50/50 hover:text-ghost-300\">← Welcome</a><h1 class=\"mt-3 text-4xl font-black tracking-tight text-ghost-300\">GHOST</h1><p class=\"mt-2 text-sm text-ghost-50/60\">Go · HTMX · One binary · SQLite · Templ + Tailwind</p></header><section hx-sse:connect=\"/todos/stream\" hx-swap=\"none\" class=\"space-y-6\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"mx-auto max-w-xl px-6 py-16\"><header class=\"mb-10\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Welcome</a><h1 class=\"mt-3 text-4xl font-black tracking-tight text-accent\">GHOST</h1><p class=\"mt-2 text-sm text-fg-muted\">Go · HTMX · One binary · SQLite · Templ + Tailwind</p></header><section hx-sse:connect=\"/todos/stream\" hx-swap=\"none\" class=\"space-y-6\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -63,7 +63,7 @@ func Todos(s TodoState) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"text-xs text-ghost-50/50\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"text-xs text-fg-muted\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -125,19 +125,19 @@ func AddForm(draft, errMsg string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " class=\"min-w-0 flex-1 rounded-lg border border-ghost-50/15 bg-ink-900 px-4 py-2.5 placeholder:text-ghost-50/35 focus:border-ghost-400 focus:outline-none aria-invalid:border-red-400\"> <button class=\"rounded-lg bg-ghost-500 px-5 py-2.5 font-semibold text-white hover:bg-ghost-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ghost-300\">Add <span class=\"htmx-indicator\" aria-hidden=\"true\">…</span></button> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " class=\"min-w-0 flex-1 rounded-lg border border-border-strong bg-surface px-4 py-2.5 placeholder:text-fg-subtle focus:border-primary focus:outline-none aria-invalid:border-danger\"> <button class=\"rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-fg hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\">Add <span class=\"htmx-indicator\" aria-hidden=\"true\">…</span></button> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if errMsg != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<p id=\"title-error\" role=\"alert\" class=\"w-full text-sm text-red-300\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<p id=\"title-error\" role=\"alert\" class=\"w-full text-sm text-danger\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(errMsg)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/todos.templ`, Line: 69, Col: 80}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/todos.templ`, Line: 69, Col: 79}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -173,7 +173,7 @@ func TodoList(todos []todo.Todo) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<ul id=\"todo-list\" class=\"divide-y divide-ghost-50/10 rounded-lg border border-ghost-50/10 bg-ink-900/60\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<ul id=\"todo-list\" class=\"divide-y divide-border rounded-lg border border-border bg-surface\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -184,7 +184,7 @@ func TodoList(todos []todo.Todo) templ.Component {
 			}
 		}
 		if len(todos) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<li class=\"px-4 py-6 text-center text-sm text-ghost-50/50\">Nothing to do. Suspicious.</li>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<li class=\"px-4 py-6 text-center text-sm text-fg-muted\">Nothing to do. Suspicious.</li>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -278,7 +278,7 @@ func TodoItem(t todo.Todo) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var12 = []any{"grid size-5 shrink-0 place-items-center rounded border text-xs", templ.KV("border-ghost-400 bg-ghost-500 text-white", t.Done), templ.KV("border-ghost-50/30", !t.Done)}
+			var templ_7745c5c3_Var12 = []any{"grid size-5 shrink-0 place-items-center rounded border text-xs", templ.KV("border-primary bg-primary text-primary-fg", t.Done), templ.KV("border-border-strong", !t.Done)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var12...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -328,7 +328,7 @@ func TodoItem(t todo.Todo) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var14 = []any{templ.KV("text-ghost-50/40 line-through", t.Done)}
+			var templ_7745c5c3_Var14 = []any{templ.KV("text-fg-subtle line-through", t.Done)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var14...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -363,7 +363,7 @@ func TodoItem(t todo.Todo) templ.Component {
 		var templ_7745c5c3_Var16 string
 		templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(t.Title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/todos.templ`, Line: 97, Col: 79}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/todos.templ`, Line: 97, Col: 77}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 		if templ_7745c5c3_Err != nil {
@@ -408,7 +408,7 @@ func TodoItem(t todo.Todo) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" class=\"rounded px-2 text-ghost-50/30 hover:text-red-300 focus-visible:text-red-300\">✕</button></form></li>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" class=\"rounded px-2 text-fg-subtle hover:text-danger focus-visible:text-danger\">✕</button></form></li>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

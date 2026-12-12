@@ -33,13 +33,13 @@ templ flashRegion() {
 templ ErrorPage(status int, requestID string) {
 	@Layout(errorTitle(status)) {
 		<main class="mx-auto max-w-xl px-6 py-24 text-center">
-			<p class="text-sm font-semibold text-ghost-400">{ status }</p>
-			<h1 class="mt-2 text-4xl font-black tracking-tight text-ghost-300">{ errorTitle(status) }</h1>
-			<p class="mt-4 text-ghost-50/70">{ errorHint(status) }</p>
+			<p class="text-sm font-semibold text-accent">{ status }</p>
+			<h1 class="mt-2 text-4xl font-black tracking-tight text-accent">{ errorTitle(status) }</h1>
+			<p class="mt-4 text-fg-muted">{ errorHint(status) }</p>
 			if status >= 500 && requestID != "" {
-				<p class="mt-6 text-xs text-ghost-50/50">Reference: <code>{ requestID }</code></p>
+				<p class="mt-6 text-xs text-fg-muted">Reference: <code>{ requestID }</code></p>
 			}
-			<a href="/" class="mt-10 inline-block rounded-lg bg-ghost-500 px-5 py-2.5 font-semibold text-white hover:bg-ghost-400">Go home</a>
+			<a href="/" class="mt-10 inline-block rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-fg hover:bg-primary/85">Go home</a>
 		</main>
 	}
 }

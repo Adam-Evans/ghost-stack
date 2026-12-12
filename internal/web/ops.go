@@ -14,12 +14,12 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/Adam-Evans/ghost-stack/internal/ops"
+	"github.com/Adam-Evans/ghost-stack/internal/ui"
 	"github.com/Adam-Evans/ghost-stack/internal/view"
 )
 
 func (s *server) ops(w http.ResponseWriter, r *http.Request) {
-	f := opsFilter(r.URL.Query())
-	page := s.opsPage(f)
+	page := s.opsPage(r.URL.Query())
 	if r.URL.Query().Get("speed") == "1" {
 		sp := s.measureOps(r.Context())
 		page.Speed = &sp
@@ -28,10 +28,8 @@ func (s *server) ops(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) opsTasks(w http.ResponseWriter, r *http.Request) {
-	f := opsFilter(r.URL.Query())
-	tasks, counts := s.Ops.Tasks(f)
-	page := s.opsPage(f)
-	s.respond(w, r, http.StatusOK, view.Ops(page), view.OpsTasks(tasks, counts, f))
+	page := s.opsPage(r.URL.Query())
+	s.respond(w, r, http.StatusOK, view.Ops(page), view.OpsTasks(page.Tasks))
 }
 
 func (s *server) opsAction(w http.ResponseWriter, r *http.Request) {
@@ -62,9 +60,7 @@ func (s *server) opsAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.ParseForm()
-	f := opsFilter(r.PostForm)
-	tasks, counts := s.Ops.Tasks(f)
-	s.render(w, r, http.StatusOK, view.OpsTasks(tasks, counts, f))
+	s.render(w, r, http.StatusOK, view.OpsTasks(s.opsTable(r.PostForm)))
 }
 
 // streamOps pushes the shared regions every tick, then signals "tasks" so each
@@ -84,15 +80,27 @@ func (s *server) opsSpeed(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, http.StatusOK, view.OpsSpeed(s.measureOps(r.Context())))
 }
 
-func (s *server) opsPage(f ops.Filter) view.OpsPage {
+func (s *server) opsPage(v url.Values) view.OpsPage {
+	return view.OpsPage{Snap: s.Ops.Snapshot(time.Now()), Tasks: s.opsTable(v)}
+}
+
+var opsLimits = ui.TableLimits{PageSize: 25, MaxPageSize: 100}
+
+// opsTable is one page of tasks for the filters and page in v.
+func (s *server) opsTable(v url.Values) view.OpsTable {
+	q := ui.ParseTableQuery(v, opsLimits)
+	f := opsFilter(v)
+	f.Q = q.Search
 	tasks, counts := s.Ops.Tasks(f)
-	return view.OpsPage{Snap: s.Ops.Snapshot(time.Now()), Tasks: tasks, Counts: counts, Filter: f}
+	q = q.Clamp(len(tasks))
+	end := min(q.Offset()+q.PageSize, len(tasks))
+	return view.OpsTable{Tasks: tasks[q.Offset():end], Counts: counts, Filter: f, Query: q, Total: len(tasks)}
 }
 
 // measureOps renders the console the way a request would and reports what it costs.
 func (s *server) measureOps(ctx context.Context) view.Speed {
 	const runs = 40
-	page := s.opsPage(ops.Filter{})
+	page := s.opsPage(nil)
 	durs := make([]time.Duration, runs)
 	var html []byte
 	for i := range durs {
@@ -106,7 +114,7 @@ func (s *server) measureOps(ctx context.Context) view.Speed {
 
 	var update, rows bytes.Buffer
 	view.OpsUpdate(page.Snap).Render(ctx, &update)
-	view.OpsTasks(page.Tasks, page.Counts, page.Filter).Render(ctx, &rows)
+	view.OpsTasks(page.Tasks).Render(ctx, &rows)
 
 	return view.Speed{
 		Runs:          runs,
@@ -118,6 +126,7 @@ func (s *server) measureOps(ctx context.Context) view.Speed {
 		UpdateBytes:   update.Len(),
 		TasksBytes:    rows.Len(),
 		JSBytes:       s.Assets.Size("vendor/"),
+		AppJSBytes:    s.Assets.Size("js/ui.js"),
 		CSSBytes:      s.Assets.Size("css/"),
 	}
 }

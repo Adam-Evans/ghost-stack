@@ -35,7 +35,7 @@ structure, and [docs/deploy.md](docs/deploy.md) before touching release or ops.
 | Signed-in pages | wrap the handler in `s.requireUser(...)`; read the user with `currentUser(r.Context())`, and scope every query by its ID |
 | htmx version | `HTMX_VERSION` in `Taskfile.yml`, then `task vendor` (a test fails if they disagree) |
 | Look and feel | `styles/theme.css`: every colour, font, radius and shadow, for dark and light. Change it to restyle everything |
-| Components | `internal/ui` (templ), styled in `styles/ui.css` from the theme tokens only. Browse them at `/ui`; build pages from them rather than raw classes |
+| Components | `internal/ui` (templ), styled in `styles/ui.css` from the theme tokens only. Browse them at `/ui`; build pages from them rather than raw classes. Colour classes must name a token: Tailwind's palette is off, and `internal/ui/palette_test.go` rejects raw or arbitrary colours |
 
 Adding a feature end to end is covered step by step in the `ghost-feature` skill (`.claude/skills/ghost-feature`).
 

@@ -2,15 +2,6 @@
 @import "./theme.css";
 @import "./ui.css";
 
-@theme {
-  --color-ghost-50: oklch(0.97 0.02 300);
-  --color-ghost-300: oklch(0.81 0.11 300);
-  --color-ghost-400: oklch(0.71 0.16 296);
-  --color-ghost-500: oklch(0.61 0.2 293);
-  --color-ink-900: oklch(0.17 0.03 290);
-  --color-ink-950: oklch(0.13 0.025 290);
-}
-
 /* htmx's own indicator CSS is injected inline, which the CSP forbids, so it is off
    (includeIndicatorCSS:false) and lives here. The delay stops fast requests flashing. */
 @layer components {

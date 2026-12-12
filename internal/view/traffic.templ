@@ -12,25 +12,25 @@ import (
 templ Traffic(m traffic.Metrics, f traffic.Feed) {
 	@Layout("GHOST · live traffic") {
 		<main class="mx-auto max-w-5xl px-6 pt-16 pb-24">
-			<a href="/" class="text-xs text-ghost-50/50 hover:text-ghost-300">← Welcome</a>
+			<a href="/" class="text-xs text-fg-muted hover:text-accent">← Welcome</a>
 			<div class="mt-3 flex flex-wrap items-end justify-between gap-4">
 				<div>
-					<h1 class="text-4xl font-black tracking-tight text-ghost-300">Live traffic</h1>
-					<p class="mt-3 max-w-2xl text-ghost-50/70">
+					<h1 class="text-4xl font-black tracking-tight text-accent">Live traffic</h1>
+					<p class="mt-3 max-w-2xl text-fg-muted">
 						A simulated service, served exactly like real data. One page shows the two standard ways
 						to keep HTML fresh: the server pushes, or the browser polls.
 					</p>
 				</div>
-				<a href="/traffic" class="rounded-lg border border-ghost-50/15 px-4 py-2 text-sm text-ghost-50/70 hover:border-ghost-400 hover:text-ghost-300">Refresh</a>
+				<a href="/traffic" class="rounded-lg border border-border-strong px-4 py-2 text-sm text-fg-muted hover:border-accent hover:text-accent">Refresh</a>
 			</div>
 			<div class="mt-10 grid gap-6 lg:grid-cols-5">
-				<section aria-labelledby="pushed" class="rounded-2xl border border-ghost-50/10 bg-ink-900/60 p-5 lg:col-span-3">
+				<section aria-labelledby="pushed" class="rounded-2xl border border-border bg-surface p-5 lg:col-span-3">
 					@panelHeading("pushed", "Pushed", "SSE · every second")
 					<div hx-sse:connect="/traffic/stream" hx-swap="none" class="mt-4">
 						@TrafficMetrics(m)
 					</div>
 				</section>
-				<section aria-labelledby="polled" class="rounded-2xl border border-ghost-50/10 bg-ink-900/60 p-5 lg:col-span-2">
+				<section aria-labelledby="polled" class="rounded-2xl border border-border bg-surface p-5 lg:col-span-2">
 					@panelHeading("polled", "Polled", "every 2 s · HX-PTag")
 					// innerMorph keeps this element, and the ptag stored on it, across swaps.
 					<div hx-get="/traffic/feed" hx-trigger="every 2s" hx-ptag={ f.Version } hx-swap="innerMorph" class="mt-4">
@@ -46,7 +46,7 @@ templ Traffic(m traffic.Metrics, f traffic.Feed) {
 templ panelHeading(id, title, how string) {
 	<div class="flex items-center justify-between gap-3">
 		<h2 id={ id } class="text-lg font-bold">{ title }</h2>
-		<span class="rounded-full bg-ghost-500/15 px-2.5 py-0.5 font-mono text-xs text-ghost-300">{ how }</span>
+		<span class="rounded-full bg-primary/15 px-2.5 py-0.5 font-mono text-xs text-accent">{ how }</span>
 	</div>
 }
 
@@ -64,21 +64,21 @@ templ TrafficMetrics(m traffic.Metrics) {
 }
 
 templ stat(label, value string, hot bool) {
-	<div class="rounded-lg bg-ink-950/70 px-3 py-2.5 ring-1 ring-ghost-50/10">
-		<dt class="text-xs text-ghost-50/50">{ label }</dt>
-		<dd class={ "mt-0.5 font-mono text-xl font-semibold tabular-nums", templ.KV("text-red-300", hot) }>{ value }</dd>
+	<div class="rounded-lg bg-canvas px-3 py-2.5 ring-1 ring-border">
+		<dt class="text-xs text-fg-muted">{ label }</dt>
+		<dd class={ "mt-0.5 font-mono text-xl font-semibold tabular-nums", templ.KV("text-danger", hot) }>{ value }</dd>
 	</div>
 }
 
 templ trafficChart(m traffic.Metrics) {
 	<svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Requests per second over the last minute" class="mt-5 h-40 w-full">
 		for _, b := range chartBars(m) {
-			<rect x={ b.x } y={ b.y } width="8" height={ b.h } rx="1.5" class={ templ.KV("fill-red-400", b.hot), templ.KV("fill-ghost-400", !b.hot) }>
+			<rect x={ b.x } y={ b.y } width="8" height={ b.h } rx="1.5" class={ templ.KV("fill-danger", b.hot), templ.KV("fill-accent", !b.hot) }>
 				<title>{ b.label }</title>
 			</rect>
 		}
 	</svg>
-	<div class="mt-1 flex justify-between text-xs text-ghost-50/40">
+	<div class="mt-1 flex justify-between text-xs text-fg-subtle">
 		<span>60 s ago</span>
 		<span>now</span>
 	</div>
@@ -119,35 +119,35 @@ templ TrafficUpdate(m traffic.Metrics) {
 // TrafficFeed is the polled panel's content.
 templ TrafficFeed(f traffic.Feed) {
 	if len(f.Events) == 0 {
-		<p class="py-8 text-center text-sm text-ghost-50/50">Quiet so far. Deploys, alerts and scaling land here.</p>
+		<p class="py-8 text-center text-sm text-fg-muted">Quiet so far. Deploys, alerts and scaling land here.</p>
 	} else {
 		<ol class="space-y-2">
 			for _, e := range f.Events {
-				<li class="flex items-start gap-3 rounded-lg bg-ink-950/70 px-3 py-2 ring-1 ring-ghost-50/10">
+				<li class="flex items-start gap-3 rounded-lg bg-canvas px-3 py-2 ring-1 ring-border">
 					<span class={ "mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase", kindClass(e.Kind) }>{ e.Kind }</span>
 					<span class="min-w-0 flex-1 text-sm">{ e.Text }</span>
-					<time datetime={ e.At.Format(time.RFC3339) } class="shrink-0 font-mono text-xs text-ghost-50/40">{ e.At.Format("15:04:05") }</time>
+					<time datetime={ e.At.Format(time.RFC3339) } class="shrink-0 font-mono text-xs text-fg-subtle">{ e.At.Format("15:04:05") }</time>
 				</li>
 			}
 		</ol>
 	}
-	<p class="mt-4 text-xs text-ghost-50/45">
+	<p class="mt-4 text-xs text-fg-muted">
 		The browser asks every 2 s and sends the version it holds
-		(<code class="text-ghost-300">{ f.Version }</code>). When nothing changed, the server answers
-		<code class="text-ghost-300">304</code> with no body and htmx swaps nothing.
+		(<code class="text-accent">{ f.Version }</code>). When nothing changed, the server answers
+		<code class="text-accent">304</code> with no body and htmx swaps nothing.
 	</p>
 }
 
 func kindClass(kind string) string {
 	switch kind {
 	case "alert":
-		return "bg-red-400/15 text-red-300"
+		return "bg-danger/15 text-danger"
 	case "recover":
-		return "bg-emerald-400/15 text-emerald-300"
+		return "bg-success/15 text-success"
 	case "scale":
-		return "bg-sky-400/15 text-sky-300"
+		return "bg-info/15 text-info"
 	default:
-		return "bg-ghost-500/15 text-ghost-300"
+		return "bg-primary/15 text-accent"
 	}
 }
 
@@ -172,14 +172,14 @@ templ whichOne() {
 }
 
 templ choice(title, code string, when []string, cost string) {
-	<article class="rounded-xl border border-ghost-50/10 bg-ink-900/60 p-5">
+	<article class="rounded-xl border border-border bg-surface p-5">
 		<h3 class="text-lg font-semibold">{ title }</h3>
-		<code class="mt-2 block font-mono text-xs text-ghost-300">{ code }</code>
-		<ul class="mt-4 list-disc space-y-1.5 pl-5 text-sm text-ghost-50/75 marker:text-ghost-400">
+		<code class="mt-2 block font-mono text-xs text-accent">{ code }</code>
+		<ul class="mt-4 list-disc space-y-1.5 pl-5 text-sm text-fg-muted marker:text-accent">
 			for _, w := range when {
 				<li>{ w }</li>
 			}
 		</ul>
-		<p class="mt-4 border-t border-ghost-50/10 pt-3 text-xs text-ghost-50/50">{ cost }</p>
+		<p class="mt-4 border-t border-border pt-3 text-xs text-fg-muted">{ cost }</p>
 	</article>
 }

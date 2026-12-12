@@ -2,19 +2,19 @@ package view
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
 	"github.com/Adam-Evans/ghost-stack/internal/ops"
+	"github.com/Adam-Evans/ghost-stack/internal/ui"
 )
 
 // OpsPage is everything the ops console renders on first load.
 type OpsPage struct {
-	Snap   ops.Snapshot
-	Tasks  []ops.Task
-	Counts ops.Counts
-	Filter ops.Filter
-	Speed  *Speed // nil until measured
+	Snap  ops.Snapshot
+	Tasks OpsTable
+	Speed *Speed // nil until measured
 }
 
 // Speed is the console measuring itself, shown in its speed panel.
@@ -28,6 +28,7 @@ type Speed struct {
 	UpdateBytes   int
 	TasksBytes    int
 	JSBytes       int
+	AppJSBytes    int
 	CSSBytes      int
 }
 
@@ -40,42 +41,17 @@ templ Ops(p OpsPage) {
 		<div id="ops-live" hx-sse:connect="/ops/stream" hx-swap="none" class="mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6">
 			<header class="flex flex-wrap items-center justify-between gap-4">
 				<div class="flex items-center gap-3">
-					<a href="/" class="text-xs text-ghost-50/50 hover:text-ghost-300">← Welcome</a>
-					<h1 class="text-2xl font-black tracking-tight text-ghost-300">Operations console</h1>
-					<span class="rounded-full bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300 ring-1 ring-amber-400/30">simulated</span>
+					<a href="/" class="text-xs text-fg-muted hover:text-accent">← Welcome</a>
+					<h1 class="text-2xl font-black tracking-tight text-accent">Operations console</h1>
+					<span class="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning ring-1 ring-warning/30">simulated</span>
 				</div>
 				@OpsClock(p.Snap.At)
 			</header>
 			@OpsKPIs(p.Snap.KPIs)
 			<div class="mt-6 grid gap-6 xl:grid-cols-3">
-				<section aria-labelledby="ops-tasks-title" class="rounded-2xl border border-ghost-50/10 bg-ink-900/60 p-4 xl:col-span-2">
-					@opsFilters(p.Filter, p.Counts)
-					<div class="mt-3 overflow-x-auto">
-						<table class="w-full min-w-[46rem] text-left text-sm">
-							<thead class="text-xs text-ghost-50/45">
-								<tr>
-									<th scope="col" class="py-2 pr-2 font-medium">Task</th>
-									<th scope="col" class="px-2 font-medium">Service</th>
-									<th scope="col" class="px-2 font-medium">Owner</th>
-									<th scope="col" class="px-2 font-medium">Status</th>
-									<th scope="col" class="px-2 font-medium">Progress</th>
-									<th scope="col" class="pl-2 text-right font-medium">Actions</th>
-								</tr>
-							</thead>
-							// "tasks" is a named SSE event on #ops-live: a signal, not data. Each
-							// tab answers it by fetching its own filtered rows.
-							<tbody
-								id="ops-task-rows"
-								hx-get="/ops/tasks"
-								hx-trigger="tasks from:#ops-live"
-								hx-include="#ops-filters"
-								hx-swap="innerMorph"
-								class="divide-y divide-ghost-50/5"
-							>
-								@OpsTaskRows(p.Tasks, p.Filter)
-							</tbody>
-						</table>
-					</div>
+				<section aria-labelledby="ops-tasks-title" class="min-w-0 rounded-panel border border-border bg-surface p-4 xl:col-span-2">
+					<h2 id="ops-tasks-title" class="mb-3 text-lg font-bold">Tasks</h2>
+					@OpsTasks(p.Tasks)
 				</section>
 				<div class="space-y-6">
 					@OpsServices(p.Snap.Services)
@@ -92,8 +68,8 @@ templ Ops(p OpsPage) {
 }
 
 templ OpsClock(at time.Time) {
-	<p id="ops-clock" class="flex items-center gap-2 font-mono text-xs text-ghost-50/50">
-		<span class="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
+	<p id="ops-clock" class="flex items-center gap-2 font-mono text-xs text-fg-muted">
+		<span class="size-1.5 animate-pulse rounded-full bg-success" aria-hidden="true"></span>
 		live · { at.Format("15:04:05") }
 	</p>
 }
@@ -101,13 +77,13 @@ templ OpsClock(at time.Time) {
 templ OpsKPIs(kpis []ops.KPI) {
 	<dl id="ops-kpis" class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
 		for _, k := range kpis {
-			<div class="rounded-xl border border-ghost-50/10 bg-ink-900/60 p-3">
-				<dt class="text-xs text-ghost-50/50">{ k.Label }</dt>
+			<div class="rounded-xl border border-border bg-surface p-3">
+				<dt class="text-xs text-fg-muted">{ k.Label }</dt>
 				<dd class="mt-1 flex items-end justify-between gap-2">
-					<span class={ "font-mono text-2xl font-semibold tabular-nums", templ.KV("text-red-300", k.Bad) }>{ k.Value }</span>
+					<span class={ "font-mono text-2xl font-semibold tabular-nums", templ.KV("text-danger", k.Bad) }>{ k.Value }</span>
 					@sparkline(k.History, k.Bad)
 				</dd>
-				<dd class="mt-1 text-[11px] text-ghost-50/40">{ k.Hint }</dd>
+				<dd class="mt-1 text-[11px] text-fg-subtle">{ k.Hint }</dd>
 			</div>
 		}
 	</dl>
@@ -115,7 +91,7 @@ templ OpsKPIs(kpis []ops.KPI) {
 
 templ sparkline(values []int, bad bool) {
 	<svg viewBox="0 0 60 20" preserveAspectRatio="none" aria-hidden="true" class="h-6 w-16">
-		<polyline points={ sparkPoints(values) } fill="none" stroke-width="1.5" stroke-linejoin="round" class={ templ.KV("stroke-red-400", bad), templ.KV("stroke-ghost-400", !bad) }></polyline>
+		<polyline points={ sparkPoints(values) } fill="none" stroke-width="1.5" stroke-linejoin="round" class={ templ.KV("stroke-danger", bad), templ.KV("stroke-accent", !bad) }></polyline>
 	</svg>
 }
 
@@ -137,36 +113,66 @@ func sparkPoints(values []int) string {
 	return b.String()
 }
 
-templ opsFilters(f ops.Filter, counts ops.Counts) {
-	// Works as a plain GET form without JS; htmx fetches just the rows as you type.
-	<form
-		id="ops-filters"
-		method="get"
-		action="/ops"
-		hx-get="/ops/tasks"
-		hx-target="#ops-task-rows"
-		hx-swap="innerMorph"
-		hx-trigger="input changed delay:250ms, change, submit"
-		class="flex flex-wrap items-center gap-3"
-	>
-		<h2 id="ops-tasks-title" class="mr-auto text-lg font-bold">Tasks</h2>
-		<label class="sr-only" for="ops-q">Search tasks</label>
-		<input id="ops-q" type="search" name="q" value={ f.Q } placeholder="Search id, title, service, owner" autocomplete="off" class="w-64 rounded-lg border border-ghost-50/15 bg-ink-950 px-3 py-1.5 text-sm placeholder:text-ghost-50/35 focus:border-ghost-400 focus:outline-none"/>
-		<label class="sr-only" for="ops-p">Priority</label>
-		<select id="ops-p" name="p" class="rounded-lg border border-ghost-50/15 bg-ink-950 px-2 py-1.5 text-sm focus:border-ghost-400 focus:outline-none">
-			<option value="0" selected?={ f.Priority == 0 }>Any priority</option>
-			for _, p := range []int{1, 2, 3} {
-				<option value={ fmt.Sprint(p) } selected?={ f.Priority == p }>P{ fmt.Sprint(p) }</option>
-			}
-		</select>
-		@OpsCounts(f, counts)
-		<button class="rounded-lg border border-ghost-50/15 px-3 py-1.5 text-sm text-ghost-50/70 hover:border-ghost-400 hover:text-ghost-300">Apply</button>
-	</form>
+// OpsTable is one tab's view of the task table: a page of tasks for its filters.
+type OpsTable struct {
+	Tasks  []ops.Task
+	Counts ops.Counts
+	Filter ops.Filter
+	Query  ui.TableQuery
+	Total  int
 }
 
-// OpsCounts is the status tab strip; its numbers follow the current search.
-templ OpsCounts(f ops.Filter, counts ops.Counts) {
-	<fieldset id="ops-counts" class="flex overflow-hidden rounded-lg border border-ghost-50/15 text-xs">
+// OpsTasks is the task table, built on ui.Table. "tasks" is a named SSE event
+// on #ops-live: a signal, not data. Each tab answers it by re-fetching its own
+// view, with the search and filters from its form and the page it is on.
+templ OpsTasks(t OpsTable) {
+	@ui.Table(ui.TableProps[ops.Task]{
+		ID:       "ops-tasks",
+		Caption:  "Tasks",
+		Path:     "/ops/tasks",
+		Search:   "Search id, title, service, owner",
+		Empty:    "No tasks match.",
+		Rows:     t.Tasks,
+		Total:    t.Total,
+		Query:    t.Query,
+		Filters:  opsFilters(t.Filter, t.Counts),
+		Keep:     url.Values{"p": {opsPriority(t.Filter.Priority)}, "status": {string(t.Filter.Status)}},
+		RowKey:   func(task ops.Task) string { return fmt.Sprint(task.ID) },
+		RowLabel: func(task ops.Task) string { return fmt.Sprintf("task #%d", task.ID) },
+		Columns: []ui.Column[ops.Task]{
+			{Label: "Task", Cell: opsTaskCell},
+			{Label: "Service", Priority: 3, Cell: func(task ops.Task) templ.Component { return opsMono(task.Service) }},
+			{Label: "Owner", Priority: 2, Cell: opsOwner},
+			{Label: "Status", Cell: opsStatus},
+			{Label: "Progress", Priority: 3, Cell: opsProgress},
+		},
+		Actions: opsActions,
+		Attrs: templ.Attributes{
+			"hx-get":     "/ops/tasks",
+			"hx-trigger": "tasks from:#ops-live",
+			"hx-include": "#ops-tasks-form, #ops-tasks-page",
+			"hx-swap":    "outerMorph",
+		},
+	})
+}
+
+func opsPriority(p int) string {
+	if p == 0 {
+		return ""
+	}
+	return fmt.Sprint(p)
+}
+
+templ opsFilters(f ops.Filter, counts ops.Counts) {
+	@ui.Select(ui.Control{Name: "p", ID: "ops-p", Label: "Priority", HideLabel: true}, []ui.Option{
+		{Value: "0", Label: "Any priority"}, {Value: "1", Label: "P1"}, {Value: "2", Label: "P2"}, {Value: "3", Label: "P3"},
+	}, fmt.Sprint(f.Priority))
+	@opsCounts(f, counts)
+}
+
+// opsCounts is the status tab strip; its numbers follow the current search.
+templ opsCounts(f ops.Filter, counts ops.Counts) {
+	<fieldset id="ops-counts" class="flex overflow-hidden rounded-control border border-border-strong text-xs">
 		<legend class="sr-only">Status</legend>
 		@statusTab("", "Open", counts[ops.Queued]+counts[ops.Running]+counts[ops.Blocked], f.Status == "")
 		for _, s := range ops.Statuses {
@@ -176,87 +182,82 @@ templ OpsCounts(f ops.Filter, counts ops.Counts) {
 }
 
 templ statusTab(value, label string, n int, checked bool) {
-	<label class="cursor-pointer border-r border-ghost-50/10 px-2.5 py-1.5 last:border-r-0 has-[:checked]:bg-ghost-500/25 has-[:checked]:text-ghost-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ghost-300 text-ghost-50/60 hover:text-ghost-50">
+	<label class="cursor-pointer border-r border-border px-2.5 py-1.5 last:border-r-0 has-[:checked]:bg-primary/25 has-[:checked]:text-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus text-fg-muted hover:text-fg">
 		<input type="radio" name="status" value={ value } checked?={ checked } class="sr-only"/>
-		{ label } <span class="ml-1 font-mono tabular-nums text-ghost-50/45">{ fmt.Sprint(n) }</span>
+		{ label } <span class="ml-1 font-mono tabular-nums">{ fmt.Sprint(n) }</span>
 	</label>
 }
 
-// OpsTasks is the response to a filter change or an action: the rows for the
-// tbody, plus fresh tab counts swapped in beside it.
-templ OpsTasks(tasks []ops.Task, counts ops.Counts, f ops.Filter) {
-	@OpsTaskRows(tasks, f)
-	<hx-partial hx-target="#ops-counts" hx-swap="outerMorph">
-		@OpsCounts(f, counts)
-	</hx-partial>
+templ opsTaskCell(t ops.Task) {
+	<div class="flex min-w-0 items-center gap-2">
+		@ui.Badge(priorityTone(t.Priority)) {
+			<span class="font-mono">P{ fmt.Sprint(t.Priority) }</span>
+		}
+		<span class="font-mono text-xs text-fg-subtle">#{ fmt.Sprint(t.ID) }</span>
+		<span class="min-w-0">{ t.Title }</span>
+	</div>
 }
 
-templ OpsTaskRows(tasks []ops.Task, f ops.Filter) {
-	for _, t := range tasks {
-		@opsTaskRow(t)
-	}
-	if len(tasks) == 0 {
-		<tr><td colspan="6" class="py-10 text-center text-ghost-50/45">No tasks match.</td></tr>
+templ opsMono(s string) {
+	<span class="font-mono text-xs text-fg-muted">{ s }</span>
+}
+
+templ opsOwner(t ops.Task) {
+	if t.Owner == "" {
+		<span class="text-fg-subtle">unassigned</span>
+	} else {
+		<span class="text-fg-muted">{ t.Owner }</span>
 	}
 }
 
-templ opsTaskRow(t ops.Task) {
-	<tr id={ fmt.Sprintf("task-%d", t.ID) } class="align-middle">
-		<td class="py-2 pr-2">
-			<div class="flex items-center gap-2">
-				<span class={ "rounded px-1.5 py-0.5 font-mono text-[10px] font-bold", priorityClass(t.Priority) }>P{ fmt.Sprint(t.Priority) }</span>
-				<span class="font-mono text-xs text-ghost-50/40">#{ fmt.Sprint(t.ID) }</span>
-				<span class="truncate">{ t.Title }</span>
-			</div>
-		</td>
-		<td class="px-2 font-mono text-xs text-ghost-50/60">{ t.Service }</td>
-		<td class="px-2 text-ghost-50/80">
-			if t.Owner == "" {
-				<span class="text-ghost-50/35">unassigned</span>
-			} else {
-				{ t.Owner }
-			}
-		</td>
-		<td class="px-2"><span class={ "rounded-full px-2 py-0.5 text-xs", statusClass(t.Status) }>{ statusLabel(t.Status) }</span></td>
-		<td class="px-2">
-			<progress value={ fmt.Sprint(t.Progress) } max="100" aria-label={ fmt.Sprintf("#%d progress", t.ID) } class="h-1.5 w-24 appearance-none overflow-hidden rounded-full bg-ink-950 align-middle [&::-moz-progress-bar]:bg-ghost-400 [&::-webkit-progress-bar]:bg-ink-950 [&::-webkit-progress-value]:bg-ghost-400"></progress>
-			<span class="ml-1 font-mono text-[11px] text-ghost-50/45 tabular-nums">{ fmt.Sprint(t.Progress) }%</span>
-		</td>
-		<td class="pl-2 text-right whitespace-nowrap">
-			if t.Status != ops.Done {
-				@opsAction(t, "escalate", "↑", "Escalate", t.Priority == 1)
-				@opsAction(t, "complete", "✓", "Complete", false)
-			}
-		</td>
-	</tr>
+templ opsStatus(t ops.Task) {
+	@ui.Badge(statusTone(t.Status)) {
+		{ statusLabel(t.Status) }
+	}
+}
+
+templ opsProgress(t ops.Task) {
+	<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+		<progress value={ fmt.Sprint(t.Progress) } max="100" aria-label={ fmt.Sprintf("#%d progress", t.ID) } class="h-1.5 w-20 appearance-none overflow-hidden rounded-pill bg-canvas align-middle [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-canvas [&::-webkit-progress-value]:bg-accent"></progress>
+		<span class="font-mono text-[11px] text-fg-muted tabular-nums">{ fmt.Sprint(t.Progress) }%</span>
+	</span>
+}
+
+templ opsActions(t ops.Task) {
+	if t.Status != ops.Done {
+		@opsAction(t, "escalate", "↑", "Escalate", t.Priority == 1)
+		@opsAction(t, "complete", "✓", "Complete", false)
+	}
 }
 
 templ opsAction(t ops.Task, action, icon, label string, disabled bool) {
-	<form method="post" action={ templ.URL(fmt.Sprintf("/ops/tasks/%d/%s", t.ID, action)) } hx-post={ fmt.Sprintf("/ops/tasks/%d/%s", t.ID, action) } hx-include="#ops-filters" hx-target="#ops-task-rows" hx-swap="innerMorph" class="inline">
-		<button disabled?={ disabled } aria-label={ fmt.Sprintf("%s #%d", label, t.ID) } title={ label } class="rounded px-2 py-1 text-ghost-50/50 hover:bg-ghost-500/20 hover:text-ghost-300 disabled:opacity-25 disabled:hover:bg-transparent">{ icon }</button>
+	<form method="post" action={ templ.URL(fmt.Sprintf("/ops/tasks/%d/%s", t.ID, action)) } hx-post={ fmt.Sprintf("/ops/tasks/%d/%s", t.ID, action) } hx-include="#ops-tasks-form, #ops-tasks-page" hx-target="#ops-tasks" hx-swap="outerMorph" class="inline">
+		@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Size: ui.Small, Disabled: disabled, Attrs: templ.Attributes{"aria-label": fmt.Sprintf("%s #%d", label, t.ID), "title": label}}) {
+			{ icon }
+		}
 	</form>
 }
 
-func priorityClass(p int) string {
+func priorityTone(p int) ui.Tone {
 	switch p {
 	case 1:
-		return "bg-red-400/15 text-red-300"
+		return ui.Error
 	case 2:
-		return "bg-amber-400/15 text-amber-300"
+		return ui.Warning
 	}
-	return "bg-ghost-50/10 text-ghost-50/60"
+	return ui.Neutral
 }
 
-func statusClass(s ops.Status) string {
+func statusTone(s ops.Status) ui.Tone {
 	switch s {
 	case ops.Running:
-		return "bg-ghost-500/20 text-ghost-300"
+		return ui.Accent
 	case ops.Blocked:
-		return "bg-red-400/15 text-red-300"
+		return ui.Error
 	case ops.Done:
-		return "bg-emerald-400/15 text-emerald-300"
+		return ui.Success
 	}
-	return "bg-sky-400/15 text-sky-300"
+	return ui.Info
 }
 
 func statusLabel(s ops.Status) string {
@@ -267,11 +268,11 @@ func statusLabel(s ops.Status) string {
 }
 
 templ OpsServices(services []ops.Service) {
-	<section id="ops-services" aria-labelledby="ops-services-title" class="rounded-2xl border border-ghost-50/10 bg-ink-900/60 p-4">
+	<section id="ops-services" aria-labelledby="ops-services-title" class="rounded-2xl border border-border bg-surface p-4">
 		<h2 id="ops-services-title" class="text-lg font-bold">Services</h2>
 		<ul class="mt-3 grid grid-cols-3 gap-2">
 			for _, s := range services {
-				<li class="rounded-lg bg-ink-950/70 px-2.5 py-2 ring-1 ring-ghost-50/10">
+				<li class="rounded-lg bg-canvas px-2.5 py-2 ring-1 ring-border">
 					<p class="flex items-center gap-1.5 truncate font-mono text-xs">
 						<span class={ "size-2 shrink-0 rounded-full", healthDot(s.State) } aria-hidden="true"></span>
 						{ s.Name }
@@ -292,42 +293,42 @@ templ OpsServices(services []ops.Service) {
 func healthDot(state string) string {
 	switch state {
 	case "degraded":
-		return "bg-amber-400"
+		return "bg-warning"
 	case "down":
-		return "bg-red-500 animate-pulse"
+		return "bg-danger animate-pulse"
 	}
-	return "bg-emerald-400"
+	return "bg-success"
 }
 
 func healthText(state string) string {
 	switch state {
 	case "degraded":
-		return "text-amber-300"
+		return "text-warning"
 	case "down":
-		return "text-red-300"
+		return "text-danger"
 	}
-	return "text-ghost-50/45"
+	return "text-fg-muted"
 }
 
 templ OpsTeam(team []ops.Member) {
-	<section id="ops-team" aria-labelledby="ops-team-title" class="rounded-2xl border border-ghost-50/10 bg-ink-900/60 p-4">
+	<section id="ops-team" aria-labelledby="ops-team-title" class="rounded-2xl border border-border bg-surface p-4">
 		<h2 id="ops-team-title" class="text-lg font-bold">Team</h2>
 		<ul class="mt-3 space-y-1.5">
 			for _, m := range team {
 				<li class="flex items-center gap-3 text-sm">
-					<span class="grid size-7 shrink-0 place-items-center rounded-full bg-ghost-500/20 text-xs font-bold text-ghost-300" aria-hidden="true">{ m.Name[:1] }</span>
+					<span class="grid size-7 shrink-0 place-items-center rounded-full bg-primary/20 text-xs font-bold text-accent" aria-hidden="true">{ m.Name[:1] }</span>
 					<span class="min-w-0 flex-1 truncate">
-						{ m.Name } <span class="text-xs text-ghost-50/40">{ m.Role }</span>
+						{ m.Name } <span class="text-xs text-fg-subtle">{ m.Role }</span>
 					</span>
 					if m.OnCall {
-						<span class="rounded bg-red-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-300 uppercase">on call</span>
+						<span class="rounded bg-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger uppercase">on call</span>
 					}
 					<span class="flex gap-0.5" role="img" aria-label={ fmt.Sprintf("%s is running %d tasks", m.Name, m.Active) }>
 						for i := range 5 {
-							<span class={ "h-2.5 w-1.5 rounded-sm", templ.KV("bg-ghost-50/10", i >= m.Active), templ.KV("bg-ghost-400", i < m.Active && m.Active < 4), templ.KV("bg-amber-400", i < m.Active && m.Active >= 4) }></span>
+							<span class={ "h-2.5 w-1.5 rounded-sm", templ.KV("bg-fg/10", i >= m.Active), templ.KV("bg-accent", i < m.Active && m.Active < 4), templ.KV("bg-warning", i < m.Active && m.Active >= 4) }></span>
 						}
 					</span>
-					<span class="w-4 text-right font-mono text-xs text-ghost-50/50 tabular-nums" aria-hidden="true">{ fmt.Sprint(m.Active) }</span>
+					<span class="w-4 text-right font-mono text-xs text-fg-muted tabular-nums" aria-hidden="true">{ fmt.Sprint(m.Active) }</span>
 				</li>
 			}
 		</ul>
@@ -335,14 +336,14 @@ templ OpsTeam(team []ops.Member) {
 }
 
 templ OpsActivity(items []ops.Activity) {
-	<section id="ops-activity" aria-labelledby="ops-activity-title" class="rounded-2xl border border-ghost-50/10 bg-ink-900/60 p-4 xl:col-span-2">
+	<section id="ops-activity" aria-labelledby="ops-activity-title" class="rounded-2xl border border-border bg-surface p-4 xl:col-span-2">
 		<h2 id="ops-activity-title" class="text-lg font-bold">Activity</h2>
 		<ol class="mt-3 grid gap-x-6 gap-y-1 text-sm md:grid-cols-2">
 			for _, a := range items {
 				<li class="flex items-baseline gap-2 truncate">
-					<time datetime={ a.At.Format(time.RFC3339) } class="shrink-0 font-mono text-[11px] text-ghost-50/35">{ a.At.Format("15:04:05") }</time>
+					<time datetime={ a.At.Format(time.RFC3339) } class="shrink-0 font-mono text-[11px] text-fg-subtle">{ a.At.Format("15:04:05") }</time>
 					<span class={ "size-1.5 shrink-0 rounded-full", activityDot(a.Kind) } aria-hidden="true"></span>
-					<span class="truncate"><span class="font-medium">{ a.Who }</span> <span class="text-ghost-50/60">{ a.Text }</span></span>
+					<span class="truncate"><span class="font-medium">{ a.Who }</span> <span class="text-fg-muted">{ a.Text }</span></span>
 				</li>
 			}
 		</ol>
@@ -352,25 +353,25 @@ templ OpsActivity(items []ops.Activity) {
 func activityDot(kind string) string {
 	switch kind {
 	case "done":
-		return "bg-emerald-400"
+		return "bg-success"
 	case "block", "health":
-		return "bg-red-400"
+		return "bg-danger"
 	case "escalate":
-		return "bg-amber-400"
+		return "bg-warning"
 	case "open":
-		return "bg-sky-400"
+		return "bg-info"
 	}
-	return "bg-ghost-400"
+	return "bg-accent"
 }
 
 templ OpsLoad(load []ops.LoadPoint) {
-	<section id="ops-load" aria-labelledby="ops-load-title" class="rounded-2xl border border-ghost-50/10 bg-ink-900/60 p-4">
+	<section id="ops-load" aria-labelledby="ops-load-title" class="rounded-2xl border border-border bg-surface p-4">
 		<div class="flex items-center justify-between">
 			<h2 id="ops-load-title" class="text-lg font-bold">Queue, last 40 s</h2>
-			<p class="flex gap-3 text-[11px] text-ghost-50/50">
-				<span><span class="mr-1 inline-block size-2 rounded-sm bg-ghost-400"></span>running</span>
-				<span><span class="mr-1 inline-block size-2 rounded-sm bg-sky-400"></span>queued</span>
-				<span><span class="mr-1 inline-block size-2 rounded-sm bg-red-400"></span>blocked</span>
+			<p class="flex gap-3 text-[11px] text-fg-muted">
+				<span><span class="mr-1 inline-block size-2 rounded-sm bg-accent"></span>running</span>
+				<span><span class="mr-1 inline-block size-2 rounded-sm bg-info"></span>queued</span>
+				<span><span class="mr-1 inline-block size-2 rounded-sm bg-danger"></span>blocked</span>
 			</p>
 		</div>
 		<svg viewBox="0 0 400 140" preserveAspectRatio="none" role="img" aria-label="Running, queued and blocked tasks over the last 40 seconds" class="mt-3 h-36 w-full">
@@ -397,7 +398,7 @@ func loadRects(load []ops.LoadPoint) []loadRect {
 		for _, seg := range []struct {
 			n     int
 			class string
-		}{{p.Running, "fill-ghost-400"}, {p.Queued, "fill-sky-400"}, {p.Blocked, "fill-red-400"}} {
+		}{{p.Running, "fill-accent"}, {p.Queued, "fill-info"}, {p.Blocked, "fill-danger"}} {
 			h := float64(seg.n) * scale
 			y -= h
 			out = append(out, loadRect{x: x, y: fmt.Sprintf("%.1f", y), h: fmt.Sprintf("%.1f", h), class: seg.class})
@@ -429,21 +430,21 @@ templ OpsUpdate(s ops.Snapshot) {
 }
 
 templ opsSpeedPanel(s *Speed) {
-	<section aria-labelledby="ops-speed-title" class="mt-6 rounded-2xl border border-ghost-400/30 bg-ghost-500/5 p-5">
+	<section aria-labelledby="ops-speed-title" class="mt-6 rounded-2xl border border-accent/30 bg-primary/5 p-5">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div>
 				<h2 id="ops-speed-title" class="text-lg font-bold">How heavy is this page?</h2>
-				<p class="text-sm text-ghost-50/60">Measured by this server, on this page, just now. Nothing here is a marketing number.</p>
+				<p class="text-sm text-fg-muted">Measured by this server, on this page, just now. Nothing here is a marketing number.</p>
 			</div>
 			<form method="get" action="/ops" hx-get="/ops/speed" hx-target="#ops-speed" hx-swap="outerHTML">
 				<input type="hidden" name="speed" value="1"/>
-				<button class="rounded-lg border border-ghost-50/15 px-3 py-1.5 text-sm hover:border-ghost-400 hover:text-ghost-300">Measure again</button>
+				<button class="rounded-lg border border-border-strong px-3 py-1.5 text-sm hover:border-accent hover:text-accent">Measure again</button>
 			</form>
 		</div>
 		if s != nil {
 			@OpsSpeed(*s)
 		} else {
-			<div id="ops-speed" hx-get="/ops/speed" hx-trigger="load" hx-swap="outerHTML" class="mt-4 text-sm text-ghost-50/45">Measuring…</div>
+			<div id="ops-speed" hx-get="/ops/speed" hx-trigger="load" hx-swap="outerHTML" class="mt-4 text-sm text-fg-muted">Measuring…</div>
 		}
 	</section>
 }
@@ -457,17 +458,17 @@ templ OpsSpeed(s Speed) {
 			@speedFact("Live tick", kb(s.UpdateBytes), "per second, per open tab; streams are sent uncompressed")
 			@speedFact("Task rows", kb(s.TasksBytes), "raw, per refetch")
 			@speedFact("JavaScript", kb(s.JSBytes), "htmx + 2 extensions")
-			@speedFact("App JavaScript", "0 KB", "none written")
+			@speedFact("App JavaScript", kb(s.AppJSBytes), "the UI kit's ui.js: lightbox and arrow keys")
 			@speedFact("CSS", kb(s.CSSBytes), "whole app")
 		</dl>
 	</div>
 }
 
 templ speedFact(label, value, hint string) {
-	<div class="rounded-lg bg-ink-950/70 px-3 py-2.5 ring-1 ring-ghost-50/10">
-		<dt class="text-xs text-ghost-50/50">{ label }</dt>
-		<dd class="mt-0.5 font-mono text-lg font-semibold tabular-nums text-ghost-300">{ value }</dd>
-		<dd class="text-[11px] text-ghost-50/40">{ hint }</dd>
+	<div class="rounded-lg bg-canvas px-3 py-2.5 ring-1 ring-border">
+		<dt class="text-xs text-fg-muted">{ label }</dt>
+		<dd class="mt-0.5 font-mono text-lg font-semibold tabular-nums text-accent">{ value }</dd>
+		<dd class="text-[11px] text-fg-subtle">{ hint }</dd>
 	</div>
 }
 

@@ -37,33 +37,33 @@ try {
   await a.waitForFunction(c => document.querySelector('#ops-clock').textContent !== c, clock, { timeout: 4000 });
   step('ops console regions pushed over SSE');
 
-  const rowsBefore = await a.locator('#ops-task-rows').innerHTML();
-  await a.waitForFunction(h => document.querySelector('#ops-task-rows').innerHTML !== h, rowsBefore, { timeout: 5000 });
+  const rowsBefore = await a.locator('#ops-tasks-body').innerHTML();
+  await a.waitForFunction(h => document.querySelector('#ops-tasks-body').innerHTML !== h, rowsBefore, { timeout: 5000 });
   step('task table re-fetched on the "tasks" signal');
 
   await a.locator('label', { hasText: 'Running' }).click();
   await a.waitForTimeout(600);
-  const statuses = await a.locator('#ops-task-rows td:nth-child(4)').allTextContents();
+  const statuses = await a.locator('#ops-tasks-body tr.ui-row td:nth-child(5)').allTextContents();
   assert.ok(statuses.length > 0 && statuses.every(s => s.trim() === 'Running'), `running filter shows ${statuses}`);
   step(`status filter: ${statuses.length} running tasks, nothing else`);
 
   // The simulator moves tasks every second, so the row we pick can change under us; retry with a fresh pick.
   let completed = '';
   for (let attempt = 0; attempt < 5 && !completed; attempt++) {
-    const id = (await a.locator('#ops-task-rows tr').first().getAttribute('id')).replace('task-', '');
+    const id = (await a.locator('#ops-tasks-body tr.ui-row').first().getAttribute('id')).replace('ops-tasks-row-', '');
     try {
-      await a.locator(`#task-${id}`).getByRole('button', { name: `Complete #${id}` }).click({ timeout: 1500 });
-      await a.locator(`#task-${id}`).waitFor({ state: 'detached', timeout: 3000 });
+      await a.locator(`#ops-tasks-row-${id}`).getByRole('button', { name: `Complete #${id}` }).click({ timeout: 1500 });
+      await a.locator(`#ops-tasks-row-${id}`).waitFor({ state: 'detached', timeout: 3000 });
       completed = id;
     } catch { /* the row moved before the click landed */ }
   }
   assert.ok(completed, 'could not complete a running task in 5 tries');
   step(`completing #${completed} drops it from the running view`);
 
-  await a.fill('#ops-q', 'gateway');
+  await a.fill('#ops-tasks-q', 'gateway');
   await a.waitForTimeout(700);
-  const services = await a.locator('#ops-task-rows td:nth-child(2)').allTextContents();
-  assert.ok(services.every(s => s.trim() === 'gateway') || (await a.locator('#ops-task-rows').textContent()).includes('No tasks match'), `search leaked ${services}`);
+  const services = await a.locator('#ops-tasks-body tr.ui-row td:nth-child(3)').allTextContents();
+  assert.ok(services.every(s => s.trim() === 'gateway') || (await a.locator('#ops-tasks-body').textContent()).includes('No tasks match'), `search leaked ${services}`);
   step('active search narrows rows as you type');
 
   const opsNoJS = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
