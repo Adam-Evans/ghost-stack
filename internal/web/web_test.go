@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -202,4 +203,23 @@ func TestGzipWhenAccepted(t *testing.T) {
 	}
 	b, _ := io.ReadAll(zr)
 	wantContains(t, string(b), "<!doctype html>")
+}
+
+// htmx must not be deferred: deferred, it starts on a timer that can run
+// before the deferred SSE extension registers, and live updates never
+// connect. Parser-blocking, it waits for DOMContentLoaded, after the
+// extensions.
+func TestHTMXStartsAfterItsExtensions(t *testing.T) {
+	srv := newServer(t)
+	_, body := get(t, srv, "/")
+	tag := regexp.MustCompile(`<script[^>]*vendor/htmx\.min\.js[^>]*>`).FindString(body)
+	if tag == "" {
+		t.Fatal("no htmx script tag")
+	}
+	if strings.Contains(tag, "defer") || strings.Contains(tag, "async") {
+		t.Fatalf("htmx is loaded with defer or async: %s", tag)
+	}
+	if strings.Index(body, tag) > strings.Index(body, "vendor/hx-sse.min.js") {
+		t.Fatal("htmx must come before its extensions")
+	}
 }

@@ -10,7 +10,11 @@ templ Layout(title string) {
 			<title>{ title }</title>
 			<link rel="icon" href={ asset(ctx, "favicon.svg") }/>
 			<link rel="stylesheet" href={ asset(ctx, "css/app.css") }/>
-			<script src={ asset(ctx, "vendor/htmx.min.js") } defer></script>
+			// Not deferred, on purpose: run while the page is still parsing, htmx waits
+			// for DOMContentLoaded, which comes after the deferred extensions below have
+			// registered. Deferred, it starts on a timer that can beat them, and a
+			// page's live updates never connect.
+			<script src={ asset(ctx, "vendor/htmx.min.js") }></script>
 			<script src={ asset(ctx, "vendor/hx-sse.min.js") } defer></script>
 			<script src={ asset(ctx, "vendor/hx-ptag.min.js") } defer></script>
 			<script src={ asset(ctx, "js/ui.js") } defer></script>
