@@ -10,7 +10,7 @@ import (
 // Architecture renders internal/arch.Layers, the same table its test enforces.
 templ Architecture(tiers []string, layers [][]arch.Layer) {
 	@Layout("GHOST · how it's built") {
-		<main class="mx-auto max-w-4xl px-6 pt-16 pb-24">
+		<main id="main" class="mx-auto max-w-4xl px-6 pt-16 pb-24">
 			<a href="/" class="text-xs text-fg-muted hover:text-accent">← Welcome</a>
 			<h1 class="mt-3 text-4xl font-black tracking-tight text-accent">How it's built</h1>
 			<p class="mt-4 max-w-2xl text-lg text-fg-muted">
@@ -27,7 +27,7 @@ templ Architecture(tiers []string, layers [][]arch.Layer) {
 							}
 							<section aria-label={ tier + " tier" } class="rounded-2xl border border-border bg-surface p-4">
 								<h2 class="px-1 text-xs font-semibold tracking-widest text-fg-muted uppercase">{ tier }</h2>
-								<div class="mt-3 grid gap-3 sm:grid-cols-2">
+								<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
 									for _, l := range layers[i] {
 										@layerCard(l)
 									}

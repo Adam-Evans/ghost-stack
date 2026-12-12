@@ -50,9 +50,9 @@ try {
   step('status filter, and paging that keeps it');
 
   await page.goto(url('/ui/table?sort=id&dir=asc'));
-  await page.getByRole('button', { name: 'Mark INV-1002 paid' }).click();
+  await page.getByRole('button', { name: 'Mark paid: INV-1002' }).click();
   await page.locator('#invoices-row-INV-1002 .ui-badge', { hasText: 'Paid' }).waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Mark INV-1002 paid' }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Mark paid: INV-1002' }).count(), 0);
   assert.match(page.url(), /sort=id/, 'the action leaves the view where it was');
   step('row action posts, and the table comes back in the same view');
 
@@ -64,7 +64,7 @@ try {
   await nojs.getByRole('button', { name: 'Search' }).click();
   await nojs.waitForURL(/q=INV-100/);
   assert.equal(await nojs.locator('.ui-pager p').innerText(), '1–9 of 9');
-  await nojs.getByRole('button', { name: 'Mark INV-1005 paid' }).click();
+  await nojs.getByRole('button', { name: 'Mark paid: INV-1005' }).click();
   await nojs.waitForURL(/q=INV-100/);
   await nojs.locator('#invoices-row-INV-1005 .ui-badge', { hasText: 'Paid' }).waitFor();
   await nojs.goto(url('/ui/table'));

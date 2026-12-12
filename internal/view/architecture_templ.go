@@ -46,7 +46,7 @@ func Architecture(tiers []string, layers [][]arch.Layer) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"mx-auto max-w-4xl px-6 pt-16 pb-24\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Welcome</a><h1 class=\"mt-3 text-4xl font-black tracking-tight text-accent\">How it's built</h1><p class=\"mt-4 max-w-2xl text-lg text-fg-muted\">Each layer may only use the layers below it. This page is rendered from <code class=\"text-accent\">internal/arch</code>, and a Go test checks every import in the codebase against that table, so the rules here are the rules the build enforces.</p><ol class=\"mt-12 space-y-2\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"mx-auto max-w-4xl px-6 pt-16 pb-24\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Welcome</a><h1 class=\"mt-3 text-4xl font-black tracking-tight text-accent\">How it's built</h1><p class=\"mt-4 max-w-2xl text-lg text-fg-muted\">Each layer may only use the layers below it. This page is rendered from <code class=\"text-accent\">internal/arch</code>, and a Go test checks every import in the codebase against that table, so the rules here are the rules the build enforces.</p><ol class=\"mt-12 space-y-2\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -88,7 +88,7 @@ func Architecture(tiers []string, layers [][]arch.Layer) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</h2><div class=\"mt-3 grid gap-3 sm:grid-cols-2\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</h2><div class=\"mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

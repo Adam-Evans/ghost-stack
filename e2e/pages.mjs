@@ -1,21 +1,9 @@
 // Every page, in both themes: readable, fits a phone, and coloured only by the theme tokens.
 import assert from 'node:assert/strict';
-import { browser, url, watch, step, problems, testTheme, applyTestTheme, contrast } from './lib.mjs';
+import { browser, url, step, problems, testTheme, applyTestTheme, contrast, visitors } from './lib.mjs';
 
-// The demo pages go when the demos are stripped; whatever is still served gets checked.
-const listed = ['/', '/architecture', '/traffic', '/ops', '/todos', '/login', '/signup', '/account',
-  '/ui', '/ui/table', '/ui/photos/1'];
-
-const ctx = await browser.newContext({ bypassCSP: true, viewport: { width: 360, height: 800 } });
-const page = watch(await ctx.newPage(), 'pages');
-await page.goto(url('/signup'));
-await page.fill('#email', `pages-${Date.now()}@example.com`);
-await page.fill('#password', 'a long enough password for pages');
-await page.getByRole('button', { name: /create account/i }).click();
-await page.waitForURL((u) => !u.pathname.startsWith('/signup'));
-const pages = [];
-for (const p of listed) if ((await page.request.get(url(p))).status() === 200) pages.push(p);
-pages.push('/no-such-page');
+const v = await visitors({ bypassCSP: true, viewport: { width: 360, height: 800 } }, 'pages');
+const { pages } = v;
 
 // Marks visible elements that paint their own text, so contrast() checks
 // exactly those; sr-only text and svg labels aren't painted.
@@ -34,6 +22,7 @@ const markText = () => {
 let lowest = { dark: 99, light: 99 }, checks = 0;
 for (const theme of ['dark', 'light']) {
   for (const p of pages) {
+    const page = v.at(p);
     await page.goto(url(p));
     await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
     await page.waitForTimeout(350);
@@ -57,6 +46,7 @@ step(`${checks} text contrast checks across every page pass WCAG AA; lowest dark
 // other than the theme. Mixes are straight lines in OKLab, so test there.
 const allowed = Object.entries(testTheme).filter(([k]) => k.startsWith('--color')).map(([, v]) => v);
 for (const p of pages) {
+  const page = v.at(p);
   await page.goto(url(p));
   await applyTestTheme(page);
   const stray = await page.evaluate((allowed) => {

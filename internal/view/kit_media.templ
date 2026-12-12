@@ -74,7 +74,7 @@ templ kitImages(p string) {
 // without JavaScript.
 templ UIPhoto(n int) {
 	@Layout(KitPhotos[n-1].Title + " · UI kit") {
-		<main class="ui-themed mx-auto max-w-5xl px-4 pt-8 pb-20 sm:px-6">
+		<main id="main" class="ui-themed mx-auto max-w-5xl px-4 pt-8 pb-20 sm:px-6">
 			@ui.PageHeader(ui.PageHeaderProps{
 				Title:       KitPhotos[n-1].Title,
 				Breadcrumbs: []ui.Link{{Label: "UI kit", Href: "/ui"}, {Label: "Images", Href: "/ui#images"}, {Label: KitPhotos[n-1].Title}},

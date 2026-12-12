@@ -93,9 +93,9 @@ internal/events/      in-process pub/sub for live updates
 assets/               embedded static files (htmx vendored here)
 styles/theme.css      the theme: every colour, font, radius and shadow
 styles/ui.css         the UI kit's component styles (internal/ui)
-e2e/                  browser tests: smoke.mjs (any app), auth.mjs (passkeys), demos.mjs, pages.mjs (every page, both themes)
+e2e/                  browser tests: smoke.mjs (any app), auth.mjs (passkeys), demos.mjs, pages.mjs and a11y.mjs (every page, both themes)
 deploy/               systemd + Caddy, Compose, Kubernetes (kustomize), Argo CD
-docs/                 architecture, deploy, delivery and performance guides
+docs/                 architecture, deploy, delivery, performance and accessibility guides
 .claude/              agent skills, reviewer subagent, permissions
 ```
 

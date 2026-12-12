@@ -53,7 +53,7 @@ func Welcome(info About, todos int64, ping string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"mx-auto max-w-4xl px-6 pb-24\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"mx-auto max-w-4xl px-6 pb-24\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -412,7 +412,7 @@ func welcomeDemos() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<section id=\"demos\" aria-labelledby=\"demos-title\" class=\"mt-16 scroll-mt-8\"><h2 id=\"demos-title\" class=\"text-2xl font-bold\">Demos</h2><p class=\"mt-2 text-fg-muted\">Each one is a pattern to copy. Open them in two tabs, then try again with JavaScript off.</p><div class=\"mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:[&>:first-child]:col-span-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<section id=\"demos\" aria-labelledby=\"demos-title\" class=\"mt-16 scroll-mt-8\"><h2 id=\"demos-title\" class=\"text-2xl font-bold\">Demos</h2><p class=\"mt-2 text-fg-muted\">Each one is a pattern to copy. Open them in two tabs, then try again with JavaScript off.</p><div class=\"mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:[&>:first-child]:col-span-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -539,7 +539,7 @@ func welcomeFlow() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<section aria-labelledby=\"flow\" class=\"mt-16\"><h2 id=\"flow\" class=\"text-2xl font-bold\">How a click works</h2><p class=\"mt-2 text-fg-muted\">Here's what happens when you add a todo in the demo.</p><ol class=\"mt-6 grid gap-3 sm:grid-cols-4\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<section aria-labelledby=\"flow\" class=\"mt-16\"><h2 id=\"flow\" class=\"text-2xl font-bold\">How a click works</h2><p class=\"mt-2 text-fg-muted\">Here's what happens when you add a todo in the demo.</p><ol class=\"mt-6 grid grid-cols-1 gap-3 sm:grid-cols-4\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -898,7 +898,7 @@ func welcomeMap() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<section aria-labelledby=\"map\" class=\"mt-16 grid gap-8 sm:grid-cols-2\"><div><h2 id=\"map\" class=\"text-2xl font-bold\">Where things live</h2><dl class=\"mt-6 space-y-2 text-sm\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<section aria-labelledby=\"map\" class=\"mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2\"><div><h2 id=\"map\" class=\"text-2xl font-bold\">Where things live</h2><dl class=\"mt-6 space-y-2 text-sm\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

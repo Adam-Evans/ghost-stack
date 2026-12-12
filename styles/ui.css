@@ -1,6 +1,21 @@
 /* The kit's components (internal/ui). Built only from the tokens in theme.css: restyle a component
    here, retheme everything in theme.css. Literal colours here fail TestUICSSUsesTokens. */
 @layer components {
+  /* Off screen until focused, so keyboard users can jump past the header. */
+  .ui-skip-link {
+    position: fixed;
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.5rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-control);
+    background: var(--color-primary);
+    color: var(--color-primary-fg);
+    font-weight: 600;
+    translate: 0 calc(-100% - 1rem);
+  }
+  .ui-skip-link:focus-visible { translate: 0 0; outline: var(--ui-focus-width) solid var(--color-focus); outline-offset: 2px; }
+
   .ui-themed {
     background-color: var(--color-canvas);
     color: var(--color-fg);
@@ -22,7 +37,10 @@
     font-weight: 600;
     line-height: 1.25rem;
     text-decoration: none;
-    white-space: nowrap;
+    /* A long label wraps rather than running off a phone screen (1.4.10). */
+    max-width: 100%;
+    text-align: center;
+    text-wrap: balance;
     cursor: pointer;
     transition: background-color var(--ui-duration) var(--ui-ease), border-color var(--ui-duration) var(--ui-ease),
       color var(--ui-duration) var(--ui-ease);
@@ -166,7 +184,6 @@
     border-radius: var(--radius-pill);
     animation: ui-spin 0.7s linear infinite;
   }
-  @media (prefers-reduced-motion: reduce) { .ui-spinner { animation-duration: 2s; } }
 
   .ui-empty {
     display: grid;

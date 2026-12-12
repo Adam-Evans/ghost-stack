@@ -11,7 +11,7 @@ import (
 // side by side. It is the kit's living reference, so it stays when the demos go.
 templ UIGallery(tab string) {
 	@Layout("UI kit") {
-		<main class="ui-themed mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6">
+		<main id="main" class="ui-themed mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6">
 			<a href="/" class="text-xs text-fg-muted hover:text-accent">← Home</a>
 			<h1 class="mt-2 font-display text-3xl font-black tracking-tight text-accent">UI kit</h1>
 			<p class="mt-2 max-w-2xl text-fg-muted">
@@ -64,7 +64,7 @@ templ UIGallery(tab string) {
 templ kitSection(id, title string, body func(prefix string) templ.Component) {
 	<section id={ id } aria-labelledby={ id + "-title" } class="mt-12 scroll-mt-8">
 		<h2 id={ id + "-title" } class="font-display text-xl font-bold">{ title }</h2>
-		<div class="mt-4 grid gap-4 lg:grid-cols-2">
+		<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
 			for _, theme := range []string{"dark", "light"} {
 				<div data-theme={ theme } data-kit-pane={ theme } class="ui-themed min-w-0 rounded-panel border border-border p-5">
 					<p class="mb-4 text-xs font-medium tracking-wide text-fg-subtle uppercase">{ theme }</p>
@@ -116,7 +116,7 @@ templ kitButtons(p string) {
 }
 
 templ kitForms(p string) {
-	<form method="get" action="/ui" class="grid gap-4 sm:grid-cols-2">
+	<form method="get" action="/ui" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 		@ui.TextField(ui.Control{Name: "name", ID: p + "name", Label: "Name", Hint: "As it should appear on invoices.", Attrs: templ.Attributes{"autocomplete": "name", "placeholder": "Ada Lovelace"}}, "text", "")
 		@ui.TextField(ui.Control{Name: "email", ID: p + "email", Label: "Email", Error: "Enter an email address like name@example.com.", Required: true}, "email", "ada@")
 		@ui.Select(ui.Control{Name: "plan", ID: p + "plan", Label: "Plan"}, []ui.Option{{Value: "free", Label: "Free"}, {Value: "team", Label: "Team"}, {Value: "scale", Label: "Scale"}}, "team")
@@ -179,7 +179,7 @@ templ kitFeedback(p string) {
 }
 
 templ kitSurfaces(p string) {
-	<div class="grid gap-4 sm:grid-cols-2">
+	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 		@ui.Card(ui.CardProps{Title: "Monthly active users"}) {
 			<p class="font-mono text-3xl font-semibold tabular-nums">12,408</p>
 			<p class="mt-1 text-sm text-fg-muted">Up 4% on last month.</p>
@@ -286,6 +286,7 @@ templ kitNavigationPane(p, tab string) {
 			Description: "Invoices, payment methods and usage.",
 			Breadcrumbs: []ui.Link{{Label: "Home", Href: "/"}, {Label: "Settings", Href: "#navigation"}, {Label: "Billing"}},
 			Actions:     kitMenu(p),
+			Nested:      true,
 		})
 		@ui.Tabs("Billing sections", kitTabs(tab))
 		<p class="text-sm text-fg-muted">Showing: { kitTabLabel(tab) }</p>

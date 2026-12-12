@@ -23,8 +23,10 @@ try {
   a.on('response', res => { if (res.url().includes('/traffic/feed')) polls.push(res.status()); });
   const rps = () => a.locator('#traffic-metrics dd').first().textContent();
   const before = await rps();
-  const bars = await a.locator('#traffic-metrics rect').count();
-  await a.waitForFunction(n => document.querySelectorAll('#traffic-metrics rect').length > n, bars, { timeout: 4000 });
+  // Any pushed change will do: the chart is a fixed window, so on a server that
+  // has been up a while its bar count no longer grows.
+  const metrics = await a.locator('#traffic-metrics').innerHTML();
+  await a.waitForFunction(h => document.querySelector('#traffic-metrics').innerHTML !== h, metrics, { timeout: 4000 });
   step(`traffic metrics pushed over SSE (requests/s ${before} -> ${await rps()})`);
   for (let i = 0; i < 40 && !polls.includes(304); i++) await a.waitForTimeout(250);
   assert.ok(polls.includes(304), `expected a skipped poll, got ${polls}`);
@@ -49,15 +51,18 @@ try {
 
   // The simulator moves tasks every second, so the row we pick can change under us; retry with a fresh pick.
   let completed = '';
+  const tries = [];
   for (let attempt = 0; attempt < 5 && !completed; attempt++) {
     const id = (await a.locator('#ops-tasks-body tr.ui-row').first().getAttribute('id')).replace('ops-tasks-row-', '');
     try {
       await a.locator(`#ops-tasks-row-${id}`).getByRole('button', { name: `Complete #${id}` }).click({ timeout: 1500 });
       await a.locator(`#ops-tasks-row-${id}`).waitFor({ state: 'detached', timeout: 3000 });
       completed = id;
-    } catch { /* the row moved before the click landed */ }
+    } catch (e) { // usually the row moved before the click landed
+      tries.push(`#${id}: ${e.message.split('\n')[0]}`);
+    }
   }
-  assert.ok(completed, 'could not complete a running task in 5 tries');
+  assert.ok(completed, `could not complete a running task in 5 tries:\n${tries.join('\n')}`);
   step(`completing #${completed} drops it from the running view`);
 
   await a.fill('#ops-tasks-q', 'gateway');

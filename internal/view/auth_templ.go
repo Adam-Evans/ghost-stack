@@ -65,7 +65,7 @@ func accountBar() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</a><form method=\"post\" action=\"/logout\" hx-boost=\"false\"><button class=\"hover:text-accent\">Sign out</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</a><form method=\"post\" action=\"/logout\" hx-boost=\"false\"><button class=\"rounded-control border border-transparent px-1 hover:text-accent\">Sign out</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -121,7 +121,7 @@ func Login(p LoginPage) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<main class=\"mx-auto max-w-sm px-6 py-16\"><h1 class=\"text-3xl font-black tracking-tight text-accent\">Sign in</h1><div data-passkey hidden class=\"mt-8\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<main id=\"main\" class=\"mx-auto max-w-sm px-6 py-16\"><h1 class=\"text-3xl font-black tracking-tight text-accent\">Sign in</h1><div data-passkey hidden class=\"mt-8\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -478,7 +478,7 @@ func SignUp(p SignUpPage) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<main class=\"mx-auto max-w-sm px-6 py-16\"><h1 class=\"text-3xl font-black tracking-tight text-accent\">Create an account</h1><form method=\"post\" action=\"/signup\" hx-boost=\"false\" class=\"mt-8 space-y-4\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<main id=\"main\" class=\"mx-auto max-w-sm px-6 py-16\"><h1 class=\"text-3xl font-black tracking-tight text-accent\">Create an account</h1><form method=\"post\" action=\"/signup\" hx-boost=\"false\" class=\"mt-8 space-y-4\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -636,7 +636,7 @@ func Account(p AccountPage) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<main class=\"mx-auto max-w-2xl px-6 py-16 space-y-10\"><header><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Home</a><h1 class=\"mt-3 text-3xl font-black tracking-tight text-accent\">Your account</h1><p class=\"mt-1 text-sm text-fg-muted\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<main id=\"main\" class=\"mx-auto max-w-2xl px-6 py-16 space-y-10\"><header><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Home</a><h1 class=\"mt-3 text-3xl font-black tracking-tight text-accent\">Your account</h1><p class=\"mt-1 text-sm text-fg-muted\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1090,7 +1090,7 @@ func LinkConfirm(token string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<main class=\"mx-auto max-w-sm px-6 py-16\"><h1 class=\"text-3xl font-black tracking-tight text-accent\">Finish signing in</h1><form method=\"post\" action=\"/login/link/use\" hx-boost=\"false\" class=\"mt-8\"><input type=\"hidden\" name=\"token\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<main id=\"main\" class=\"mx-auto max-w-sm px-6 py-16\"><h1 class=\"text-3xl font-black tracking-tight text-accent\">Finish signing in</h1><form method=\"post\" action=\"/login/link/use\" hx-boost=\"false\" class=\"mt-8\"><input type=\"hidden\" name=\"token\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

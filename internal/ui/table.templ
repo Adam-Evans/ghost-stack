@@ -38,7 +38,8 @@ templ table(v tableView) {
 			@Button(ButtonProps{Variant: Secondary}) {
 				Search
 			}
-			<span id={ v.ID + "-busy" } class="htmx-indicator text-fg-muted">
+			// Visual only: the result count below is what screen readers hear.
+			<span id={ v.ID + "-busy" } class="htmx-indicator text-fg-muted" aria-hidden="true">
 				@Spinner("Loading")
 			</span>
 		</form>
@@ -128,7 +129,11 @@ templ table(v tableView) {
 		}
 		<input type="hidden" id={ v.ID + "-page" } name="page" value={ strconv.Itoa(v.Query.Page) }/>
 		<nav aria-label={ v.Caption + " pages" } class="ui-pager">
-			<p aria-live="polite">
+			<p
+				if !v.Refreshes {
+					aria-live="polite"
+				}
+			>
 				if v.Total == 0 {
 					No results
 				} else {

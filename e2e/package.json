@@ -3,6 +3,7 @@
   "type": "module",
   "description": "Browser smoke test only. The app itself needs no Node.",
   "dependencies": {
-    "playwright-core": "^1"
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.0"
   }
 }

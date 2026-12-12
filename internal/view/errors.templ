@@ -32,7 +32,7 @@ templ flashRegion() {
 // ErrorPage is the full page for an error status.
 templ ErrorPage(status int, requestID string) {
 	@Layout(errorTitle(status)) {
-		<main class="mx-auto max-w-xl px-6 py-24 text-center">
+		<main id="main" class="mx-auto max-w-xl px-6 py-24 text-center">
 			<p class="text-sm font-semibold text-accent">{ status }</p>
 			<h1 class="mt-2 text-4xl font-black tracking-tight text-accent">{ errorTitle(status) }</h1>
 			<p class="mt-4 text-fg-muted">{ errorHint(status) }</p>

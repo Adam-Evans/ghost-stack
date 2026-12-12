@@ -49,4 +49,16 @@
   :root { color-scheme: light dark; background-color: var(--color-canvas); }
   [data-theme="light"] { color-scheme: light; }
   [data-theme="dark"] { color-scheme: dark; }
+
+  /* Motion here is decoration, so reduced motion stops all of it; !important in this
+     early layer beats every later layer. The spinner keeps turning, slowly: it means "busy". */
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+    .ui-spinner { animation-duration: 2s !important; animation-iteration-count: infinite !important; }
+  }
 }
