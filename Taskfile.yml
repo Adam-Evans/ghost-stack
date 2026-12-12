@@ -6,6 +6,7 @@ dotenv: [".env"]
 vars:
   TAILWIND_VERSION: v4.3.5
   SQLC_VERSION: v1.31.1
+  HTMX_VERSION: 4.0.2 # assets/vendor; change it, then run task vendor
   DEV_PORT: 8090 # the app in dev; the live-reload proxy is on :7331
   TAGS: "" # build tags, e.g. task build TAGS=otel
   TAILWIND: bin/tailwindcss
@@ -67,6 +68,12 @@ tasks:
     desc: Regenerate internal/store from migrations + queries.sql (first run compiles sqlc, ~1 min)
     sources: [internal/db/migrations/*.sql, internal/db/queries.sql, sqlc.yaml]
     cmds: ["go run github.com/sqlc-dev/sqlc/cmd/sqlc@{{.SQLC_VERSION}} generate"]
+
+  vendor:
+    desc: Download htmx and its extensions at HTMX_VERSION into assets/vendor
+    cmds:
+      - for: [htmx.min.js, ext/hx-sse.min.js, ext/hx-ptag.min.js]
+        cmd: curl -sSfL -o "assets/vendor/$(basename {{.ITEM}})" "https://cdn.jsdelivr.net/npm/htmx.org@{{.HTMX_VERSION}}/dist/{{.ITEM}}"
 
   css:
     desc: Build minified CSS

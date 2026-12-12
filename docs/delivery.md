@@ -92,6 +92,21 @@ To automate the bump, add a job to the release workflow that runs the same comma
 and promote by bumping the tag in staging, then prod. For a VPS, a second small box and a second
 `deploy.sh` target do the same job.
 
+## Dependency updates (Renovate)
+
+[`renovate.json`](../renovate.json) opens update PRs every Monday morning. To turn it on, install the
+[Renovate GitHub App](https://github.com/apps/renovate) on the repository; it reads the config from there.
+
+- **What it watches:** Go modules (including the `tool` lines for templ and ogen), GitHub Actions, Docker base
+  images, the Compose proxy image, Playwright for the e2e tests, plus pins it couldn't otherwise see: Tailwind
+  (Taskfile and Dockerfile, updated together), sqlc, htmx and the Litestream tag in the docs.
+- **Grouping:** one PR each for GitHub Actions, non-major Go modules and Docker images, so a quiet week is a
+  handful of PRs, not dozens.
+- **Automerge:** patch updates merge themselves once `check` is green (the `main` ruleset still applies). Minor and
+  major updates wait for you.
+- **htmx is vendored**, so Renovate can only change `HTMX_VERSION`. Its PR fails CI on purpose until you run
+  `task vendor` on the branch and push the downloaded files. htmx 5 is held back until you choose to move.
+
 ## Database migrations
 
 Migrations run at start-up, before the server listens, and a failed migration stops the start. With one

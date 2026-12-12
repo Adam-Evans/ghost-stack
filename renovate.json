@@ -1,0 +1,52 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
+  "schedule": ["before 6am on monday"],
+  "labels": ["type:chore", "area:delivery"],
+  "postUpdateOptions": ["gomodTidy"],
+  "packageRules": [
+    { "matchManagers": ["github-actions"], "groupName": "GitHub Actions" },
+    { "matchManagers": ["gomod"], "matchUpdateTypes": ["minor", "patch", "digest"], "groupName": "Go modules (non-major)" },
+    { "matchManagers": ["dockerfile", "docker-compose"], "groupName": "Docker images" },
+    { "matchUpdateTypes": ["patch"], "matchCurrentVersion": "!/^v?0\\./", "automerge": true },
+    {
+      "matchDepNames": ["htmx.org"],
+      "allowedVersions": "<5",
+      "automerge": false,
+      "prBodyNotes": ["**Run `task vendor` on this branch and push.** Renovate can't download the files, so CI fails until the vendored copy matches the new version."]
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Tailwind standalone CLI, pinned in the Taskfile and the Dockerfile",
+      "managerFilePatterns": ["/^Taskfile\\.yml$/", "/^Dockerfile$/"],
+      "matchStrings": ["TAILWIND_VERSION[:=]\\s*(?<currentValue>v\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "tailwindlabs/tailwindcss",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "sqlc, run with go run at a pinned version",
+      "managerFilePatterns": ["/^Taskfile\\.yml$/"],
+      "matchStrings": ["SQLC_VERSION:\\s*(?<currentValue>v\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "github.com/sqlc-dev/sqlc",
+      "datasourceTemplate": "go"
+    },
+    {
+      "customType": "regex",
+      "description": "Vendored htmx (assets/vendor); task vendor downloads it",
+      "managerFilePatterns": ["/^Taskfile\\.yml$/"],
+      "matchStrings": ["HTMX_VERSION:\\s*(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "htmx.org",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "The Litestream image named in the restore drill",
+      "managerFilePatterns": ["/^docs/.+\\.md$/"],
+      "matchStrings": ["(?<depName>litestream/litestream):(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}
