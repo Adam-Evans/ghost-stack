@@ -30,7 +30,7 @@ import (
 	// demo:end
 )
 
-func newServer(t *testing.T) *httptest.Server {
+func newServer(t *testing.T, opts ...func(*web.Deps)) *httptest.Server {
 	t.Helper()
 	conn, err := db.Open(context.Background(), filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
@@ -66,6 +66,9 @@ func newServer(t *testing.T) *httptest.Server {
 	deps.Ops = ops.New(1, broker, time.Unix(1_800_000_000, 0))
 	deps.About = view.About{GoVersion: "go-test", SQLiteVersion: "test", DBPath: "test.db"}
 	// demo:end
+	for _, o := range opts {
+		o(&deps)
+	}
 	srv := httptest.NewServer(web.New(deps))
 	t.Cleanup(srv.Close)
 	return srv

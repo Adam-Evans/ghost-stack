@@ -38,6 +38,9 @@ type Deps struct {
 	// TrustProxy reads the client address from X-Forwarded-For; set it only
 	// behind a reverse proxy that sets that header (Caddy, nginx, an ingress).
 	TrustProxy bool
+	// InsecureCookies leaves Secure and the __Host- prefix off cookies, for
+	// plain-http dev servers reached by IP or .local name. Never in production.
+	InsecureCookies bool
 
 	// demo:start
 	Todos   *todo.Service
@@ -125,7 +128,7 @@ func New(d Deps) http.Handler {
 	// styleErrors sits inside compress so it never replaces an already-gzipped body.
 	h = recoverPanics(d.Log, h)
 	h = s.styleErrors(h)
-	h = withFlash(h)
+	h = s.withFlash(h)
 	h = withAssets(d.Assets, h)
 	h = s.withLocale(h)
 	h = s.withSession(h)

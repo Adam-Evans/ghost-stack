@@ -112,12 +112,13 @@ func run(ctx context.Context, getenv func(string) string) error {
 	}
 
 	deps := web.Deps{
-		Assets:     a,
-		Log:        log,
-		Health:     conn.PingContext,
-		Auth:       authSvc,
-		I18n:       catalog,
-		TrustProxy: cfg.TrustProxy,
+		Assets:          a,
+		Log:             log,
+		Health:          conn.PingContext,
+		Auth:            authSvc,
+		I18n:            catalog,
+		TrustProxy:      cfg.TrustProxy,
+		InsecureCookies: cfg.InsecureCookies(),
 	}
 	apiDeps := api.Deps{Version: version, Log: log, Health: conn.PingContext}
 
