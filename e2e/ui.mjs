@@ -29,6 +29,7 @@ const testTheme = {
   '--radius-pill': '7px',
   '--shadow-panel': '0 0 0 4px rgb(9, 9, 9)',
   '--shadow-overlay': '0 0 0 6px rgb(8, 8, 8)',
+  '--color-scrollbar': 'rgb(7, 7, 7)',
   '--ui-border-width': '3px',
 };
 const t = (name) => testTheme[name];
@@ -74,6 +75,26 @@ const expected = [
   ['#d-confirm', 'border-top-left-radius', t('--radius-panel')],
   ['#d-confirm', 'box-shadow', 'rgb(8, 8, 8) 0px 0px 0px 6px'],
   ['#d-confirm .ui-modal-title', 'font-family', t('--font-display')],
+  ['#d-activity', 'background-color', t('--color-surface')],
+  ['#d-activity', 'border-top-color', t('--color-border')],
+  ['#d-activity', 'border-top-left-radius', t('--radius-panel')],
+  ['#d-activity', 'box-shadow', 'rgb(9, 9, 9) 0px 0px 0px 4px'],
+  ['#d-activity-title', 'font-family', t('--font-display')],
+  ['#d-activity .ui-panel-body', 'scrollbar-color', 'rgb(7, 7, 7) rgba(0, 0, 0, 0)'],
+  ['#d-wide .ui-scroll-x', 'scrollbar-color', 'rgb(7, 7, 7) rgba(0, 0, 0, 0)'],
+  ['[data-kit-pane="dark"] .ui-navbar', 'background-color', t('--color-surface')],
+  ['[data-kit-pane="dark"] .ui-navbar', 'border-top-left-radius', t('--radius-panel')],
+  ['[data-kit-pane="dark"] .ui-navbar-brand', 'color', t('--color-accent')],
+  ['[data-kit-pane="dark"] .ui-page-title', 'color', t('--color-accent')],
+  ['[data-kit-pane="dark"] .ui-page-title', 'font-family', t('--font-display')],
+  ['[data-kit-pane="dark"] .ui-tab[aria-current]', 'border-bottom-color', t('--color-primary')],
+  ['[data-kit-pane="dark"] .ui-tab:not([aria-current])', 'color', t('--color-fg-muted')],
+  ['#d-menu', 'background-color', t('--color-surface-raised')],
+  ['#d-menu', 'border-top-left-radius', t('--radius-control')],
+  ['#d-menu', 'box-shadow', 'rgb(8, 8, 8) 0px 0px 0px 6px'],
+  ['#d-menu .ui-menu-item-danger', 'color', t('--color-danger')],
+  ['#flash .ui-toast', 'box-shadow', 'rgb(8, 8, 8) 0px 0px 0px 6px'],
+  ['#flash .ui-toast', 'border-top-left-radius', t('--radius-control')],
 ];
 
 const styleOf = (page) => page.evaluate((list) => list.map(([sel, prop]) => {
@@ -131,6 +152,10 @@ const contrastChecks = [
   ['.ui-badge', 'text'], ['.ui-alert-body', 'text'], ['.ui-alert-title', 'text'],
   ['.ui-card p', 'text'], ['.ui-card-title', 'text'], ['.ui-empty p', 'text'],
   ['.ui-switch:not(:checked)', 'ui', 'background-color'], ['p.text-fg-subtle', 'text'],
+  ['.ui-panel-title', 'text'], ['.ui-panel-footer', 'text'], ['.ui-panel-body li', 'text'],
+  ['.ui-nav-link', 'text'], ['.ui-navbar-brand', 'text'], ['.ui-tab', 'text'],
+  ['.ui-breadcrumbs a', 'text'], ['.ui-breadcrumbs [aria-current]', 'text'],
+  ['.ui-page-title', 'text'], ['.ui-page-description', 'text'],
 ];
 
 try {
@@ -139,7 +164,11 @@ try {
   assert.equal((await page.goto(url('/ui'))).status(), 200);
   await page.waitForFunction(() => window.htmx?.version);
 
-  // The modal's styles only resolve while it's open.
+  // A notice toast, and the modal and menu open, so their styles resolve.
+  await page.getByRole('button', { name: 'Show a notice' }).click();
+  await page.locator('#flash .ui-toast').waitFor();
+  await page.locator('[data-kit-pane="dark"]').getByRole('button', { name: 'Actions' }).click();
+  await page.locator('#d-menu').waitFor();
   await page.locator('#modal [data-kit-pane="dark"]').getByRole('button', { name: 'Delete project…' }).click();
   const before = await styleOf(page);
   await page.evaluate((vars) => {
@@ -179,7 +208,48 @@ try {
 
   await page.locator('#modal [data-kit-pane="dark"]').getByRole('button', { name: 'Open with loaded content' }).click();
   await page.locator('#d-loaded-body').getByText('GET /ui/sample').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#d-loaded').waitFor({ state: 'hidden' });
   step('modal content loads with htmx as it opens');
+
+  const dark = page.locator('[data-kit-pane="dark"]');
+  const activity = page.locator('#d-activity .ui-panel-body');
+  await activity.focus();
+  await page.keyboard.press('PageDown');
+  await page.waitForFunction(() => document.querySelector('#d-activity .ui-panel-body').scrollTop > 0);
+  step('scrolling panel takes focus and scrolls with the keyboard');
+
+  const trigger = dark.getByRole('button', { name: 'Actions' });
+  const menu = page.locator('#d-menu');
+  await trigger.click();
+  await menu.waitFor({ state: 'visible' });
+  const [tb, mb] = [await trigger.boundingBox(), await menu.boundingBox()];
+  assert.ok(Math.abs(mb.y - (tb.y + tb.height)) < 16 || Math.abs(tb.y - (mb.y + mb.height)) < 16, `menu sits against its button (${JSON.stringify({ tb, mb })})`);
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'hidden' });
+  await trigger.click();
+  await menu.waitFor({ state: 'visible' });
+  await page.mouse.click(5, 5);
+  await menu.waitFor({ state: 'hidden' });
+  step('dropdown opens against its button and closes with Esc or a click outside');
+
+  await dark.getByRole('link', { name: 'Usage' }).click();
+  await page.waitForURL(/tab=usage/);
+  await dark.getByText('Showing: Usage').waitFor();
+  assert.equal(await dark.locator('.ui-tab[aria-current="page"]').innerText(), 'Usage');
+  step('tabs are links: the server marks the current one and the URL follows');
+
+  const errs = await browser.newPage();
+  await errs.goto(url('/ui'));
+  await errs.waitForFunction(() => window.htmx?.version);
+  await errs.getByRole('button', { name: 'Trigger an htmx error' }).click();
+  const errToast = errs.locator('#flash .ui-toast[role="alert"]');
+  await errToast.waitFor();
+  assert.equal(await errToast.evaluate((e) => e.classList.contains('ui-toast-auto')), false, 'errors do not fade');
+  await errToast.locator('.ui-dismiss-label').click();
+  await errToast.waitFor({ state: 'hidden' });
+  await errs.close();
+  step('an htmx error shows as a toast that stays until dismissed');
 
   const nojs = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   await nojs.goto(url('/ui'));
@@ -190,16 +260,33 @@ try {
   const alert = nojs.locator('[data-kit-pane="light"] .ui-alert.ui-tone-success');
   await alert.locator('.ui-dismiss-label').click();
   await alert.waitFor({ state: 'hidden' });
-  step('with JavaScript off, the modal opens and closes and an alert can be dismissed');
+  await nojs.locator('[data-kit-pane="light"]').getByRole('button', { name: 'Actions' }).click();
+  await nojs.locator('#l-menu').getByRole('link', { name: 'Print' }).waitFor();
+  await nojs.keyboard.press('Escape');
+  await nojs.getByRole('button', { name: 'Show a notice' }).click();
+  await nojs.locator('#flash').getByText('Saved. This notice fades').waitFor();
+  await nojs.setViewportSize({ width: 360, height: 800 });
+  await nojs.locator('[data-kit-pane="light"] .ui-navbar-menu summary').click();
+  await nojs.locator('[data-kit-pane="light"] .ui-navbar-menu').getByRole('link', { name: 'Projects' }).waitFor();
+  step('with JavaScript off, the modal, alert dismiss, dropdown, toast and navbar menu all work');
 
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.reload();
-    const { scroll, inner } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: innerWidth }));
+    const { scroll, inner, tableScrolls, linksShown } = await page.evaluate(() => {
+      const box = document.querySelector('#d-wide .ui-scroll-x');
+      return {
+        scroll: document.documentElement.scrollWidth, inner: innerWidth,
+        tableScrolls: box.scrollWidth > box.clientWidth,
+        linksShown: getComputedStyle(document.querySelector('[data-kit-pane="dark"] .ui-navbar-links')).display !== 'none',
+      };
+    });
     assert.ok(scroll <= inner, `no sideways scroll at ${width}px (${scroll} > ${inner})`);
+    if (width === 360) assert.ok(tableScrolls && !linksShown, 'at 360px the wide table scrolls in its box and the navbar folds into its menu');
+    else assert.ok(linksShown, 'at 1280px the navbar shows its links');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/ui-${width}.png`, fullPage: true });
   }
-  step('no sideways scroll at 360px or 1280px');
+  step('no sideways scroll at 360px or 1280px; on a phone the wide table scrolls in its own box and the navbar folds');
 
   assert.deepEqual(problems, [], 'no console errors or CSP violations');
   step('no console errors or CSP violations');

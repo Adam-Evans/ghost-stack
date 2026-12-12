@@ -1,6 +1,10 @@
 package view
 
-import "context"
+import (
+	"context"
+
+	"github.com/Adam-Evans/ghost-stack/internal/ui"
+)
 
 type flashKey struct{}
 
@@ -16,9 +20,11 @@ func flash(ctx context.Context) string {
 
 // flashRegion is where one-time messages and htmx error alerts appear.
 templ flashRegion() {
-	<div id="flash" role="status" aria-live="polite" class="mx-auto max-w-2xl px-6 empty:hidden">
+	<div id="flash" role="status" aria-live="polite" class="ui-toasts">
 		if msg := flash(ctx); msg != "" {
-			<p class="mt-4 rounded-lg border border-ghost-400/30 bg-ghost-500/10 px-4 py-3 text-sm">{ msg }</p>
+			@ui.Toast(ui.Info) {
+				{ msg }
+			}
 		}
 	</div>
 }
@@ -40,12 +46,12 @@ templ ErrorPage(status int, requestID string) {
 
 // ErrorAlert is the same message as a fragment, for htmx requests.
 templ ErrorAlert(status int, requestID string) {
-	<p role="alert" class="mt-4 rounded-lg border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+	@ui.Toast(ui.Error) {
 		{ errorTitle(status) }. { errorHint(status) }
 		if status >= 500 && requestID != "" {
-			<span class="block text-xs text-red-200/70">Reference: <code>{ requestID }</code></span>
+			<span class="block text-xs text-fg-muted">Reference: <code>{ requestID }</code></span>
 		}
-	</p>
+	}
 }
 
 func errorTitle(status int) string {
