@@ -70,15 +70,24 @@ fair trade. Drop the `text/event-stream` check in `compress.go` for that route.
 
 ## Background jobs
 
-Enqueue plus run, measured on 16 threads with SQLite on local SSD:
+Jobs per second through `Run`, best of 3, 16 threads, SQLite on local SSD (`SWEEP=1 go test -v -run WorkerSweep ./internal/jobs`):
 
-| | Time | Rate |
+| Workers | No-op handler | Handler that waits 5 ms (an API or SMTP call) |
 |---|---|---|
-| One job, enqueue to done, no-op handler (`BenchmarkEnqueueAndRun`) | 0.30 ms | **~3,300 jobs/s** |
-| 1,000 jobs on 8 workers (`TestEachJobRunsExactlyOnceAcrossWorkers`) | 0.23 s | ~4,300 jobs/s |
+| 1 | 12,000 | 160 |
+| 4 | 9,200 | 660 |
+| 8 | 9,500 | 1,310 |
+| 16 (default) | 9,600 | 2,670 |
+| 32 | 11,100 | 5,170 |
 
-Each job costs three small writes (insert, claim, delete). Real handlers that send email or call an API take
-milliseconds to seconds, so the queue itself is rarely the limit.
+- **The ceiling is about 10,000 jobs/s**: SQLite commits the claim and the delete one at a time (~0.06 ms and ~0.02 ms).
+  Extra workers can't raise it; they only help when handlers wait on I/O.
+- **Sizing:** workers ≈ jobs per second you need × seconds per job (Little's law). Email at 0.2 s each and 50/s
+  needs 10 workers. Workers are goroutines, so idle ones cost almost nothing.
+- **The mutex matters:** without the queue's own write lock, the 5 ms case stalls near 950 jobs/s from 8 workers
+  on, because colliding workers wait in SQLite's sleeping busy handler.
+- **Claims cost the same at any queue depth** (0.06 ms with 10 or 4,000 waiting). A test fails if the claim's
+  query plan ever sorts or scans; an earlier version sorted every due job per claim and topped out at 2,150/s.
 
 ## Reproduce
 
@@ -87,6 +96,6 @@ task build
 ADDR=localhost:8099 DB_PATH=/tmp/perf.db taskset -c 0,1 env GOMAXPROCS=2 ./bin/app &
 go run github.com/rakyll/hey@latest -z 10s -c 50 -H "Accept-Encoding: gzip" http://localhost:8099/ops
 go test -run '^$' -bench Ops -benchmem ./internal/web
-go test -run '^$' -bench . -benchtime 2000x ./internal/jobs
+SWEEP=1 go test -v -run WorkerSweep ./internal/jobs
 # or open http://localhost:8099/ops and press "Measure again"
 ```

@@ -4,7 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -290,4 +293,33 @@ func BenchmarkEnqueueAndRun(b *testing.B) {
 		q.Enqueue(ctx, "noop", msg{i})
 	}
 	q.Work(ctx)
+}
+
+// The claim runs once per job, so it must stay an index lookup. Joining its two
+// conditions with OR once made SQLite sort every due job per claim.
+func TestClaimPlanUsesIndexesOnly(t *testing.T) {
+	src, err := os.ReadFile("../db/queries.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, _ := strings.Cut(string(src), "-- name: ClaimJob :one")
+	stmt, _, _ := strings.Cut(rest, ";")
+	stmt = regexp.MustCompile(`sqlc\.arg\(\w+\)`).ReplaceAllString(stmt, "?")
+	conn := open(t)
+	rows, err := conn.Query("EXPLAIN QUERY PLAN "+stmt, 0, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var plan []string
+	for rows.Next() {
+		var id, parent, unused int
+		var detail string
+		rows.Scan(&id, &parent, &unused, &detail)
+		plan = append(plan, detail)
+	}
+	joined := strings.Join(plan, "\n")
+	if strings.Contains(joined, "TEMP B-TREE") || regexp.MustCompile(`(?m)^SCAN`).MatchString(joined) {
+		t.Fatalf("claim plan sorts or scans:\n%s", joined)
+	}
 }

@@ -24,7 +24,7 @@ import (
 
 // Options tune a Queue. Zero values pick the defaults.
 type Options struct {
-	Workers     int           // default 4
+	Workers     int           // default 16; see docs/performance.md to size it
 	Timeout     time.Duration // per job; default 1 minute
 	MaxAttempts int           // default 5
 	Grace       time.Duration // how long Run waits for running jobs at shutdown; default 8 s
@@ -44,8 +44,9 @@ type Queue struct {
 	schedules []schedule
 	wake      chan struct{}
 	// writes serialises the queue's own bookkeeping. SQLite allows one writer, and
-	// workers that collide wait in its sleeping busy handler instead of a Go mutex:
-	// 1,000 jobs on 8 workers took 0.27 s without this and 0.23 s with it.
+	// workers that collide wait in its busy handler, which sleeps. Measured with
+	// 5 ms handlers: without this, throughput stalls near 950 jobs/s from 8
+	// workers on; with it, 32 workers reach 5,200 (TestWorkerSweep).
 	writes sync.Mutex
 }
 
@@ -58,7 +59,7 @@ type schedule struct {
 // New returns a Queue over db, normally the app's *sql.DB.
 func New(db store.DBTX, opts Options) *Queue {
 	if opts.Workers <= 0 {
-		opts.Workers = 4
+		opts.Workers = 16
 	}
 	if opts.Timeout <= 0 {
 		opts.Timeout = time.Minute
