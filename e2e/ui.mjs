@@ -1,37 +1,8 @@
 // The UI kit at /ui: one theme file restyles every component, both themes meet
 // WCAG AA contrast, and the modal and dismissible alert work with JS on and off.
 import assert from 'node:assert/strict';
-import { browser, problems, step, url, watch } from './lib.mjs';
+import { applyTestTheme, browser, contrast, problems, step, testTheme, url, watch } from './lib.mjs';
 
-// Every token set to a value no real theme would use, so a component that
-// ignores a token keeps its old look and fails the comparison below.
-const testTheme = {
-  '--color-canvas': 'rgb(10, 20, 30)',
-  '--color-surface': 'rgb(11, 21, 31)',
-  '--color-surface-raised': 'rgb(12, 22, 32)',
-  '--color-fg': 'rgb(240, 230, 220)',
-  '--color-fg-muted': 'rgb(200, 190, 180)',
-  '--color-fg-subtle': 'rgb(170, 160, 150)',
-  '--color-border': 'rgb(1, 100, 1)',
-  '--color-border-strong': 'rgb(2, 150, 2)',
-  '--color-primary': 'rgb(200, 0, 100)',
-  '--color-primary-fg': 'rgb(255, 255, 250)',
-  '--color-accent': 'rgb(0, 200, 200)',
-  '--color-success': 'rgb(0, 210, 0)',
-  '--color-warning': 'rgb(210, 210, 0)',
-  '--color-danger': 'rgb(250, 60, 60)',
-  '--color-info': 'rgb(60, 60, 250)',
-  '--color-focus': 'rgb(255, 200, 0)',
-  '--font-sans': '"Courier New", monospace',
-  '--font-display': 'Georgia, serif',
-  '--radius-control': '3px',
-  '--radius-panel': '5px',
-  '--radius-pill': '7px',
-  '--shadow-panel': '0 0 0 4px rgb(9, 9, 9)',
-  '--shadow-overlay': '0 0 0 6px rgb(8, 8, 8)',
-  '--color-scrollbar': 'rgb(7, 7, 7)',
-  '--ui-border-width': '3px',
-};
 const t = (name) => testTheme[name];
 
 // What each component must look like under the test theme: [selector, property, expected].
@@ -102,49 +73,6 @@ const styleOf = (page) => page.evaluate((list) => list.map(([sel, prop]) => {
   return el ? getComputedStyle(el).getPropertyValue(prop) : `missing ${sel}`;
 }), expected);
 
-// contrast measures text (and, for 'ui', boundary) colours against what is
-// really painted behind them, compositing translucent layers on a canvas.
-function contrast(checks) {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 1;
-  const ctx = cv.getContext('2d', { willReadFrequently: true });
-  const paint = (layers) => {
-    ctx.clearRect(0, 0, 1, 1);
-    for (const c of layers) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); }
-    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
-  };
-  const lum = (rgb) => {
-    const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const backdrop = (el) => {
-    const layers = [];
-    for (let n = el; n; n = n.parentElement) {
-      const bg = getComputedStyle(n).backgroundColor;
-      if (bg && bg !== 'rgba(0, 0, 0, 0)') layers.unshift(bg);
-      if (n.matches('[data-kit-pane]')) break;
-    }
-    return layers;
-  };
-  const out = [];
-  for (const pane of document.querySelectorAll('[data-kit-pane]')) {
-    for (const [sel, kind, prop] of checks) {
-      for (const el of pane.querySelectorAll(sel)) {
-        if (el.disabled || el.closest('dialog:not([open])')) continue;
-        const cs = getComputedStyle(el, kind === 'placeholder' ? '::placeholder' : null);
-        const fg = kind === 'ui' ? cs.getPropertyValue(prop) : cs.color;
-        const under = kind === 'ui' ? backdrop(el.parentElement) : backdrop(el);
-        const r = ratio(paint([...under, fg]), paint(under));
-        const size = parseFloat(cs.fontSize), bold = parseInt(cs.fontWeight) >= 700;
-        const need = kind === 'ui' || size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
-        out.push({ theme: pane.dataset.kitPane, sel, kind, ratio: Math.round(r * 100) / 100, need });
-      }
-    }
-  }
-  return out;
-}
-
 const contrastChecks = [
   ['.ui-btn:not(.ui-btn-ghost)', 'text'], ['.ui-btn-ghost', 'text'],
   ['.ui-label', 'text'], ['.ui-hint', 'text'], ['.ui-error', 'text'], ['.ui-choice span', 'text'],
@@ -171,12 +99,7 @@ try {
   await page.locator('#d-menu').waitFor();
   await page.locator('#modal [data-kit-pane="dark"]').getByRole('button', { name: 'Delete project…' }).click();
   const before = await styleOf(page);
-  await page.evaluate((vars) => {
-    const s = document.createElement('style');
-    s.textContent = `:root { ${Object.entries(vars).map(([k, v]) => `${k}: ${v};`).join(' ')} }`;
-    document.head.append(s);
-  }, testTheme);
-  await page.waitForTimeout(500); // let colour transitions finish
+  await applyTestTheme(page);
   const after = await styleOf(page);
   const wrong = expected
     .map(([sel, prop, want], i) => ({ sel, prop, want, got: after[i], was: before[i] }))
@@ -186,7 +109,7 @@ try {
 
   await page.keyboard.press('Escape');
   await page.reload();
-  const results = await page.evaluate(contrast, contrastChecks);
+  const results = await page.evaluate(contrast, [contrastChecks, '[data-kit-pane]']);
   const failing = results.filter((r) => r.ratio < r.need);
   assert.deepEqual(failing, [], 'WCAG AA contrast in both themes');
   const lowest = (theme) => Math.min(...results.filter((r) => r.theme === theme && r.kind !== 'ui').map((r) => r.ratio));

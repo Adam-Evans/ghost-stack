@@ -1,0 +1,183 @@
+package ui
+
+import (
+	"strconv"
+	"strings"
+)
+
+// idSafe keeps row keys usable inside id attributes.
+var idSafe = strings.NewReplacer(" ", "-", "#", "-", ".", "-", ":", "-", "/", "-", "\"", "-", "'", "-")
+
+templ table(v tableView) {
+	<div id={ v.ID } class={ "ui-table-wrap", templ.KV("ui-table-has-p2", v.HasP2), templ.KV("ui-table-has-p3", v.HasP3) }>
+		<form
+			id={ v.ID + "-form" }
+			method="get"
+			action={ templ.URL(v.Path) }
+			role="search"
+			class="ui-table-controls"
+			hx-get={ v.Path }
+			hx-target={ "#" + v.ID }
+			hx-swap="outerMorph"
+			hx-push-url="true"
+			hx-trigger="input changed delay:300ms, change, submit"
+			hx-indicator={ "#" + v.ID + "-busy" }
+		>
+			if v.Search != "" {
+				@TextField(Control{Name: "q", ID: v.ID + "-q", Label: v.Search, HideLabel: true, Attrs: templ.Attributes{"placeholder": v.Search, "autocomplete": "off"}}, "search", v.Query.Search)
+			}
+			if v.Filters != nil {
+				@v.Filters
+			}
+			if v.Query.Sort != "" {
+				<input type="hidden" name="sort" value={ v.Query.Sort }/>
+				<input type="hidden" name="dir" value={ dir(v.Query.Desc) }/>
+			}
+			<input type="hidden" name="size" value={ strconv.Itoa(v.Query.PageSize) }/>
+			@Button(ButtonProps{Variant: Secondary}) {
+				Search
+			}
+			<span id={ v.ID + "-busy" } class="htmx-indicator text-fg-muted">
+				@Spinner("Loading")
+			</span>
+		</form>
+		@ScrollX(v.Caption) {
+			<table class={ "ui-table", templ.KV("ui-table-sticky", v.StickyFirst) }>
+				<caption class="sr-only">{ v.Caption }</caption>
+				<thead>
+					<tr>
+						<th scope="col" class="ui-col-detail"><span class="sr-only">Details</span></th>
+						for _, c := range v.Cols {
+							<th
+								scope="col"
+								class={ c.class() }
+								if c.Sorted != "" {
+									aria-sort={ c.Sorted }
+								}
+							>
+								if c.Href != "" {
+									<a href={ templ.URL(c.Href) } class="ui-sort" hx-get={ c.Href } hx-target={ "#" + v.ID } hx-swap="outerMorph" hx-push-url="true" hx-indicator={ "#" + v.ID + "-busy" }>
+										{ c.Label }
+										<span class="ui-sort-icon" aria-hidden="true">{ sortIcon(c.Sorted) }</span>
+									</a>
+								} else {
+									{ c.Label }
+								}
+							</th>
+						}
+						if v.HasActions {
+							<th scope="col" class="ui-col-p2 ui-align-end"><span class="sr-only">Actions</span></th>
+						}
+					</tr>
+				</thead>
+				<tbody id={ v.ID + "-body" }>
+					for i, r := range v.Rows {
+						<tr class="ui-row" id={ v.ID + "-row-" + rowID(r, i) }>
+							<td class="ui-col-detail">
+								<label class="ui-row-toggle">
+									<input type="checkbox" class="sr-only" aria-controls={ v.ID + "-detail-" + rowID(r, i) }/>
+									<span class="ui-row-toggle-icon" aria-hidden="true">▸</span>
+									<span class="sr-only">More about { r.Label }</span>
+								</label>
+							</td>
+							for j, cell := range r.Cells {
+								<td class={ v.Cols[j].class() }>
+									@cell
+								</td>
+							}
+							if v.HasActions {
+								<td class="ui-col-p2 ui-align-end">
+									<div class="ui-table-actions">
+										@r.Actions
+									</div>
+								</td>
+							}
+						</tr>
+						<tr class="ui-row-detail" id={ v.ID + "-detail-" + rowID(r, i) }>
+							<td colspan={ strconv.Itoa(v.span()) }>
+								<dl>
+									for j, cell := range r.Cells {
+										if v.Cols[j].Priority > 1 {
+											<div class={ "ui-detail-p" + strconv.Itoa(min(v.Cols[j].Priority, 3)) }>
+												<dt>{ v.Cols[j].Label }</dt>
+												<dd>
+													@cell
+												</dd>
+											</div>
+										}
+									}
+								</dl>
+								if v.HasActions {
+									<div class="ui-detail-p2 ui-detail-actions">
+										@r.Actions
+									</div>
+								}
+							</td>
+						</tr>
+					}
+					if len(v.Rows) == 0 {
+						<tr>
+							<td colspan={ strconv.Itoa(v.span()) } class="ui-table-empty">
+								@EmptyState(v.Empty)
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+		<nav aria-label={ v.Caption + " pages" } class="ui-pager">
+			<p aria-live="polite">
+				if v.Total == 0 {
+					No results
+				} else {
+					{ strconv.Itoa(v.From) }–{ strconv.Itoa(v.To) } of { strconv.Itoa(v.Total) }
+				}
+			</p>
+			<div class="ui-cluster">
+				@pageLink(v, v.Prev, "Previous")
+				<span>Page { strconv.Itoa(v.Query.Page) } of { strconv.Itoa(v.Pages) }</span>
+				@pageLink(v, v.Next, "Next")
+			</div>
+		</nav>
+	</div>
+}
+
+templ pageLink(v tableView, href, label string) {
+	if href == "" {
+		<span class="ui-btn ui-btn-secondary ui-btn-sm" aria-disabled="true">{ label }</span>
+	} else {
+		<a href={ templ.URL(href) } class="ui-btn ui-btn-secondary ui-btn-sm" hx-get={ href } hx-target={ "#" + v.ID } hx-swap="outerMorph" hx-push-url="true" hx-indicator={ "#" + v.ID + "-busy" }>{ label }</a>
+	}
+}
+
+// Hidden renders the query as hidden inputs, so a form in a row action can
+// send the reader back to the same search, sort and page.
+templ (q TableQuery) Hidden() {
+	for _, kv := range q.pairs() {
+		<input type="hidden" name={ kv[0] } value={ kv[1] }/>
+	}
+}
+
+func dir(desc bool) string {
+	if desc {
+		return "desc"
+	}
+	return "asc"
+}
+
+func sortIcon(sorted string) string {
+	switch sorted {
+	case "ascending":
+		return "▲"
+	case "descending":
+		return "▼"
+	}
+	return "↕"
+}
+
+func rowID(r tableRow, i int) string {
+	if r.Key == "" {
+		return strconv.Itoa(i)
+	}
+	return idSafe.Replace(r.Key)
+}

@@ -1,0 +1,116 @@
+package view
+
+import (
+	"fmt"
+	"net/url"
+	"time"
+
+	"github.com/Adam-Evans/ghost-stack/internal/ui"
+)
+
+// KitInvoice is one row of the data table example.
+type KitInvoice struct {
+	ID, Customer, Email, Status string
+	Pence                       int
+	Due                         time.Time
+}
+
+// UITablePage is the data table example: one page of invoices and the view
+// that produced it.
+type UITablePage struct {
+	Rows   []KitInvoice
+	Total  int
+	Query  ui.TableQuery
+	Status string // "" for every status
+}
+
+// KitInvoiceStatuses are the statuses the example's filter accepts.
+var KitInvoiceStatuses = []string{"paid", "due", "overdue"}
+
+// UITable is a full page around the example table.
+templ UITable(p UITablePage) {
+	@Layout("Data table · UI kit") {
+		<main class="ui-themed mx-auto max-w-6xl px-4 pt-8 pb-20 sm:px-6">
+			@ui.PageHeader(ui.PageHeaderProps{
+				Title:       "Invoices",
+				Description: "A server-driven table: search, filter, sort, page and act on rows, with JavaScript on or off. Narrow the window to see columns fold into each row's details.",
+				Breadcrumbs: []ui.Link{{Label: "UI kit", Href: "/ui"}, {Label: "Data table"}},
+			})
+			<div class="mt-6">
+				@ui.Panel(ui.PanelProps{}) {
+					@UITableFragment(p)
+				}
+			</div>
+		</main>
+	}
+}
+
+// UITableFragment is just the table, for htmx to swap in place.
+templ UITableFragment(p UITablePage) {
+	@ui.Table(ui.TableProps[KitInvoice]{
+		ID:      "invoices",
+		Caption: "Invoices",
+		Path:    "/ui/table",
+		Search:  "Search invoices",
+		Empty:   "No invoices match.",
+		Rows:    p.Rows,
+		Total:   p.Total,
+		Query:   p.Query,
+		Filters: kitStatusFilter(p.Status),
+		Keep:    url.Values{"status": {p.Status}},
+		RowKey:  func(i KitInvoice) string { return i.ID },
+		RowLabel: func(i KitInvoice) string { return "invoice " + i.ID },
+		Columns: []ui.Column[KitInvoice]{
+			{Label: "Invoice", Key: "id", Cell: func(i KitInvoice) templ.Component { return kitMono(i.ID) }},
+			{Label: "Customer", Key: "customer", Cell: func(i KitInvoice) templ.Component { return kitText(i.Customer) }},
+			{Label: "Email", Priority: 3, Cell: func(i KitInvoice) templ.Component { return kitText(i.Email) }},
+			{Label: "Status", Key: "status", Priority: 2, Cell: kitStatus},
+			{Label: "Due", Key: "due", Priority: 3, Cell: func(i KitInvoice) templ.Component { return kitText(i.Due.Format("2 Jan 2006")) }},
+			{Label: "Amount", Key: "amount", Align: ui.End, Cell: func(i KitInvoice) templ.Component { return kitMono(kitMoney(i.Pence)) }},
+		},
+		Actions: func(i KitInvoice) templ.Component { return kitInvoiceActions(i, p) },
+	})
+}
+
+templ kitStatusFilter(status string) {
+	@ui.Select(ui.Control{Name: "status", ID: "invoices-status", Label: "Status", HideLabel: true}, []ui.Option{
+		{Value: "", Label: "Any status"}, {Value: "paid", Label: "Paid"}, {Value: "due", Label: "Due"}, {Value: "overdue", Label: "Overdue"},
+	}, status)
+}
+
+templ kitMono(s string) {
+	<span class="font-mono whitespace-nowrap">{ s }</span>
+}
+
+templ kitStatus(i KitInvoice) {
+	switch i.Status {
+		case "paid":
+			@ui.Badge(ui.Success) {
+				Paid
+			}
+		case "overdue":
+			@ui.Badge(ui.Error) {
+				Overdue
+			}
+		default:
+			@ui.Badge(ui.Info) {
+				Due
+			}
+	}
+}
+
+templ kitInvoiceActions(i KitInvoice, p UITablePage) {
+	if i.Status != "paid" {
+		<form method="post" action={ templ.URL("/ui/table/" + i.ID + "/paid") } hx-post={ "/ui/table/" + i.ID + "/paid" } hx-target="#invoices" hx-swap="outerMorph">
+			@p.Query.Hidden()
+			<input type="hidden" name="status" value={ p.Status }/>
+			@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Size: ui.Small, Attrs: templ.Attributes{"aria-label": "Mark " + i.ID + " paid"}}) {
+				Mark paid
+			}
+		</form>
+	}
+}
+
+func kitMoney(pence int) string {
+	return fmt.Sprintf("£%d.%02d", pence/100, pence%100)
+}
