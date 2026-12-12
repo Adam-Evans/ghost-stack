@@ -166,9 +166,16 @@ func join(parts ...string) string {
 	return strings.Join(out, " ")
 }
 
-func or(v, fallback string) string {
+func or[T ~string](v, fallback T) T {
 	if v == "" {
 		return fallback
 	}
 	return v
+}
+
+func flag(on bool, class string) string {
+	if on {
+		return class
+	}
+	return ""
 }

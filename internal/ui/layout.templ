@@ -1,0 +1,283 @@
+package ui
+
+// Gap-free layout helpers. Each keeps min-width: 0, so content that can't
+// shrink scrolls inside its own box instead of widening the page.
+
+// Stack lays children out top to bottom.
+templ Stack() {
+	<div class="ui-stack">
+		{ children... }
+	</div>
+}
+
+// Cluster lays children out in a row that wraps.
+templ Cluster() {
+	<div class="ui-cluster">
+		{ children... }
+	</div>
+}
+
+// Grid fits as many columns as there is room for; size picks the narrowest a
+// column may get (Small 11rem, Medium 16rem, Large 22rem).
+templ Grid(size Size) {
+	<div class={ "ui-grid", templ.KV("ui-grid-sm", size == Small), templ.KV("ui-grid-lg", size == Large) }>
+		{ children... }
+	</div>
+}
+
+// ScrollX holds content that is wider than a phone (a wide table, code) and
+// scrolls it sideways on its own. label names the region for screen readers,
+// which also makes it reachable and scrollable by keyboard.
+templ ScrollX(label string) {
+	<div class="ui-scroll-x" role="region" aria-label={ label } tabindex="0">
+		{ children... }
+	</div>
+}
+
+// PanelProps configures Panel.
+type PanelProps struct {
+	ID      string
+	Title   string
+	Actions templ.Component // buttons or links in the header
+	Footer  templ.Component
+	// Scroll gives the body a fixed maximum height (20rem; set --ui-panel-max
+	// in ui.css to change it) and scrolls it, with themed scrollbars.
+	Scroll bool
+	Flush  bool // no padding around the body, for tables and lists
+	Class  string
+	Attrs  templ.Attributes
+}
+
+// Panel is a titled surface with an optional header, scrolling body and footer.
+templ Panel(p PanelProps) {
+	<section
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		class={ join("ui-panel", flag(p.Scroll, "ui-panel-scroll"), flag(p.Flush, "ui-panel-flush"), p.Class) }
+		if p.Title != "" && p.ID != "" {
+			aria-labelledby={ p.ID + "-title" }
+		}
+		{ p.Attrs... }
+	>
+		if p.Title != "" || p.Actions != nil {
+			<header class="ui-panel-header">
+				if p.Title != "" {
+					<h3
+						if p.ID != "" {
+							id={ p.ID + "-title" }
+						}
+						class="ui-panel-title"
+					>{ p.Title }</h3>
+				}
+				if p.Actions != nil {
+					<div class="ui-cluster">
+						@p.Actions
+					</div>
+				}
+			</header>
+		}
+		if p.Scroll {
+			<div class="ui-panel-body" role="region" aria-label={ or(p.Title, "Scrolling content") } tabindex="0">
+				{ children... }
+			</div>
+		} else {
+			<div class="ui-panel-body">
+				{ children... }
+			</div>
+		}
+		if p.Footer != nil {
+			<footer class="ui-panel-footer">
+				@p.Footer
+			</footer>
+		}
+	</section>
+}
+
+// Link is one entry in breadcrumbs, a navbar or tabs. Current marks the page
+// you are on.
+type Link struct {
+	Label   string
+	Href    string
+	Current bool
+}
+
+// PageHeaderProps configures PageHeader.
+type PageHeaderProps struct {
+	Title       string
+	Description string
+	Breadcrumbs []Link
+	Actions     templ.Component
+}
+
+// PageHeader is a page's title, with breadcrumbs above and actions beside it.
+templ PageHeader(p PageHeaderProps) {
+	<header class="ui-stack">
+		if len(p.Breadcrumbs) > 0 {
+			@Breadcrumbs(p.Breadcrumbs)
+		}
+		<div class="ui-page-header">
+			<div class="min-w-0">
+				<h1 class="ui-page-title">{ p.Title }</h1>
+				if p.Description != "" {
+					<p class="ui-page-description">{ p.Description }</p>
+				}
+			</div>
+			if p.Actions != nil {
+				<div class="ui-cluster">
+					@p.Actions
+				</div>
+			}
+		</div>
+	</header>
+}
+
+// Breadcrumbs is the trail from home to this page; the last link is the
+// current page.
+templ Breadcrumbs(links []Link) {
+	<nav aria-label="Breadcrumb" class="ui-breadcrumbs">
+		<ol>
+			for i, l := range links {
+				<li>
+					if i == len(links)-1 {
+						<span aria-current="page">{ l.Label }</span>
+					} else {
+						<a href={ templ.URL(l.Href) }>{ l.Label }</a>
+					}
+				</li>
+			}
+		</ol>
+	</nav>
+}
+
+// NavbarProps configures Navbar.
+type NavbarProps struct {
+	Label     string // names the navigation landmark; default "Main"
+	Brand     string
+	BrandHref string
+	Links     []Link
+	Actions   templ.Component
+}
+
+// Navbar is the site's main navigation. When its container is narrow the
+// links fold into a menu that opens without JavaScript.
+templ Navbar(p NavbarProps) {
+	<div class="ui-navbar-wrap">
+		<nav aria-label={ or(p.Label, "Main") } class="ui-navbar">
+			if p.Brand != "" {
+				<a href={ templ.URL(or(p.BrandHref, "/")) } class="ui-navbar-brand">{ p.Brand }</a>
+			}
+			<ul class="ui-navbar-links">
+				for _, l := range p.Links {
+					<li>
+						@navLink(l)
+					</li>
+				}
+			</ul>
+			<div class="ui-navbar-actions">
+				if p.Actions != nil {
+					@p.Actions
+				}
+				<details class="ui-navbar-menu">
+					<summary class="ui-btn ui-btn-ghost ui-btn-sm">Menu</summary>
+					<ul class="ui-navbar-menu-list">
+						for _, l := range p.Links {
+							<li>
+								@navLink(l)
+							</li>
+						}
+					</ul>
+				</details>
+			</div>
+		</nav>
+	</div>
+}
+
+templ navLink(l Link) {
+	<a
+		href={ templ.URL(l.Href) }
+		class="ui-nav-link"
+		if l.Current {
+			aria-current="page"
+		}
+	>{ l.Label }</a>
+}
+
+// Tabs switches between views of one page. Each tab is a link the server
+// renders, so it works with JavaScript off and htmx boosts it when on.
+templ Tabs(label string, tabs []Link) {
+	<nav aria-label={ label } class="ui-tabs">
+		<ul>
+			for _, t := range tabs {
+				<li>
+					<a
+						href={ templ.URL(t.Href) }
+						class="ui-tab"
+						if t.Current {
+							aria-current="page"
+						}
+					>{ t.Label }</a>
+				</li>
+			}
+		</ul>
+	</nav>
+}
+
+// DropdownProps configures Dropdown.
+type DropdownProps struct {
+	ID      string // unique on the page
+	Label   string // the button's text
+	Variant Variant
+	Size    Size
+}
+
+// Dropdown is a button that opens a menu of MenuItem links and buttons. It is
+// a popover: it opens without JavaScript, and Esc or a click outside closes it.
+templ Dropdown(p DropdownProps) {
+	@Button(ButtonProps{Variant: or(p.Variant, Secondary), Size: p.Size, Type: "button", Attrs: templ.Attributes{"popovertarget": p.ID, "aria-haspopup": "true"}}) {
+		{ p.Label }
+		<span aria-hidden="true">▾</span>
+	}
+	<div id={ p.ID } popover class="ui-menu">
+		{ children... }
+	</div>
+}
+
+// MenuItem is a link in a Dropdown. For an action, put a MenuButton in a form.
+templ MenuItem(href string) {
+	<a href={ templ.URL(href) } class="ui-menu-item">
+		{ children... }
+	</a>
+}
+
+// MenuButton is a button in a Dropdown, normally submitting the form around it.
+templ MenuButton(danger bool) {
+	<button class={ "ui-menu-item", templ.KV("ui-menu-item-danger", danger) }>
+		{ children... }
+	</button>
+}
+
+// MenuSeparator draws a line between groups of menu items.
+templ MenuSeparator() {
+	<div class="ui-menu-separator" role="separator"></div>
+}
+
+// Toast is a notice in the corner. Errors stay until dismissed; other tones
+// fade after six seconds unless hovered or focused.
+templ Toast(tone Tone) {
+	<div
+		class={ "ui-alert ui-toast", tone.class(), templ.KV("ui-toast-auto", tone != Error) }
+		if tone == Error {
+			role="alert"
+		}
+	>
+		<div class="ui-alert-body">
+			{ children... }
+		</div>
+		<label class="ui-dismiss-label">
+			<input type="checkbox" class="ui-dismiss sr-only"/>
+			<span aria-hidden="true">✕</span>
+			<span class="sr-only">Dismiss</span>
+		</label>
+	</div>
+}
