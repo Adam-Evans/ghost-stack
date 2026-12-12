@@ -90,7 +90,7 @@ func Ops(p OpsPage) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"mt-6 grid gap-6 xl:grid-cols-3\"><section class=\"min-w-0 rounded-panel border border-border bg-surface p-4 xl:col-span-2\"><h2 id=\"ops-tasks-title\" class=\"mb-3 text-lg font-bold\">Tasks</h2>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3\"><section class=\"min-w-0 rounded-panel border border-border bg-surface p-4 xl:col-span-2\"><h2 id=\"ops-tasks-title\" class=\"mb-3 text-lg font-bold\">Tasks</h2>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -110,7 +110,7 @@ func Ops(p OpsPage) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></div><div class=\"mt-6 grid gap-6 xl:grid-cols-3\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></div><div class=\"mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1385,7 +1385,7 @@ func OpsActivity(items []ops.Activity) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "<section id=\"ops-activity\" aria-labelledby=\"ops-activity-title\" class=\"rounded-2xl border border-border bg-surface p-4 xl:col-span-2\"><h2 id=\"ops-activity-title\" class=\"text-lg font-bold\">Activity</h2><ol class=\"mt-3 grid gap-x-6 gap-y-1 text-sm md:grid-cols-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "<section id=\"ops-activity\" aria-labelledby=\"ops-activity-title\" class=\"rounded-2xl border border-border bg-surface p-4 xl:col-span-2\"><h2 id=\"ops-activity-title\" class=\"text-lg font-bold\">Activity</h2><ol class=\"mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm md:grid-cols-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

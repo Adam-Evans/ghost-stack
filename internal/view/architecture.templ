@@ -27,7 +27,7 @@ templ Architecture(tiers []string, layers [][]arch.Layer) {
 							}
 							<section aria-label={ tier + " tier" } class="rounded-2xl border border-border bg-surface p-4">
 								<h2 class="px-1 text-xs font-semibold tracking-widest text-fg-muted uppercase">{ tier }</h2>
-								<div class="mt-3 grid gap-3 sm:grid-cols-2">
+								<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
 									for _, l := range layers[i] {
 										@layerCard(l)
 									}

@@ -41,3 +41,35 @@ func TestPagesUseThemeTokens(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+var (
+	gridClass      = regexp.MustCompile(`class="([^"]*)"`)
+	breakpointCols = regexp.MustCompile(`(^|\s)(sm|md|lg|xl|2xl):grid-cols-`)
+	phoneCols      = regexp.MustCompile(`(^|\s)grid-cols-`)
+)
+
+// TestGridsHaveAPhoneColumn: a grid given columns only from a breakpoint up
+// has an implicit column on phones that grows to its widest content instead
+// of the screen, so one long word pushes the page sideways. grid-cols-1
+// gives it a column that shrinks.
+func TestGridsHaveAPhoneColumn(t *testing.T) {
+	files, err := filepath.Glob("../view/*.templ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, _ := filepath.Glob("*.templ")
+	for _, path := range append(files, own...) {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(src), "\n") {
+			for _, m := range gridClass.FindAllStringSubmatch(line, -1) {
+				cls := " " + m[1] + " "
+				if strings.Contains(cls, " grid ") && breakpointCols.MatchString(m[1]) && !phoneCols.MatchString(m[1]) {
+					t.Errorf("%s:%d: grid has breakpoint columns but none for phones; add grid-cols-1", path, i+1)
+				}
+			}
+		}
+	}
+}

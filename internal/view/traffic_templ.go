@@ -47,7 +47,7 @@ func Traffic(m traffic.Metrics, f traffic.Feed) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"mx-auto max-w-5xl px-6 pt-16 pb-24\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Welcome</a><div class=\"mt-3 flex flex-wrap items-end justify-between gap-4\"><div><h1 class=\"text-4xl font-black tracking-tight text-accent\">Live traffic</h1><p class=\"mt-3 max-w-2xl text-fg-muted\">A simulated service, served exactly like real data. One page shows the two standard ways to keep HTML fresh: the server pushes, or the browser polls.</p></div><a href=\"/traffic\" class=\"rounded-lg border border-border-strong px-4 py-2 text-sm text-fg-muted hover:border-accent hover:text-accent\">Refresh</a></div><div class=\"mt-10 grid gap-6 lg:grid-cols-5\"><section aria-labelledby=\"pushed\" class=\"rounded-2xl border border-border bg-surface p-5 lg:col-span-3\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"mx-auto max-w-5xl px-6 pt-16 pb-24\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Welcome</a><div class=\"mt-3 flex flex-wrap items-end justify-between gap-4\"><div><h1 class=\"text-4xl font-black tracking-tight text-accent\">Live traffic</h1><p class=\"mt-3 max-w-2xl text-fg-muted\">A simulated service, served exactly like real data. One page shows the two standard ways to keep HTML fresh: the server pushes, or the browser polls.</p></div><a href=\"/traffic\" class=\"rounded-lg border border-border-strong px-4 py-2 text-sm text-fg-muted hover:border-accent hover:text-accent\">Refresh</a></div><div class=\"mt-10 grid grid-cols-1 gap-6 lg:grid-cols-5\"><section aria-labelledby=\"pushed\" class=\"rounded-2xl border border-border bg-surface p-5 lg:col-span-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -249,7 +249,7 @@ func stat(label, value string, hot bool) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div class=\"rounded-lg bg-canvas px-3 py-2.5 ring-1 ring-border\"><dt class=\"text-xs text-fg-muted\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div class=\"min-w-0 rounded-lg bg-canvas px-3 py-2.5 ring-1 ring-border\"><dt class=\"text-xs text-fg-muted\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -274,7 +274,7 @@ func stat(label, value string, hot bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var11 = []any{"mt-0.5 font-mono text-xl font-semibold tabular-nums", templ.KV("text-danger", hot)}
+			var templ_7745c5c3_Var11 = []any{"mt-0.5 font-mono text-xl font-semibold tabular-nums wrap-anywhere", templ.KV("text-danger", hot)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var11...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -309,7 +309,7 @@ func stat(label, value string, hot bool) templ.Component {
 		var templ_7745c5c3_Var13 string
 		templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(value)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/traffic.templ`, Line: 69, Col: 107}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/traffic.templ`, Line: 69, Col: 121}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 		if templ_7745c5c3_Err != nil {
@@ -587,14 +587,14 @@ func TrafficFeed(f traffic.Feed) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "</span> <span class=\"min-w-0 flex-1 text-sm\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "</span> <span class=\"min-w-0 flex-1 text-sm wrap-break-word\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var26 string
 				templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(e.Text)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/traffic.templ`, Line: 128, Col: 50}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/traffic.templ`, Line: 128, Col: 66}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 				if templ_7745c5c3_Err != nil {
@@ -687,7 +687,7 @@ func whichOne() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<section aria-labelledby=\"which\" class=\"mt-16\"><h2 id=\"which\" class=\"text-2xl font-bold\">Which one should I use?</h2><div class=\"mt-6 grid gap-4 sm:grid-cols-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<section aria-labelledby=\"which\" class=\"mt-16\"><h2 id=\"which\" class=\"text-2xl font-bold\">Which one should I use?</h2><div class=\"mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

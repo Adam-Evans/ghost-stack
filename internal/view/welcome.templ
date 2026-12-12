@@ -113,7 +113,7 @@ templ welcomeDemos() {
 	<section id="demos" aria-labelledby="demos-title" class="mt-16 scroll-mt-8">
 		<h2 id="demos-title" class="text-2xl font-bold">Demos</h2>
 		<p class="mt-2 text-fg-muted">Each one is a pattern to copy. Open them in two tabs, then try again with JavaScript off.</p>
-		<div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:[&>:first-child]:col-span-2">
+		<div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:[&>:first-child]:col-span-2">
 			@demo("/ops", "Ops console", "A busy work dashboard: KPIs, live task table with search and actions, service health, team, activity. It measures its own weight.")
 			@demo("/api/v1/openapi.json", "JSON API", "Spec-first with ogen: api/openapi.yaml generates routing, validation and a typed client. Try curl -X POST /api/v1/todos and watch an open /todos tab update.")
 			@demo("/todos", "Todo list", "Forms that work without JS, inline validation, and every open tab kept in sync over SSE.")
@@ -144,7 +144,7 @@ templ welcomeFlow() {
 	<section aria-labelledby="flow" class="mt-16">
 		<h2 id="flow" class="text-2xl font-bold">How a click works</h2>
 		<p class="mt-2 text-fg-muted">Here's what happens when you add a todo in the demo.</p>
-		<ol class="mt-6 grid gap-3 sm:grid-cols-4">
+		<ol class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-4">
 			@step("1", "Browser", "htmx sends a normal form POST. With JavaScript off, the browser sends the same form itself.")
 			@step("2", "Handler → feature", "The handler calls internal/todo, which validates, writes to SQLite through typed sqlc queries, and publishes “todos changed”.")
 			@step("3", "templ", "The same components that build the page render just the changed parts as HTML.")
@@ -202,7 +202,7 @@ templ cmd(text string) {
 }
 
 templ welcomeMap() {
-	<section aria-labelledby="map" class="mt-16 grid gap-8 sm:grid-cols-2">
+	<section aria-labelledby="map" class="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2">
 		<div>
 			<h2 id="map" class="text-2xl font-bold">Where things live</h2>
 			<dl class="mt-6 space-y-2 text-sm">

@@ -23,7 +23,7 @@ templ Traffic(m traffic.Metrics, f traffic.Feed) {
 				</div>
 				<a href="/traffic" class="rounded-lg border border-border-strong px-4 py-2 text-sm text-fg-muted hover:border-accent hover:text-accent">Refresh</a>
 			</div>
-			<div class="mt-10 grid gap-6 lg:grid-cols-5">
+			<div class="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-5">
 				<section aria-labelledby="pushed" class="rounded-2xl border border-border bg-surface p-5 lg:col-span-3">
 					@panelHeading("pushed", "Pushed", "SSE · every second")
 					<div hx-sse:connect="/traffic/stream" hx-swap="none" class="mt-4">
@@ -64,9 +64,9 @@ templ TrafficMetrics(m traffic.Metrics) {
 }
 
 templ stat(label, value string, hot bool) {
-	<div class="rounded-lg bg-canvas px-3 py-2.5 ring-1 ring-border">
+	<div class="min-w-0 rounded-lg bg-canvas px-3 py-2.5 ring-1 ring-border">
 		<dt class="text-xs text-fg-muted">{ label }</dt>
-		<dd class={ "mt-0.5 font-mono text-xl font-semibold tabular-nums", templ.KV("text-danger", hot) }>{ value }</dd>
+		<dd class={ "mt-0.5 font-mono text-xl font-semibold tabular-nums wrap-anywhere", templ.KV("text-danger", hot) }>{ value }</dd>
 	</div>
 }
 
@@ -125,7 +125,7 @@ templ TrafficFeed(f traffic.Feed) {
 			for _, e := range f.Events {
 				<li class="flex items-start gap-3 rounded-lg bg-canvas px-3 py-2 ring-1 ring-border">
 					<span class={ "mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase", kindClass(e.Kind) }>{ e.Kind }</span>
-					<span class="min-w-0 flex-1 text-sm">{ e.Text }</span>
+					<span class="min-w-0 flex-1 text-sm wrap-break-word">{ e.Text }</span>
 					<time datetime={ e.At.Format(time.RFC3339) } class="shrink-0 font-mono text-xs text-fg-subtle">{ e.At.Format("15:04:05") }</time>
 				</li>
 			}
@@ -154,7 +154,7 @@ func kindClass(kind string) string {
 templ whichOne() {
 	<section aria-labelledby="which" class="mt-16">
 		<h2 id="which" class="text-2xl font-bold">Which one should I use?</h2>
-		<div class="mt-6 grid gap-4 sm:grid-cols-2">
+		<div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
 			@choice("Poll", "hx-get + hx-trigger=\"every 5s\"", []string{
 				"Data changes on its own schedule: seconds to minutes.",
 				"You want the simplest thing: plain requests through any proxy or cache.",
