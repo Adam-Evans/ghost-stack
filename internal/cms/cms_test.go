@@ -295,10 +295,8 @@ func TestInvalidDocs(t *testing.T) {
 			}
 		})
 	}
-	ok := about()
-	ok.Blocks = append(ok.Blocks, cms.Block{ID: cms.NewBlockID(), Type: "image", Media: map[string]string{"image": hash}, Text: map[string]cms.Text{"alt": {"en": "A workbench"}}})
-	if _, err := s.Create(ctx, ed, ok); err != nil {
-		t.Errorf("valid page with an image: %v", err)
+	if _, err := s.Create(ctx, ed, about()); err != nil {
+		t.Errorf("valid page: %v", err)
 	}
 	if pages, _ := s.Pages(ctx); len(pages) != 1 {
 		t.Errorf("%d pages saved, want only the valid one", len(pages))

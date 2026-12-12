@@ -3,8 +3,8 @@
 An optional content system for public pages, built into the app: no hosted service, no SDK, and no HTML from
 editors. The [spec on #43](https://github.com/Adam-Evans/ghost-stack/issues/43) holds the decisions behind it.
 
-**Status:** the core (storage, revisions, publishing) and the Markdown subset are in. The editor, public pages
-and image uploads come in #49–#51.
+**Status:** the core (storage, revisions, publishing), the Markdown subset and image storage are in. The editor
+and public pages come in #49–#50.
 
 ## How a page is stored
 
@@ -45,3 +45,22 @@ Anything else, HTML included, is shown as text. `cms.ParseMarkdown` returns a tr
 to anything else, `javascript:` and `data:` included, keeps its text and loses the link.
 `FuzzCMSMarkdown` checks that the output only ever holds these elements, with an `href` that `cms.SafeHref`
 allows.
+
+## Images
+
+`Service.Upload` takes a JPEG, PNG or WebP of at most 15 MB and 50 megapixels:
+
+- **Checked before decoding:** the size from the file's header is checked first, so a small file claiming
+  enormous dimensions is refused before it uses any memory. One upload is decoded at a time.
+- **Re-encoded:** a phone photo's rotation is applied, then the image is saved as a new JPEG (quality 82), or
+  as PNG when it has transparency. EXIF and GPS data, and anything appended to the file, are left behind.
+- **Resized:** copies at 640, 1280 and 1920 px wide are made where the original is wider
+  (`golang.org/x/image`, from the Go team).
+- **Named by content:** files are `<sha256>.jpg` and `<sha256>-<width>.jpg` in `MEDIA_DIR`. Each is written to a
+  temporary name and renamed into place; the database row comes last. Uploading the same picture twice stores
+  it once.
+- **Served** at `/media/<file>` with a one-year `immutable` cache and no gzip. Only names of that exact shape
+  are opened, through an `os.Root`, so nothing outside the folder is reachable.
+- **Pages can only use uploaded images:** saving a page that names an unknown image is refused.
+
+Backups: see [deploy.md](deploy.md#uploaded-images).

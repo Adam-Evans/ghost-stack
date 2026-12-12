@@ -17,6 +17,7 @@ import (
 	"github.com/Adam-Evans/ghost-stack/assets"
 	"github.com/Adam-Evans/ghost-stack/internal/api"
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
+	"github.com/Adam-Evans/ghost-stack/internal/cms"
 	"github.com/Adam-Evans/ghost-stack/internal/config"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
 	"github.com/Adam-Evans/ghost-stack/internal/i18n"
@@ -111,7 +112,19 @@ func run(ctx context.Context, getenv func(string) string) error {
 		return err
 	}
 
+	var languages []string
+	for _, l := range catalog.Locales() {
+		if !l.Pseudo {
+			languages = append(languages, l.Code)
+		}
+	}
+	cmsSvc, err := cms.NewService(conn, cms.Config{Languages: languages, MediaDir: cfg.MediaDir})
+	if err != nil {
+		return err
+	}
+
 	deps := web.Deps{
+		CMS:             cmsSvc,
 		Assets:          a,
 		Log:             log,
 		Health:          conn.PingContext,

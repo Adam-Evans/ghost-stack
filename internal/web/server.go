@@ -16,6 +16,7 @@ import (
 
 	"github.com/Adam-Evans/ghost-stack/assets"
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
+	"github.com/Adam-Evans/ghost-stack/internal/cms"
 	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"github.com/Adam-Evans/ghost-stack/internal/obs"
 
@@ -35,6 +36,7 @@ type Deps struct {
 	API    http.Handler                // the JSON API from internal/api, mounted at /api/
 	Auth   *auth.Service               // accounts and sessions
 	I18n   *i18n.Catalog               // languages on offer; nil means English and Spanish
+	CMS    *cms.Service                // the optional CMS; nil turns it off
 	// TrustProxy reads the client address from X-Forwarded-For; set it only
 	// behind a reverse proxy that sets that header (Caddy, nginx, an ingress).
 	TrustProxy bool
@@ -66,6 +68,9 @@ func New(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /assets/", d.Assets.Handler())
 	mux.HandleFunc("GET /healthz", s.health)
+	if d.CMS != nil {
+		mux.HandleFunc("GET /media/{name}", s.media)
+	}
 	if d.API != nil {
 		mux.Handle("/api/", d.API)
 	}

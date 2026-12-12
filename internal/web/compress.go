@@ -41,7 +41,8 @@ func (g *gzipWriter) WriteHeader(code int) {
 	h := g.Header()
 	// Nothing to compress, or someone already did.
 	if code < 200 || code == http.StatusNoContent || code == http.StatusNotModified ||
-		h.Get("Content-Encoding") != "" || strings.HasPrefix(h.Get("Content-Type"), "text/event-stream") {
+		h.Get("Content-Encoding") != "" || strings.HasPrefix(h.Get("Content-Type"), "text/event-stream") ||
+		precompressed(h.Get("Content-Type")) {
 		g.passthrough = true
 	} else {
 		h.Set("Content-Encoding", "gzip")
@@ -85,4 +86,14 @@ func (g *gzipWriter) close() {
 		g.gz.Close()
 		gzipPool.Put(g.gz)
 	}
+}
+
+// precompressed types are compressed already; gzip would only cost CPU and
+// add bytes.
+func precompressed(contentType string) bool {
+	switch contentType {
+	case "image/jpeg", "image/png", "image/webp", "image/avif", "font/woff2":
+		return true
+	}
+	return false
 }

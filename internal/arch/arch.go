@@ -40,6 +40,9 @@ var Layers = []Layer{
 		Role: i18n.Mark("Routes, handlers and middleware. Turns HTTP into feature calls and feature results into HTML."),
 		MayImport: []string{
 			"internal/view", "internal/ui", "internal/arch", "internal/obs", "internal/auth", "internal/i18n", "assets",
+			// cms:start
+			"internal/cms",
+			// cms:end
 			// demo:start
 			"internal/todo", "internal/traffic", "internal/ops",
 			// demo:end
