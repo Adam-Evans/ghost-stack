@@ -81,6 +81,7 @@ internal/view/        templ components (pages + fragments)
 internal/api/         JSON API handlers; internal/api/oas is ogen output (generated)
 api/openapi.yaml      the API contract
 internal/auth/        accounts, sessions, passwords, passkeys, email links, OIDC
+internal/cms/         optional CMS: pages of blocks per language, revisions, publishing
 internal/mail/        SMTP sender (or the log, in dev)
 internal/jobs/        background job queue and schedules, stored in SQLite
 internal/todo/        demo feature: rules, storage, change signals

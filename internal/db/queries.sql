@@ -135,3 +135,55 @@ SELECT state, count(*) AS n FROM jobs GROUP BY state ORDER BY state;
 
 -- name: DeadJobs :many
 SELECT id, kind, attempts, last_error FROM jobs WHERE state = 'dead' ORDER BY id;
+
+-- cms:start
+-- name: CreateCMSPage :one
+INSERT INTO cms_pages (created_at) VALUES (?) RETURNING id;
+
+-- name: CMSPageExists :one
+SELECT count(*) FROM cms_pages WHERE id = ?;
+
+-- name: CMSPages :many
+SELECT p.id, p.published_revision_id, r.id AS latest_revision_id, r.author_email, r.created_at, r.doc
+FROM cms_pages p
+JOIN cms_revisions r ON r.id = (SELECT max(id) FROM cms_revisions WHERE page_id = p.id)
+ORDER BY p.id;
+
+-- name: CMSPublishedRevision :one
+SELECT published_revision_id FROM cms_pages WHERE id = ?;
+
+-- name: CreateCMSRevision :one
+INSERT INTO cms_revisions (page_id, base_revision_id, author_email, created_at, doc)
+VALUES (?, ?, ?, ?, ?) RETURNING *;
+
+-- name: LatestCMSRevision :one
+SELECT * FROM cms_revisions WHERE page_id = ? ORDER BY id DESC LIMIT 1;
+
+-- name: CMSRevision :one
+SELECT * FROM cms_revisions WHERE id = ? AND page_id = ?;
+
+-- name: CMSRevisions :many
+SELECT id, base_revision_id, author_email, created_at FROM cms_revisions WHERE page_id = ? ORDER BY id DESC;
+
+-- name: SetCMSPublished :exec
+UPDATE cms_pages SET published_revision_id = ? WHERE id = ?;
+
+-- name: DeleteCMSLive :exec
+DELETE FROM cms_live WHERE page_id = ?;
+
+-- name: CreateCMSLive :exec
+INSERT INTO cms_live (lang, slug, page_id) VALUES (?, ?, ?);
+
+-- name: CMSLiveOwner :one
+SELECT page_id FROM cms_live WHERE lang = ? AND slug = ?;
+
+-- name: CMSLivePage :one
+SELECT r.page_id, r.id, r.doc
+FROM cms_live l
+JOIN cms_pages p ON p.id = l.page_id
+JOIN cms_revisions r ON r.id = p.published_revision_id
+WHERE l.lang = ? AND l.slug = ?;
+
+-- name: CMSLiveLanguages :many
+SELECT lang, slug FROM cms_live WHERE page_id = ? ORDER BY lang;
+-- cms:end

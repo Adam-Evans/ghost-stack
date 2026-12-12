@@ -10,6 +10,210 @@ import (
 	"database/sql"
 )
 
+const cMSLiveLanguages = `-- name: CMSLiveLanguages :many
+SELECT lang, slug FROM cms_live WHERE page_id = ? ORDER BY lang
+`
+
+type CMSLiveLanguagesRow struct {
+	Lang string
+	Slug string
+}
+
+func (q *Queries) CMSLiveLanguages(ctx context.Context, pageID int64) ([]CMSLiveLanguagesRow, error) {
+	rows, err := q.db.QueryContext(ctx, cMSLiveLanguages, pageID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CMSLiveLanguagesRow
+	for rows.Next() {
+		var i CMSLiveLanguagesRow
+		if err := rows.Scan(&i.Lang, &i.Slug); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const cMSLiveOwner = `-- name: CMSLiveOwner :one
+SELECT page_id FROM cms_live WHERE lang = ? AND slug = ?
+`
+
+type CMSLiveOwnerParams struct {
+	Lang string
+	Slug string
+}
+
+func (q *Queries) CMSLiveOwner(ctx context.Context, arg CMSLiveOwnerParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, cMSLiveOwner, arg.Lang, arg.Slug)
+	var page_id int64
+	err := row.Scan(&page_id)
+	return page_id, err
+}
+
+const cMSLivePage = `-- name: CMSLivePage :one
+SELECT r.page_id, r.id, r.doc
+FROM cms_live l
+JOIN cms_pages p ON p.id = l.page_id
+JOIN cms_revisions r ON r.id = p.published_revision_id
+WHERE l.lang = ? AND l.slug = ?
+`
+
+type CMSLivePageParams struct {
+	Lang string
+	Slug string
+}
+
+type CMSLivePageRow struct {
+	PageID int64
+	ID     int64
+	Doc    string
+}
+
+func (q *Queries) CMSLivePage(ctx context.Context, arg CMSLivePageParams) (CMSLivePageRow, error) {
+	row := q.db.QueryRowContext(ctx, cMSLivePage, arg.Lang, arg.Slug)
+	var i CMSLivePageRow
+	err := row.Scan(&i.PageID, &i.ID, &i.Doc)
+	return i, err
+}
+
+const cMSPageExists = `-- name: CMSPageExists :one
+SELECT count(*) FROM cms_pages WHERE id = ?
+`
+
+func (q *Queries) CMSPageExists(ctx context.Context, id int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, cMSPageExists, id)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const cMSPages = `-- name: CMSPages :many
+SELECT p.id, p.published_revision_id, r.id AS latest_revision_id, r.author_email, r.created_at, r.doc
+FROM cms_pages p
+JOIN cms_revisions r ON r.id = (SELECT max(id) FROM cms_revisions WHERE page_id = p.id)
+ORDER BY p.id
+`
+
+type CMSPagesRow struct {
+	ID                  int64
+	PublishedRevisionID sql.NullInt64
+	LatestRevisionID    int64
+	AuthorEmail         string
+	CreatedAt           int64
+	Doc                 string
+}
+
+func (q *Queries) CMSPages(ctx context.Context) ([]CMSPagesRow, error) {
+	rows, err := q.db.QueryContext(ctx, cMSPages)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CMSPagesRow
+	for rows.Next() {
+		var i CMSPagesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PublishedRevisionID,
+			&i.LatestRevisionID,
+			&i.AuthorEmail,
+			&i.CreatedAt,
+			&i.Doc,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const cMSPublishedRevision = `-- name: CMSPublishedRevision :one
+SELECT published_revision_id FROM cms_pages WHERE id = ?
+`
+
+func (q *Queries) CMSPublishedRevision(ctx context.Context, id int64) (sql.NullInt64, error) {
+	row := q.db.QueryRowContext(ctx, cMSPublishedRevision, id)
+	var published_revision_id sql.NullInt64
+	err := row.Scan(&published_revision_id)
+	return published_revision_id, err
+}
+
+const cMSRevision = `-- name: CMSRevision :one
+SELECT id, page_id, base_revision_id, author_email, created_at, doc FROM cms_revisions WHERE id = ? AND page_id = ?
+`
+
+type CMSRevisionParams struct {
+	ID     int64
+	PageID int64
+}
+
+func (q *Queries) CMSRevision(ctx context.Context, arg CMSRevisionParams) (CmsRevision, error) {
+	row := q.db.QueryRowContext(ctx, cMSRevision, arg.ID, arg.PageID)
+	var i CmsRevision
+	err := row.Scan(
+		&i.ID,
+		&i.PageID,
+		&i.BaseRevisionID,
+		&i.AuthorEmail,
+		&i.CreatedAt,
+		&i.Doc,
+	)
+	return i, err
+}
+
+const cMSRevisions = `-- name: CMSRevisions :many
+SELECT id, base_revision_id, author_email, created_at FROM cms_revisions WHERE page_id = ? ORDER BY id DESC
+`
+
+type CMSRevisionsRow struct {
+	ID             int64
+	BaseRevisionID sql.NullInt64
+	AuthorEmail    string
+	CreatedAt      int64
+}
+
+func (q *Queries) CMSRevisions(ctx context.Context, pageID int64) ([]CMSRevisionsRow, error) {
+	rows, err := q.db.QueryContext(ctx, cMSRevisions, pageID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CMSRevisionsRow
+	for rows.Next() {
+		var i CMSRevisionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BaseRevisionID,
+			&i.AuthorEmail,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const claimJob = `-- name: ClaimJob :one
 UPDATE jobs
 SET state = 'running', attempts = attempts + 1, locked_until = ?1
@@ -65,6 +269,66 @@ func (q *Queries) CountTodos(ctx context.Context) (int64, error) {
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const createCMSLive = `-- name: CreateCMSLive :exec
+INSERT INTO cms_live (lang, slug, page_id) VALUES (?, ?, ?)
+`
+
+type CreateCMSLiveParams struct {
+	Lang   string
+	Slug   string
+	PageID int64
+}
+
+func (q *Queries) CreateCMSLive(ctx context.Context, arg CreateCMSLiveParams) error {
+	_, err := q.db.ExecContext(ctx, createCMSLive, arg.Lang, arg.Slug, arg.PageID)
+	return err
+}
+
+const createCMSPage = `-- name: CreateCMSPage :one
+INSERT INTO cms_pages (created_at) VALUES (?) RETURNING id
+`
+
+// cms:start
+func (q *Queries) CreateCMSPage(ctx context.Context, createdAt int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, createCMSPage, createdAt)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createCMSRevision = `-- name: CreateCMSRevision :one
+INSERT INTO cms_revisions (page_id, base_revision_id, author_email, created_at, doc)
+VALUES (?, ?, ?, ?, ?) RETURNING id, page_id, base_revision_id, author_email, created_at, doc
+`
+
+type CreateCMSRevisionParams struct {
+	PageID         int64
+	BaseRevisionID sql.NullInt64
+	AuthorEmail    string
+	CreatedAt      int64
+	Doc            string
+}
+
+func (q *Queries) CreateCMSRevision(ctx context.Context, arg CreateCMSRevisionParams) (CmsRevision, error) {
+	row := q.db.QueryRowContext(ctx, createCMSRevision,
+		arg.PageID,
+		arg.BaseRevisionID,
+		arg.AuthorEmail,
+		arg.CreatedAt,
+		arg.Doc,
+	)
+	var i CmsRevision
+	err := row.Scan(
+		&i.ID,
+		&i.PageID,
+		&i.BaseRevisionID,
+		&i.AuthorEmail,
+		&i.CreatedAt,
+		&i.Doc,
+	)
+	return i, err
 }
 
 const createIdentity = `-- name: CreateIdentity :exec
@@ -223,6 +487,15 @@ func (q *Queries) DeadJobs(ctx context.Context) ([]DeadJobsRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const deleteCMSLive = `-- name: DeleteCMSLive :exec
+DELETE FROM cms_live WHERE page_id = ?
+`
+
+func (q *Queries) DeleteCMSLive(ctx context.Context, pageID int64) error {
+	_, err := q.db.ExecContext(ctx, deleteCMSLive, pageID)
+	return err
 }
 
 const deleteDeadJobs = `-- name: DeleteDeadJobs :execrows
@@ -423,6 +696,24 @@ func (q *Queries) KillJob(ctx context.Context, arg KillJobParams) error {
 	return err
 }
 
+const latestCMSRevision = `-- name: LatestCMSRevision :one
+SELECT id, page_id, base_revision_id, author_email, created_at, doc FROM cms_revisions WHERE page_id = ? ORDER BY id DESC LIMIT 1
+`
+
+func (q *Queries) LatestCMSRevision(ctx context.Context, pageID int64) (CmsRevision, error) {
+	row := q.db.QueryRowContext(ctx, latestCMSRevision, pageID)
+	var i CmsRevision
+	err := row.Scan(
+		&i.ID,
+		&i.PageID,
+		&i.BaseRevisionID,
+		&i.AuthorEmail,
+		&i.CreatedAt,
+		&i.Doc,
+	)
+	return i, err
+}
+
 const listPasskeys = `-- name: ListPasskeys :many
 SELECT id, user_id, name, credential, created_at, last_used_at FROM passkeys WHERE user_id = ? ORDER BY created_at
 `
@@ -587,6 +878,20 @@ func (q *Queries) SessionUser(ctx context.Context, tokenHash []byte) (SessionUse
 		&i.User.Locale,
 	)
 	return i, err
+}
+
+const setCMSPublished = `-- name: SetCMSPublished :exec
+UPDATE cms_pages SET published_revision_id = ? WHERE id = ?
+`
+
+type SetCMSPublishedParams struct {
+	PublishedRevisionID sql.NullInt64
+	ID                  int64
+}
+
+func (q *Queries) SetCMSPublished(ctx context.Context, arg SetCMSPublishedParams) error {
+	_, err := q.db.ExecContext(ctx, setCMSPublished, arg.PublishedRevisionID, arg.ID)
+	return err
 }
 
 const setPasswordHash = `-- name: SetPasswordHash :exec

@@ -8,6 +8,27 @@ import (
 	"database/sql"
 )
 
+type CmsLive struct {
+	Lang   string
+	Slug   string
+	PageID int64
+}
+
+type CmsPage struct {
+	ID                  int64
+	CreatedAt           int64
+	PublishedRevisionID sql.NullInt64
+}
+
+type CmsRevision struct {
+	ID             int64
+	PageID         int64
+	BaseRevisionID sql.NullInt64
+	AuthorEmail    string
+	CreatedAt      int64
+	Doc            string
+}
+
 type Identity struct {
 	Issuer  string
 	Subject string
