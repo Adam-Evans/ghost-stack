@@ -10,6 +10,8 @@ type Config struct {
 	SentryDSN string // report errors and panics to Sentry when set
 	DebugAddr string // serve /debug/pprof here when set; keep it private
 
+	PseudoLocales bool // offer the pretend test languages en-XA and ar-XB in the picker
+
 	BaseURL    string // public origin; passkeys bind to its host, emailed links use it
 	TrustProxy bool   // read the client IP from X-Forwarded-For (only behind a proxy)
 	SMTPURL    string // smtp://user:pass@host:587; empty logs email in dev, disables links otherwise
@@ -27,6 +29,8 @@ func Load(getenv func(string) string) Config {
 		Env:       or(getenv("APP_ENV"), "production"),
 		SentryDSN: getenv("SENTRY_DSN"),
 		DebugAddr: getenv("DEBUG_ADDR"),
+
+		PseudoLocales: getenv("PSEUDO_LOCALES") == "true",
 
 		BaseURL:    or(getenv("BASE_URL"), "http://localhost:8080"),
 		TrustProxy: getenv("TRUST_PROXY") == "true",

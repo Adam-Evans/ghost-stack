@@ -47,7 +47,7 @@ func Traffic(m traffic.Metrics, f traffic.Feed) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"mx-auto max-w-5xl px-6 pt-16 pb-24\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Welcome</a><div class=\"mt-3 flex flex-wrap items-end justify-between gap-4\"><div><h1 class=\"text-4xl font-black tracking-tight text-accent\">Live traffic</h1><p class=\"mt-3 max-w-2xl text-fg-muted\">A simulated service, served exactly like real data. One page shows the two standard ways to keep HTML fresh: the server pushes, or the browser polls.</p></div><a href=\"/traffic\" class=\"rounded-lg border border-border-strong px-4 py-2 text-sm text-fg-muted hover:border-accent hover:text-accent\">Refresh</a></div><div class=\"mt-10 grid grid-cols-1 gap-6 lg:grid-cols-5\"><section aria-labelledby=\"pushed\" class=\"rounded-2xl border border-border bg-surface p-5 lg:col-span-3\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"mx-auto max-w-5xl px-6 pt-16 pb-24\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\"><span class=\"ui-flip-rtl\" aria-hidden=\"true\">←</span> Welcome</a><div class=\"mt-3 flex flex-wrap items-end justify-between gap-4\"><div><h1 class=\"text-4xl font-black tracking-tight text-accent\">Live traffic</h1><p class=\"mt-3 max-w-2xl text-fg-muted\">A simulated service, served exactly like real data. One page shows the two standard ways to keep HTML fresh: the server pushes, or the browser polls.</p></div><a href=\"/traffic\" class=\"rounded-lg border border-border-strong px-4 py-2 text-sm text-fg-muted hover:border-accent hover:text-accent\">Refresh</a></div><div class=\"mt-10 grid grid-cols-1 gap-6 lg:grid-cols-5\"><section aria-labelledby=\"pushed\" class=\"rounded-2xl border border-border bg-surface p-5 lg:col-span-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -760,7 +760,7 @@ func choice(title, code string, when []string, cost string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "</code><ul class=\"mt-4 list-disc space-y-1.5 pl-5 text-sm text-fg-muted marker:text-accent\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "</code><ul class=\"mt-4 list-disc space-y-1.5 ps-5 text-sm text-fg-muted marker:text-accent\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

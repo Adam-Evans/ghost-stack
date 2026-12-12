@@ -73,3 +73,40 @@ func TestGridsHaveAPhoneColumn(t *testing.T) {
 		}
 	}
 }
+
+// Physical sides don't mirror for right-to-left languages; their logical
+// twins (ms-, pe-, start-, text-end, border-s, rounded-e …) do.
+var (
+	physicalClass = regexp.MustCompile(`(^|[\s:"])-?(?:m[lr]|p[lr]|left|right|border-[lr]|rounded-(?:[lr]|[tb][lr])|text-(?:left|right)|float-(?:left|right)|clear-(?:left|right)|scroll-[mp][lr])(?:-[\w./\[\]%-]+)?($|[\s"])`)
+	physicalCSS   = regexp.MustCompile(`(?:^|[\s;{])(?:(?:margin|padding|border|scroll-margin|scroll-padding)-(?:left|right)|left|right|text-align:\s*(?:left|right)|float:\s*(?:left|right))\s*:?`)
+)
+
+func TestLayoutMirrorsForRightToLeft(t *testing.T) {
+	files, _ := filepath.Glob("../view/*.templ")
+	own, _ := filepath.Glob("*.templ")
+	for _, path := range append(files, own...) {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(src), "\n") {
+			for _, m := range gridClass.FindAllStringSubmatch(line, -1) {
+				if physicalClass.MatchString(m[1]) {
+					t.Errorf("%s:%d: %q uses a physical side; use the logical class (ms-/me-, ps-/pe-, start-/end-, text-start/end)", path, i+1, m[1])
+				}
+			}
+		}
+	}
+	css, _ := filepath.Glob("../../styles/*.css")
+	for _, path := range css {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(src), "\n") {
+			if m := physicalCSS.FindString(line); m != "" && strings.Contains(line, ":") {
+				t.Errorf("%s:%d: %q is a physical side; use margin-inline-start, inset-inline-end, text-align: start …", path, i+1, strings.TrimSpace(m))
+			}
+		}
+	}
+}

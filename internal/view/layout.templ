@@ -1,8 +1,10 @@
 package view
 
+import "github.com/Adam-Evans/ghost-stack/internal/i18n"
+
 templ Layout(title string) {
 	<!DOCTYPE html>
-	<html lang="en" class="h-full">
+	<html lang={ i18n.From(ctx).Code } dir={ i18n.From(ctx).Dir } class="h-full">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -23,7 +25,7 @@ templ Layout(title string) {
 			<script src={ asset(ctx, "js/passkeys.js") } defer></script>
 		</head>
 		<body hx-boost:inherited="true" class="min-h-full bg-canvas text-fg antialiased">
-			<a href="#main" class="ui-skip-link">Skip to content</a>
+			<a href="#main" class="ui-skip-link">{ i18n.T(ctx, "Skip to content") }</a>
 			@accountBar()
 			@flashRegion()
 			{ children... }

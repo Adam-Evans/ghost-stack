@@ -95,7 +95,7 @@ styles/theme.css      the theme: every colour, font, radius and shadow
 styles/ui.css         the UI kit's component styles (internal/ui)
 e2e/                  browser tests: smoke.mjs (any app), auth.mjs (passkeys), demos.mjs, pages.mjs and a11y.mjs (every page, both themes)
 deploy/               systemd + Caddy, Compose, Kubernetes (kustomize), Argo CD
-docs/                 architecture, deploy, delivery, performance and accessibility guides
+docs/                 architecture, deploy, delivery, performance, accessibility and language guides
 .claude/              agent skills, reviewer subagent, permissions
 ```
 
@@ -108,4 +108,5 @@ docs/                 architecture, deploy, delivery, performance and accessibil
 - [Performance](docs/performance.md): measured throughput, render cost, payload and memory
 - [Identity](docs/identity.md): sign-in methods, sessions, OIDC setup, and what's deliberately left out
 - [Observability](docs/observability.md): logs, Sentry, OpenTelemetry, pprof; Elastic, Datadog and Grafana recipes
+- [Languages](docs/i18n.md): translating text, the language picker, right-to-left layout and the pretend test languages
 - [Agent guide](AGENTS.md): rules for Claude, Codex and other coding agents

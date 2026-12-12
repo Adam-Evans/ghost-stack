@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"strconv"
 	"strings"
 )
@@ -36,11 +37,11 @@ templ table(v tableView) {
 			}
 			<input type="hidden" name="size" value={ strconv.Itoa(v.Query.PageSize) }/>
 			@Button(ButtonProps{Variant: Secondary}) {
-				Search
+				{ i18n.T(ctx, "Search") }
 			}
 			// Visual only: the result count below is what screen readers hear.
 			<span id={ v.ID + "-busy" } class="htmx-indicator text-fg-muted" aria-hidden="true">
-				@Spinner("Loading")
+				@Spinner(i18n.T(ctx, "Loading"))
 			</span>
 		</form>
 		@ScrollX(v.Caption) {
@@ -48,7 +49,7 @@ templ table(v tableView) {
 				<caption class="sr-only">{ v.Caption }</caption>
 				<thead>
 					<tr>
-						<th scope="col" class="ui-col-detail"><span class="sr-only">Details</span></th>
+						<th scope="col" class="ui-col-detail"><span class="sr-only">{ i18n.T(ctx, "Details") }</span></th>
 						for _, c := range v.Cols {
 							<th
 								scope="col"
@@ -68,7 +69,7 @@ templ table(v tableView) {
 							</th>
 						}
 						if v.HasActions {
-							<th scope="col" class="ui-col-p2 ui-align-end"><span class="sr-only">Actions</span></th>
+							<th scope="col" class="ui-col-p2 ui-align-end"><span class="sr-only">{ i18n.T(ctx, "Actions") }</span></th>
 						}
 					</tr>
 				</thead>
@@ -79,7 +80,7 @@ templ table(v tableView) {
 								<label class="ui-row-toggle">
 									<input type="checkbox" class="sr-only" aria-controls={ v.ID + "-detail-" + rowID(r, i) }/>
 									<span class="ui-row-toggle-icon" aria-hidden="true">▸</span>
-									<span class="sr-only">More about { r.Label }</span>
+									<span class="sr-only">{ i18n.T(ctx, "More about %s", r.Label) }</span>
 								</label>
 							</td>
 							for j, cell := range r.Cells {
@@ -135,15 +136,15 @@ templ table(v tableView) {
 				}
 			>
 				if v.Total == 0 {
-					No results
+					{ i18n.T(ctx, "No results") }
 				} else {
-					{ strconv.Itoa(v.From) }–{ strconv.Itoa(v.To) } of { strconv.Itoa(v.Total) }
+					{ i18n.T(ctx, "%[1]d–%[2]d of %[3]d", v.From, v.To, v.Total) }
 				}
 			</p>
 			<div class="ui-cluster">
-				@pageLink(v, v.Prev, "Previous")
-				<span>Page { strconv.Itoa(v.Query.Page) } of { strconv.Itoa(v.Pages) }</span>
-				@pageLink(v, v.Next, "Next")
+				@pageLink(v, v.Prev, i18n.T(ctx, "Previous"))
+				<span>{ i18n.T(ctx, "Page %[1]d of %[2]d", v.Query.Page, v.Pages) }</span>
+				@pageLink(v, v.Next, i18n.T(ctx, "Next"))
 			</div>
 		</nav>
 	</div>

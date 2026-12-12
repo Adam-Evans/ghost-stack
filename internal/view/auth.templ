@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"github.com/Adam-Evans/ghost-stack/internal/ui"
 )
 
@@ -16,21 +17,49 @@ func WithUser(ctx context.Context, email string) context.Context {
 	return context.WithValue(ctx, userKey{}, email)
 }
 
+type languagesKey struct{}
+
+type languages struct {
+	locales []i18n.Locale
+	back    string
+}
+
+// WithLanguages gives the layout's language picker its choices and the page
+// to come back to.
+func WithLanguages(ctx context.Context, locales []i18n.Locale, back string) context.Context {
+	return context.WithValue(ctx, languagesKey{}, languages{locales, back})
+}
+
+templ languagePicker() {
+	if l, ok := ctx.Value(languagesKey{}).(languages); ok && len(l.locales) > 1 {
+		@ui.LanguagePicker("/language", l.back, languageOptions(l.locales), i18n.From(ctx).Code)
+	}
+}
+
+func languageOptions(locales []i18n.Locale) []ui.Option {
+	opts := make([]ui.Option, len(locales))
+	for i, l := range locales {
+		opts[i] = ui.Option{Value: l.Code, Label: l.Name, Lang: l.Code}
+	}
+	return opts
+}
+
 func userEmail(ctx context.Context) string {
 	email, _ := ctx.Value(userKey{}).(string)
 	return email
 }
 
 templ accountBar() {
-	<nav aria-label="Account" class="flex justify-end gap-4 px-6 pt-3 text-xs text-fg-muted">
+	<nav aria-label={ i18n.T(ctx, "Account") } class="flex flex-wrap items-center justify-end gap-4 px-6 pt-3 text-xs text-fg-muted">
+		@languagePicker()
 		if email := userEmail(ctx); email != "" {
 			<a href="/account" class="hover:text-accent">{ email }</a>
 			<form method="post" action="/logout" hx-boost="false">
-				<button class="rounded-control border border-transparent px-1 hover:text-accent">Sign out</button>
+				<button class="rounded-control border border-transparent px-1 hover:text-accent">{ i18n.T(ctx, "Sign out") }</button>
 			</form>
 		} else {
-			<a href="/login" class="hover:text-accent">Sign in</a>
-			<a href="/signup" class="hover:text-accent">Create account</a>
+			<a href="/login" class="hover:text-accent">{ i18n.T(ctx, "Sign in") }</a>
+			<a href="/signup" class="hover:text-accent">{ i18n.T(ctx, "Create account") }</a>
 		}
 	</nav>
 }
@@ -122,7 +151,7 @@ templ Account(p AccountPage) {
 	@Layout("Your account") {
 		<main id="main" class="mx-auto max-w-2xl px-6 py-16 space-y-10">
 			<header>
-				<a href="/" class="text-xs text-fg-muted hover:text-accent">← Home</a>
+				<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> Home</a>
 				<h1 class="mt-3 text-3xl font-black tracking-tight text-accent">Your account</h1>
 				<p class="mt-1 text-sm text-fg-muted">{ p.User.Email }</p>
 			</header>
@@ -176,7 +205,7 @@ templ Account(p AccountPage) {
 							<span>
 								{ s.Device }
 								if s.Current {
-									<span class="ml-2 rounded bg-primary/20 px-1.5 py-0.5 text-xs text-accent">this device</span>
+									<span class="ms-2 rounded bg-primary/20 px-1.5 py-0.5 text-xs text-accent">this device</span>
 								}
 							</span>
 							<span class="text-xs text-fg-muted">active { s.SeenAt.Format("2 Jan 15:04") }</span>

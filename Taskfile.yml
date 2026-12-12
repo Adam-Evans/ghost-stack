@@ -35,7 +35,7 @@ tasks:
   dev:
     desc: Run with live reload at http://localhost:7331
     deps: [setup]
-    env: { DEV: "true" }
+    env: { DEV: "true", PSEUDO_LOCALES: "true" }
     cmds:
       - task: gen
       - task: dev:watch
@@ -52,7 +52,7 @@ tasks:
   dev:templ:
     internal: true
     # BASE_URL is the live-reload proxy, the origin your browser sees; passkeys are bound to it.
-    env: { DEV: "true", ADDR: "localhost:{{.DEV_PORT}}", BASE_URL: "http://localhost:7331" }
+    env: { DEV: "true", PSEUDO_LOCALES: "true", ADDR: "localhost:{{.DEV_PORT}}", BASE_URL: "http://localhost:7331" }
     cmds:
       - go tool templ generate --watch --proxy=http://localhost:{{.DEV_PORT}} --open-browser=false --cmd="go run ./cmd/app"
 
@@ -176,7 +176,7 @@ tasks:
         trap 'kill $pid 2>/dev/null; rm -rf "$tmp"' EXIT
         for f in e2e/smoke.mjs $(ls e2e/*.mjs | grep -v -e smoke.mjs -e lib.mjs); do
           rm -f "$tmp"/e2e.db*
-          ADDR=localhost:{{.PORT}} BASE_URL=http://localhost:{{.PORT}} DB_PATH="$tmp/e2e.db" ./bin/app >"$tmp/app.log" 2>&1 & pid=$!
+          PSEUDO_LOCALES=true ADDR=localhost:{{.PORT}} BASE_URL=http://localhost:{{.PORT}} DB_PATH="$tmp/e2e.db" ./bin/app >"$tmp/app.log" 2>&1 & pid=$!
           for i in $(seq 50); do curl -sf localhost:{{.PORT}}/healthz >/dev/null && break; sleep 0.1; done
           echo "# $f"
           BASE_URL=http://localhost:{{.PORT}}/ node "$f" || { echo "--- server log (last 40 lines)"; tail -n 40 "$tmp/app.log"; exit 1; }

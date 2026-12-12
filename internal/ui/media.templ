@@ -1,6 +1,9 @@
 package ui
 
-import "strconv"
+import (
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
+	"strconv"
+)
 
 // Ratio crops an image to a shape; the zero value keeps its own.
 type Ratio string
@@ -96,7 +99,7 @@ templ Gallery(p GalleryProps) {
 		<dialog id={ p.ID } class="ui-modal ui-lightbox" aria-label={ p.Label } closedby="any" data-ui-open-on-swap>
 			<div class="ui-modal-header">
 				<span></span>
-				<button type="button" commandfor={ p.ID } command="close" class="ui-btn ui-btn-ghost ui-btn-sm" aria-label="Close">✕</button>
+				<button type="button" commandfor={ p.ID } command="close" class="ui-btn ui-btn-ghost ui-btn-sm" aria-label={ i18n.T(ctx, "Close") }>✕</button>
 			</div>
 			<div id={ p.ID + "-body" } class="ui-modal-body"></div>
 		</dialog>
@@ -125,12 +128,12 @@ templ Lightbox(p LightboxProps) {
 			<span class="ui-lightbox-count">{ strconv.Itoa(p.Index) } of { strconv.Itoa(p.Count) }</span>
 		</figcaption>
 	</figure>
-	<nav aria-label="Pictures" class="ui-lightbox-nav">
-		@lightboxLink(p.Prev, "Previous", "prev", p.InDialog)
+	<nav aria-label={ i18n.T(ctx, "Pictures") } class="ui-lightbox-nav">
+		@lightboxLink(p.Prev, i18n.T(ctx, "Previous"), "prev", p.InDialog)
 		if p.Back != "" && !p.InDialog {
-			<a href={ templ.URL(p.Back) } class="ui-btn ui-btn-ghost ui-btn-sm">Back to gallery</a>
+			<a href={ templ.URL(p.Back) } class="ui-btn ui-btn-ghost ui-btn-sm">{ i18n.T(ctx, "Back to gallery") }</a>
 		}
-		@lightboxLink(p.Next, "Next", "next", p.InDialog)
+		@lightboxLink(p.Next, i18n.T(ctx, "Next"), "next", p.InDialog)
 	</nav>
 }
 

@@ -74,7 +74,7 @@ func Ops(p OpsPage) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\"><div id=\"ops-live\" hx-sse:connect=\"/ops/stream\" hx-swap=\"none\" class=\"mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6\"><header class=\"flex flex-wrap items-center justify-between gap-4\"><div class=\"flex flex-wrap items-center gap-3\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Welcome</a><h1 class=\"text-2xl font-black tracking-tight text-accent\">Operations console</h1><span class=\"rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning ring-1 ring-warning/30\">simulated</span></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\"><div id=\"ops-live\" hx-sse:connect=\"/ops/stream\" hx-swap=\"none\" class=\"mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6\"><header class=\"flex flex-wrap items-center justify-between gap-4\"><div class=\"flex flex-wrap items-center gap-3\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\"><span class=\"ui-flip-rtl\" aria-hidden=\"true\">←</span> Welcome</a><h1 class=\"text-2xl font-black tracking-tight text-accent\">Operations console</h1><span class=\"rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning ring-1 ring-warning/30\">simulated</span></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -560,7 +560,7 @@ func statusTab(value, label string, n int, checked bool) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<label class=\"cursor-pointer border-r border-border px-2.5 py-1.5 last:border-r-0 has-[:checked]:bg-primary/25 has-[:checked]:text-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus text-fg-muted hover:text-fg\"><input type=\"radio\" name=\"status\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<label class=\"cursor-pointer border-e border-border px-2.5 py-1.5 last:border-e-0 has-[:checked]:bg-primary/25 has-[:checked]:text-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus text-fg-muted hover:text-fg\"><input type=\"radio\" name=\"status\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -596,7 +596,7 @@ func statusTab(value, label string, n int, checked bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, " <span class=\"ml-1 font-mono tabular-nums\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, " <span class=\"ms-1 font-mono tabular-nums\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1342,14 +1342,14 @@ func OpsTeam(team []ops.Member) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 75, "</span> <span class=\"w-4 text-right font-mono text-xs text-fg-muted tabular-nums\" aria-hidden=\"true\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 75, "</span> <span class=\"w-4 text-end font-mono text-xs text-fg-muted tabular-nums\" aria-hidden=\"true\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var58 string
 			templ_7745c5c3_Var58, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(m.Active))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/ops.templ`, Line: 334, Col: 120}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/ops.templ`, Line: 334, Col: 118}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var58))
 			if templ_7745c5c3_Err != nil {
@@ -1526,7 +1526,7 @@ func OpsLoad(load []ops.LoadPoint) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 88, "<section id=\"ops-load\" aria-labelledby=\"ops-load-title\" class=\"rounded-2xl border border-border bg-surface p-4\"><div class=\"flex items-center justify-between\"><h2 id=\"ops-load-title\" class=\"text-lg font-bold\">Queue, last 40 s</h2><p class=\"flex gap-3 text-[11px] text-fg-muted\"><span><span class=\"mr-1 inline-block size-2 rounded-sm bg-accent\"></span>running</span> <span><span class=\"mr-1 inline-block size-2 rounded-sm bg-info\"></span>queued</span> <span><span class=\"mr-1 inline-block size-2 rounded-sm bg-danger\"></span>blocked</span></p></div><svg viewBox=\"0 0 400 140\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"Running, queued and blocked tasks over the last 40 seconds\" class=\"mt-3 h-36 w-full\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 88, "<section id=\"ops-load\" aria-labelledby=\"ops-load-title\" class=\"rounded-2xl border border-border bg-surface p-4\"><div class=\"flex items-center justify-between\"><h2 id=\"ops-load-title\" class=\"text-lg font-bold\">Queue, last 40 s</h2><p class=\"flex gap-3 text-[11px] text-fg-muted\"><span><span class=\"me-1 inline-block size-2 rounded-sm bg-accent\"></span>running</span> <span><span class=\"me-1 inline-block size-2 rounded-sm bg-info\"></span>queued</span> <span><span class=\"me-1 inline-block size-2 rounded-sm bg-danger\"></span>blocked</span></p></div><svg viewBox=\"0 0 400 140\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"Running, queued and blocked tasks over the last 40 seconds\" class=\"mt-3 h-36 w-full\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

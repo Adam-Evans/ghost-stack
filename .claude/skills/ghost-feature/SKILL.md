@@ -62,6 +62,10 @@ add it to `MayImport` for `internal/web` and `internal/view`. `task test` fails 
   Raw palette colours (`text-red-500`, `bg-[#123]`) don't exist here and a test rejects them; add a token in
   `styles/theme.css` instead.
 - Prefer native elements: `<dialog>`, `popover`, `<details>`, `commandfor` invokers.
+- Every word a person reads goes through `i18n.T(ctx, "English text")` (`aria-label`s too), with whole sentences
+  and numbered placeholders, and gets its translation in each `internal/i18n/locales/*.json` but `en.json`;
+  `task test` lists what's missing. Use logical sides (`ms-`, `pe-`, `text-start`), never `ml-`/`text-left`.
+  See `docs/i18n.md`.
 
 Run `task gen` (or keep `task dev` running).
 

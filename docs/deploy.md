@@ -23,6 +23,7 @@ availability, move to Postgres with [postgres.md](postgres.md).
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Send traces and metrics; needs a `TAGS=otel` build |
 | `DEBUG_ADDR` | unset | Serve pprof here; keep it private |
 | `BASE_URL` | `http://localhost:8080` | **Set it in production.** The public origin, e.g. `https://app.example.com`. Passkeys are bound to its host, and emailed links point to it. |
+| `PSEUDO_LOCALES` | unset | `true` adds two pretend languages to the picker for testing: en-XA (accented, longer) and ar-XB (right to left). Leave it off in production. |
 | `TRUST_PROXY` | unset | `true` behind Caddy, nginx or an ingress, so sign-in rate limits count real client addresses rather than the proxy's |
 | `SMTP_URL`, `MAIL_FROM` | unset | Send emailed sign-in links. Without them, links are logged in dev and switched off in production. |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_NAME` | unset | Add "Sign in with …" for any OpenID Connect provider ([identity.md](identity.md)) |
