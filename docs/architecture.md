@@ -244,6 +244,6 @@ These are the seams; nothing else needs to move.
 | Limit | Sign | Change |
 |---|---|---|
 | The demos | You're ready to build your own app | `task strip-demos` (or `task init MODULE=…` at the start) deletes them. Demo code in shared files sits between `demo:start` and `demo:end` markers. |
-| One process (in-memory broker) | You need two or more instances | Back `events.Broker` with Postgres `LISTEN/NOTIFY`, NATS or Redis pub/sub. Same `Subscribe`/`Publish` API. |
-| One SQLite writer | Sustained write contention, `SQLITE_BUSY` after 5 s | Batch writes, or move to Postgres: change `sqlc.yaml` engine + driver; handlers keep the same `store` API. |
+| One process (in-memory broker, sign-in state) | You need two or more instances | Move to Postgres and run several instances: [postgres.md](postgres.md) covers the events relay over `LISTEN/NOTIFY`, shared sign-in state and an HA setup, proven on a branch. |
+| One SQLite writer | Sustained write contention, `SQLITE_BUSY` after 5 s | Batch writes, or move to Postgres ([postgres.md](postgres.md)): handlers keep the same `store` API, and existing data moves with `sqlite2pg`. |
 | Re-render on every change | Lists of thousands of rows streaming | Put an ID in `Event` and send only the changed row with `hx-swap="upsert"` (`hx-upsert` extension). |

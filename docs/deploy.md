@@ -10,8 +10,8 @@ writable folder for the SQLite file and nothing else. Pick the simplest option t
 | [3. Kubernetes](#3-kubernetes) | your company already has a cluster | Deployment + PVC + Ingress, Argo CD | $10–25 managed, or free on an existing cluster |
 
 Every option runs **one instance**: the event broker lives in memory and SQLite has one writer. One small VPS
-serves a lot of traffic with this stack (see [performance.md](performance.md)); to grow past it, see "Where it
-stops scaling" in [architecture.md](architecture.md).
+serves a lot of traffic with this stack (see [performance.md](performance.md)). For several instances or high
+availability, move to Postgres with [postgres.md](postgres.md).
 
 | Setting | Default | Notes |
 |---|---|---|

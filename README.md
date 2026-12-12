@@ -101,6 +101,7 @@ docs/                 architecture, deploy, delivery and performance guides
 
 - [Architecture](docs/architecture.md): diagrams, request flow, invariants, and where it stops scaling
 - [Deploying](docs/deploy.md): VPS + binary (with costs), Docker Compose, Kubernetes, backups
+- [Moving to Postgres](docs/postgres.md): when to, what changes, migrating data, a high-availability setup
 - [Delivery](docs/delivery.md): idea → PR → tag → release → deploy, Argo CD, migrations, rollback
 - [Performance](docs/performance.md): measured throughput, render cost, payload and memory
 - [Identity](docs/identity.md): sign-in methods, sessions, OIDC setup, and what's deliberately left out
