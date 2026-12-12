@@ -30,7 +30,7 @@ func (s *server) uiSample(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) uiToast(w http.ResponseWriter, r *http.Request) {
-	setFlash(w, i18n.T(r.Context(), "Saved. This notice fades on its own."))
+	s.setFlash(w, i18n.T(r.Context(), "Saved. This notice fades on its own."))
 	http.Redirect(w, r, "/ui#toasts", http.StatusSeeOther)
 }
 

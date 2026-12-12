@@ -87,23 +87,22 @@ const flashCookie = "__Host-flash"
 
 // setFlash shows msg once, on the page the browser loads next (normally after
 // a redirect). It works the same with or without JavaScript.
-func setFlash(w http.ResponseWriter, msg string) {
-	http.SetCookie(w, &http.Cookie{Name: flashCookie, Value: base64.RawURLEncoding.EncodeToString([]byte(msg)),
-		Path: "/", MaxAge: 60, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+func (s *server) setFlash(w http.ResponseWriter, msg string) {
+	s.setCookie(w, &http.Cookie{Name: flashCookie, Value: base64.RawURLEncoding.EncodeToString([]byte(msg)), MaxAge: 60})
 }
 
 // withFlash moves a pending flash message into the page being rendered and
 // clears it. htmx fragment requests leave it for the next full page, because
 // fragments don't render the layout's flash region.
-func withFlash(next http.Handler) http.Handler {
+func (s *server) withFlash(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		c, err := r.Cookie(flashCookie)
+		c, err := s.readCookie(r, flashCookie)
 		fragment := isHTMX(r) && r.Header.Get("HX-Request-Type") != "full"
 		if err != nil || fragment || strings.HasPrefix(r.URL.Path, "/assets/") {
 			next.ServeHTTP(w, r)
 			return
 		}
-		clearCookie(w, flashCookie)
+		s.clearCookie(w, flashCookie)
 		if msg, err := base64.RawURLEncoding.DecodeString(c.Value); err == nil && len(msg) > 0 {
 			r = r.WithContext(view.WithFlash(r.Context(), string(msg)))
 		}

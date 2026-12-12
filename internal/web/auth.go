@@ -37,7 +37,7 @@ func currentUser(ctx context.Context) (auth.User, bool) {
 // withSession loads the user behind the session cookie, if there is one.
 func (s *server) withSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		c, err := r.Cookie(sessionCookie)
+		c, err := s.readCookie(r, sessionCookie)
 		if err != nil || strings.HasPrefix(r.URL.Path, "/assets/") {
 			next.ServeHTTP(w, r)
 			return
@@ -45,7 +45,7 @@ func (s *server) withSession(next http.Handler) http.Handler {
 		u, err := s.Auth.SessionUser(r.Context(), c.Value)
 		switch {
 		case errors.Is(err, auth.ErrNotFound):
-			clearCookie(w, sessionCookie)
+			s.clearCookie(w, sessionCookie)
 		case err != nil:
 			s.fail(w, r, err)
 			return
@@ -123,7 +123,7 @@ func (s *server) sendLoginLink(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	setFlash(w, i18n.T(r.Context(), "If that email has an account, a sign-in link is on its way. It works once, for 15 minutes."))
+	s.setFlash(w, i18n.T(r.Context(), "If that email has an account, a sign-in link is on its way. It works once, for 15 minutes."))
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
@@ -163,18 +163,18 @@ func (s *server) signup(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	setFlash(w, i18n.T(r.Context(), "Your account is ready. Add a passkey so you can sign in without a password."))
+	s.setFlash(w, i18n.T(r.Context(), "Your account is ready. Add a passkey so you can sign in without a password."))
 	s.signIn(w, r, u, "/account")
 }
 
 func (s *server) logout(w http.ResponseWriter, r *http.Request) {
-	if c, err := r.Cookie(sessionCookie); err == nil {
+	if c, err := s.readCookie(r, sessionCookie); err == nil {
 		if err := s.Auth.EndSession(r.Context(), c.Value); err != nil {
 			s.fail(w, r, err)
 			return
 		}
 	}
-	clearCookie(w, sessionCookie)
+	s.clearCookie(w, sessionCookie)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -190,7 +190,7 @@ func (s *server) renderAccount(w http.ResponseWriter, r *http.Request, status in
 		return
 	}
 	token := ""
-	if c, err := r.Cookie(sessionCookie); err == nil {
+	if c, err := s.readCookie(r, sessionCookie); err == nil {
 		token = c.Value
 	}
 	sessions, err := s.Auth.Sessions(r.Context(), u.ID, token)
@@ -212,18 +212,18 @@ func (s *server) setPassword(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	setFlash(w, i18n.T(r.Context(), "Password saved."))
+	s.setFlash(w, i18n.T(r.Context(), "Password saved."))
 	http.Redirect(w, r, "/account", http.StatusSeeOther)
 }
 
 func (s *server) endOtherSessions(w http.ResponseWriter, r *http.Request) {
 	u, _ := currentUser(r.Context())
-	c, _ := r.Cookie(sessionCookie)
+	c, _ := s.readCookie(r, sessionCookie)
 	if _, err := s.Auth.EndOtherSessions(r.Context(), u.ID, c.Value); err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	setFlash(w, i18n.T(r.Context(), "Signed out everywhere else."))
+	s.setFlash(w, i18n.T(r.Context(), "Signed out everywhere else."))
 	http.Redirect(w, r, "/account", http.StatusSeeOther)
 }
 
@@ -238,7 +238,7 @@ func (s *server) deletePasskey(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	setFlash(w, i18n.T(r.Context(), "Passkey removed."))
+	s.setFlash(w, i18n.T(r.Context(), "Passkey removed."))
 	http.Redirect(w, r, "/account", http.StatusSeeOther)
 }
 
@@ -265,7 +265,7 @@ func (s *server) passkeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
 		s.failJSON(w, r, err)
 		return
 	}
-	setFlash(w, i18n.T(r.Context(), "Passkey added. Next time, sign in with it."))
+	s.setFlash(w, i18n.T(r.Context(), "Passkey added. Next time, sign in with it."))
 	writeJSON(w, http.StatusOK, map[string]string{"redirect": "/account"})
 }
 
@@ -308,14 +308,13 @@ func (s *server) oidcStart(w http.ResponseWriter, r *http.Request) {
 	}
 	next := base64.RawURLEncoding.EncodeToString([]byte(safeNext(r.URL.Query().Get("next"))))
 	// Lax lets the cookie ride along on the provider's top-level redirect back.
-	http.SetCookie(w, &http.Cookie{Name: oidcCookie, Value: flow + "." + next, Path: "/", MaxAge: 600,
-		HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+	s.setCookie(w, &http.Cookie{Name: oidcCookie, Value: flow + "." + next, MaxAge: 600})
 	http.Redirect(w, r, redirect, http.StatusFound)
 }
 
 func (s *server) oidcCallback(w http.ResponseWriter, r *http.Request) {
-	c, err := r.Cookie(oidcCookie)
-	clearCookie(w, oidcCookie)
+	c, err := s.readCookie(r, oidcCookie)
+	s.clearCookie(w, oidcCookie)
 	q := r.URL.Query()
 	if err != nil || q.Get("error") != "" {
 		p := s.loginPage(r)
@@ -350,20 +349,15 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request, u auth.User, nex
 }
 
 func (s *server) startSession(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	if c, err := r.Cookie(sessionCookie); err == nil {
+	if c, err := s.readCookie(r, sessionCookie); err == nil {
 		s.Auth.EndSession(r.Context(), c.Value)
 	}
 	token, err := s.Auth.StartSession(r.Context(), u.ID, r.UserAgent())
 	if err != nil {
 		return err
 	}
-	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: token, Path: "/", MaxAge: int(auth.MaxAge / time.Second),
-		HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+	s.setCookie(w, &http.Cookie{Name: sessionCookie, Value: token, MaxAge: int(auth.MaxAge / time.Second)})
 	return nil
-}
-
-func clearCookie(w http.ResponseWriter, name string) {
-	http.SetCookie(w, &http.Cookie{Name: name, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 }
 
 // authError maps feature errors to a status and a message safe to show.

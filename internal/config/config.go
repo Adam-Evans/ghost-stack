@@ -1,6 +1,12 @@
 // Package config reads runtime settings from the environment.
 package config
 
+import (
+	"net"
+	"net/url"
+	"strings"
+)
+
 // Config holds everything the server needs to start.
 type Config struct {
 	Addr      string // listen address, e.g. ":8080"
@@ -49,4 +55,21 @@ func or(v, fallback string) string {
 		return fallback
 	}
 	return v
+}
+
+// InsecureCookies reports whether BASE_URL is plain http to a host other than
+// localhost, such as a dev server opened from a phone by IP or .local name.
+// Browsers drop Secure cookies there; they accept them on localhost.
+func (c Config) InsecureCookies() bool {
+	u, err := url.Parse(c.BaseURL)
+	if err != nil || u.Scheme != "http" {
+		return false
+	}
+	switch h := u.Hostname(); {
+	case h == "localhost", strings.HasSuffix(h, ".localhost"):
+		return false
+	default:
+		ip := net.ParseIP(h)
+		return ip == nil || !ip.IsLoopback()
+	}
 }

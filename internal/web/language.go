@@ -23,7 +23,7 @@ func (s *server) withLocale(next http.Handler) http.Handler {
 		if u, ok := currentUser(r.Context()); ok {
 			saved = u.Locale
 		}
-		if c, err := r.Cookie(languageCookie); err == nil {
+		if c, err := s.readCookie(r, languageCookie); err == nil {
 			cookie = c.Value
 		}
 		l := s.I18n.Resolve(saved, cookie, r.Header.Get("Accept-Language"))
@@ -43,10 +43,7 @@ func (s *server) setLanguage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unknown language", http.StatusBadRequest)
 		return
 	}
-	http.SetCookie(w, &http.Cookie{
-		Name: languageCookie, Value: l.Code, Path: "/", MaxAge: 365 * 24 * 60 * 60,
-		HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode,
-	})
+	s.setCookie(w, &http.Cookie{Name: languageCookie, Value: l.Code, MaxAge: 365 * 24 * 60 * 60})
 	if u, ok := currentUser(r.Context()); ok {
 		if err := s.Auth.SetLocale(r.Context(), u.ID, l.Code); err != nil {
 			s.fail(w, r, err)

@@ -34,6 +34,11 @@ func (s *server) invoices(w http.ResponseWriter, r *http.Request) {
   (unlike a JWT).
 - **Cookie:** `__Host-session`, `HttpOnly`, `Secure`, `SameSite=Lax`. The `__Host-` prefix stops subdomains
   and plain-HTTP pages from setting it. Browsers treat `localhost` as secure, so development works too.
+- **Testing from a phone on your network:** browsers drop `Secure` cookies over plain http to anything but
+  `localhost`, so with `BASE_URL=http://192.168.x.x:8080` (or a `.local` name) the app leaves `Secure` and
+  the `__Host-` prefix off, and sign-in and the language picker work. `BASE_URL` is always `https://` in
+  production, where both stay on. Passkeys still need https or `localhost`: browsers allow WebAuthn nowhere
+  else, so test them on the phone through an https tunnel or proxy.
 - **Lifetime:** ends after 7 days idle or 30 days in total. A new token is issued at every sign-in, so a token
   planted before sign-in is useless (no session fixation).
 - **CSRF:** Go's `CrossOriginProtection` rejects cross-origin POSTs, and `SameSite=Lax` is a second layer.
