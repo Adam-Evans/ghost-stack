@@ -3,6 +3,7 @@ package view
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strconv"
 
 	"github.com/Adam-Evans/ghost-stack/internal/cms"
@@ -381,7 +382,7 @@ templ cmsImagePicker(e CMSEditor, b cms.Block) {
 templ cmsUpload(e CMSEditor) {
 	<section aria-labelledby="upload" class="space-y-3 border-t border-border pt-6">
 		<h2 id="upload" class="text-lg font-bold">{ i18n.T(ctx, "Upload an image") }</h2>
-		<form method="post" action={ templ.SafeURL("/admin/cms/media?next=" + e.url()) } enctype="multipart/form-data" class="flex flex-wrap items-end gap-2">
+		<form method="post" action={ templ.SafeURL("/admin/cms/media?next=" + url.QueryEscape(e.url())) } enctype="multipart/form-data" class="flex flex-wrap items-end gap-2">
 			<div class="ui-field">
 				<label for="upload-file" class="ui-label">{ i18n.T(ctx, "JPEG, PNG or WebP, up to %d MB", cms.MaxUpload>>20) }</label>
 				<input id="upload-file" name="image" type="file" accept="image/jpeg,image/png,image/webp" required class="ui-input"/>
