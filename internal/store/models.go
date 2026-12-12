@@ -14,6 +14,16 @@ type CmsLive struct {
 	PageID int64
 }
 
+type CmsMedium struct {
+	Hash       string
+	Format     string
+	Width      int64
+	Height     int64
+	Bytes      int64
+	UploadedBy string
+	CreatedAt  int64
+}
+
 type CmsPage struct {
 	ID                  int64
 	CreatedAt           int64

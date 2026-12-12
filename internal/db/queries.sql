@@ -186,4 +186,14 @@ WHERE l.lang = ? AND l.slug = ?;
 
 -- name: CMSLiveLanguages :many
 SELECT lang, slug FROM cms_live WHERE page_id = ? ORDER BY lang;
+
+-- name: CreateCMSMedia :exec
+INSERT INTO cms_media (hash, format, width, height, bytes, uploaded_by, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (hash) DO NOTHING;
+
+-- name: CMSMedia :one
+SELECT * FROM cms_media WHERE hash = ?;
+
+-- name: ListCMSMedia :many
+SELECT * FROM cms_media ORDER BY created_at DESC, hash LIMIT ?;
 -- cms:end

@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 	"time"
 
@@ -91,6 +92,9 @@ type Store interface {
 	CMSLiveOwner(ctx context.Context, arg store.CMSLiveOwnerParams) (int64, error)
 	CMSLivePage(ctx context.Context, arg store.CMSLivePageParams) (store.CMSLivePageRow, error)
 	CMSLiveLanguages(ctx context.Context, pageID int64) ([]store.CMSLiveLanguagesRow, error)
+	CreateCMSMedia(ctx context.Context, arg store.CreateCMSMediaParams) error
+	CMSMedia(ctx context.Context, hash string) (store.CmsMedium, error)
+	ListCMSMedia(ctx context.Context, limit int64) ([]store.CmsMedium, error)
 }
 
 // InTx runs fn with a Store whose calls make one transaction, committed
@@ -105,16 +109,18 @@ var _ Store = (*store.Queries)(nil)
 type Config struct {
 	Languages []string
 	Reserved  []string
+	MediaDir  string // where uploaded images are kept; empty means no uploads
 	Now       func() time.Time
 }
 
 // Service runs the CMS's use cases over SQLite.
 type Service struct {
-	q    Store
-	inTx InTx
-	cfg  Config
-	now  func() time.Time
-	def  string
+	q     Store
+	inTx  InTx
+	cfg   Config
+	now   func() time.Time
+	def   string
+	media *os.Root
 }
 
 // NewService wires the real SQLite queries.
@@ -142,7 +148,18 @@ func New(st Store, inTx InTx, cfg Config) (*Service, error) {
 	if now == nil {
 		now = time.Now
 	}
-	return &Service{q: st, inTx: inTx, cfg: cfg, now: now, def: cfg.Languages[0]}, nil
+	s := &Service{q: st, inTx: inTx, cfg: cfg, now: now, def: cfg.Languages[0]}
+	if cfg.MediaDir != "" {
+		if err := os.MkdirAll(cfg.MediaDir, 0o755); err != nil {
+			return nil, fmt.Errorf("cms: media folder: %w", err)
+		}
+		root, err := os.OpenRoot(cfg.MediaDir)
+		if err != nil {
+			return nil, fmt.Errorf("cms: media folder: %w", err)
+		}
+		s.media = root
+	}
+	return s, nil
 }
 
 // Languages are the codes pages are worded in, default first.
@@ -232,6 +249,15 @@ func (s *Service) check(ctx context.Context, q Store, pageID int64, doc Doc) (st
 	raw, err := encode(doc, s.cfg.Languages)
 	if err != nil {
 		return "", err
+	}
+	for _, b := range doc.Blocks {
+		for name, hash := range b.Media {
+			if _, err := q.CMSMedia(ctx, hash); errors.Is(err, sql.ErrNoRows) {
+				return "", invalid(i18n.Mark("%s isn't an uploaded image."), name)
+			} else if err != nil {
+				return "", err
+			}
+		}
 	}
 	for _, code := range s.cfg.Languages {
 		slug := doc.Slug[code]

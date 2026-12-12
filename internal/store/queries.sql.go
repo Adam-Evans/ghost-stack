@@ -84,6 +84,25 @@ func (q *Queries) CMSLivePage(ctx context.Context, arg CMSLivePageParams) (CMSLi
 	return i, err
 }
 
+const cMSMedia = `-- name: CMSMedia :one
+SELECT hash, format, width, height, bytes, uploaded_by, created_at FROM cms_media WHERE hash = ?
+`
+
+func (q *Queries) CMSMedia(ctx context.Context, hash string) (CmsMedium, error) {
+	row := q.db.QueryRowContext(ctx, cMSMedia, hash)
+	var i CmsMedium
+	err := row.Scan(
+		&i.Hash,
+		&i.Format,
+		&i.Width,
+		&i.Height,
+		&i.Bytes,
+		&i.UploadedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const cMSPageExists = `-- name: CMSPageExists :one
 SELECT count(*) FROM cms_pages WHERE id = ?
 `
@@ -283,6 +302,34 @@ type CreateCMSLiveParams struct {
 
 func (q *Queries) CreateCMSLive(ctx context.Context, arg CreateCMSLiveParams) error {
 	_, err := q.db.ExecContext(ctx, createCMSLive, arg.Lang, arg.Slug, arg.PageID)
+	return err
+}
+
+const createCMSMedia = `-- name: CreateCMSMedia :exec
+INSERT INTO cms_media (hash, format, width, height, bytes, uploaded_by, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (hash) DO NOTHING
+`
+
+type CreateCMSMediaParams struct {
+	Hash       string
+	Format     string
+	Width      int64
+	Height     int64
+	Bytes      int64
+	UploadedBy string
+	CreatedAt  int64
+}
+
+func (q *Queries) CreateCMSMedia(ctx context.Context, arg CreateCMSMediaParams) error {
+	_, err := q.db.ExecContext(ctx, createCMSMedia,
+		arg.Hash,
+		arg.Format,
+		arg.Width,
+		arg.Height,
+		arg.Bytes,
+		arg.UploadedBy,
+		arg.CreatedAt,
+	)
 	return err
 }
 
@@ -712,6 +759,41 @@ func (q *Queries) LatestCMSRevision(ctx context.Context, pageID int64) (CmsRevis
 		&i.Doc,
 	)
 	return i, err
+}
+
+const listCMSMedia = `-- name: ListCMSMedia :many
+SELECT hash, format, width, height, bytes, uploaded_by, created_at FROM cms_media ORDER BY created_at DESC, hash LIMIT ?
+`
+
+func (q *Queries) ListCMSMedia(ctx context.Context, limit int64) ([]CmsMedium, error) {
+	rows, err := q.db.QueryContext(ctx, listCMSMedia, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CmsMedium
+	for rows.Next() {
+		var i CmsMedium
+		if err := rows.Scan(
+			&i.Hash,
+			&i.Format,
+			&i.Width,
+			&i.Height,
+			&i.Bytes,
+			&i.UploadedBy,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listPasskeys = `-- name: ListPasskeys :many

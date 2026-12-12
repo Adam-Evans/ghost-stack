@@ -17,6 +17,7 @@ availability, move to Postgres with [postgres.md](postgres.md).
 |---|---|---|
 | `ADDR` | `:8080` | Listen address |
 | `DB_PATH` | `data/app.db` (`/data/app.db` in the image) | The folder is created if missing. Put it on persistent storage. |
+| `MEDIA_DIR` | `media` beside the database (`/data/media` in the image) | Images uploaded to the CMS. Same volume as the database; back it up too (below). |
 | `DEV` | unset | `true` serves assets from disk and logs as text. Never set it in production. |
 | `APP_ENV` | `production` | Names the environment in Sentry and traces |
 | `SENTRY_DSN` | unset | Report 500s and panics to Sentry ([observability.md](observability.md)) |
@@ -166,6 +167,20 @@ child process, so the restore and the app use the same user and volume, with no 
 **Cost (estimates, Dec 2026; check current prices):** a small app's backup is a few hundred MB. That fits
 Cloudflare R2's free tier (10 GB) or costs cents on Backblaze B2 or AWS S3. Hetzner Object Storage is a flat
 monthly fee that covers far more.
+
+### Uploaded images
+
+Litestream copies the database only. CMS images live as files in `MEDIA_DIR` (`/data/media`, on the same
+volume), so back that folder up as well. Each file is named by the hash of its content and never changes, so
+an incremental copy is always safe and cheap:
+
+- **Volume snapshots** from your host (Hetzner, DigitalOcean, EBS) cover the database and images together.
+- **Or a timer** that copies new files to the bucket Litestream uses, for example
+  `rclone copy /data/media remote:my-bucket/app-media` every few minutes. Use `copy`, not `sync`, so a deleted
+  or empty folder never deletes the backup.
+
+To restore, put the files back in `MEDIA_DIR` before starting the app. An image whose file is missing shows its
+alt text, and the rest of the page still works.
 
 ### Restore drill
 
