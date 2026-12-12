@@ -1,6 +1,7 @@
 package view
 
 import (
+	"context"
 	"fmt"
 	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"github.com/Adam-Evans/ghost-stack/internal/ui"
@@ -125,7 +126,7 @@ templ TrafficFeed(f traffic.Feed) {
 		<ol class="space-y-2">
 			for _, e := range f.Events {
 				<li class="flex items-start gap-3 rounded-lg bg-canvas px-3 py-2 ring-1 ring-border">
-					<span class={ "mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase", kindClass(e.Kind) }>{ e.Kind }</span>
+					<span class={ "mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase", kindClass(e.Kind) }>{ kindLabel(ctx, e.Kind) }</span>
 					<span class="min-w-0 flex-1 text-sm wrap-break-word" translate="no">{ e.Text }</span>
 					<time datetime={ e.At.Format(time.RFC3339) } class="shrink-0 font-mono text-xs text-fg-subtle">{ e.At.Format("15:04:05") }</time>
 				</li>
@@ -136,6 +137,19 @@ templ TrafficFeed(f traffic.Feed) {
 		@ui.Rich("The browser asks every 2 s and sends the version it holds (%[1]s). When nothing changed, the server answers %[2]s with no body and htmx swaps nothing.",
 			ui.Code(f.Version), ui.Code("304"))
 	</p>
+}
+
+func kindLabel(ctx context.Context, kind string) string {
+	switch kind {
+	case "alert":
+		return i18n.T(ctx, "alert")
+	case "recover":
+		return i18n.T(ctx, "recover")
+	case "scale":
+		return i18n.T(ctx, "scale")
+	default:
+		return i18n.T(ctx, "deploy")
+	}
 }
 
 func kindClass(kind string) string {
