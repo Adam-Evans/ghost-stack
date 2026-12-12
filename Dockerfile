@@ -28,7 +28,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     mkdir -p /out/data
 
 # distroless/static: no shell, no package manager, runs as uid 65532.
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian12:nonroot AS app
 COPY --from=build /out/app /app
 COPY --from=build --chown=nonroot:nonroot /out/data /data
 ENV ADDR=:8080 DB_PATH=/data/app.db
@@ -36,3 +36,15 @@ EXPOSE 8080
 VOLUME /data
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s CMD ["/app", "healthcheck"]
 ENTRYPOINT ["/app"]
+
+# docker build --target litestream: the app plus continuous backups. Litestream
+# restores an empty volume, then runs the app as its child and replicates every
+# write. It adds 52 MB, so it's a separate image rather than part of every build.
+FROM litestream/litestream:0.5.20 AS litestream-bin
+FROM app AS litestream
+COPY --from=litestream-bin /usr/local/bin/litestream /litestream
+COPY deploy/litestream.yml /etc/litestream.yml
+ENTRYPOINT ["/litestream", "replicate", "-config", "/etc/litestream.yml", "-exec", "/app"]
+
+# The default target: the plain app.
+FROM app

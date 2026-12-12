@@ -46,7 +46,7 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 | Server | Go stdlib `net/http`: method routing, `CrossOriginProtection` (CSRF without tokens), `log/slog` |
 | UI | [templ](https://templ.guide) components + [htmx 4](https://four.htmx.org) (vendored) + `hx-sse` |
 | Styles | [Tailwind v4](https://tailwindcss.com) standalone CLI: config lives in CSS, no `node_modules` |
-| Data | SQLite via pure-Go `modernc.org/sqlite`, [sqlc](https://sqlc.dev) for typed queries, [goose](https://github.com/pressly/goose) migrations embedded |
+| Data | SQLite via pure-Go `modernc.org/sqlite`, [sqlc](https://sqlc.dev) for typed queries, [goose](https://github.com/pressly/goose) migrations embedded, [Litestream](https://litestream.io) continuous backups (opt-in `-litestream` image) |
 | API | Spec-first OpenAPI 3.1 with [ogen](https://ogen.dev): generated routing, validation and client |
 | Jobs | Background jobs in SQLite: enqueue inside a transaction, retries with backoff, schedules, clean shutdown |
 | Live | In-process event broker → SSE → `<hx-partial>` swaps; polling with `hx-ptag` 304s |

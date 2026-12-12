@@ -3,10 +3,15 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: app
 resources: [namespace.yaml, ../../base]
+# Continuous backups; needs the litestream Secret. Remove this line to run without.
+components: [../../components/litestream]
 images:
   - name: app
     newName: ghcr.io/adam-evans/ghost-stack
     newTag: latest
+  - name: app-litestream
+    newName: ghcr.io/adam-evans/ghost-stack
+    newTag: latest-litestream
 patches:
   - target: { kind: Ingress, name: app }
     patch: |

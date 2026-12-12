@@ -101,7 +101,7 @@ the new schema. So make each release's migration work with the previous release'
 - **Add** columns and tables freely (nullable, or with defaults).
 - **Rename or drop** in two releases: first stop using the old name (expand), then remove it once nothing reads
   it (contract).
-- **Back up** before a release with a risky migration (`sqlite3 … ".backup …"`, or check Litestream is current).
+- **Back up** before a release with a risky migration: check Litestream is current, or take a `sqlite3 … ".backup …"` snapshot.
 
 ## Rollback, in short
 
