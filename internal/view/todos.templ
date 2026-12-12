@@ -17,7 +17,7 @@ templ Todos(s TodoState) {
 	@Layout("GHOST · todos") {
 		<main id="main" class="mx-auto max-w-xl px-6 py-16">
 			<header class="mb-10">
-				<a href="/" class="text-xs text-fg-muted hover:text-accent">← Welcome</a>
+				<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> Welcome</a>
 				<h1 class="mt-3 text-4xl font-black tracking-tight text-accent">GHOST</h1>
 				<p class="mt-2 text-sm text-fg-muted">Go · HTMX · One binary · SQLite · Templ + Tailwind</p>
 			</header>
@@ -86,7 +86,7 @@ templ TodoItem(t todo.Todo) {
 		<form method="post" action={ templ.URL(fmt.Sprintf("/todos/%d/toggle", t.ID)) } hx-post={ fmt.Sprintf("/todos/%d/toggle", t.ID) } hx-swap="none" class="flex-1">
 			<button
 				aria-pressed={ fmt.Sprint(t.Done) }
-				class="flex w-full items-center gap-3 text-left"
+				class="flex w-full items-center gap-3 text-start"
 			>
 				<span class={ "grid size-5 shrink-0 place-items-center rounded border text-xs", templ.KV("border-primary bg-primary text-primary-fg", t.Done), templ.KV("border-border-strong", !t.Done) }>
 					if t.Done {

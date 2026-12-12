@@ -156,7 +156,7 @@ func (q *Queries) CreateTodo(ctx context.Context, title string) (Todo, error) {
 
 const createUser = `-- name: CreateUser :one
 
-INSERT INTO users (email, password_hash, webauthn_id, created_at) VALUES (?, ?, ?, ?) RETURNING id, email, password_hash, webauthn_id, created_at
+INSERT INTO users (email, password_hash, webauthn_id, created_at) VALUES (?, ?, ?, ?) RETURNING id, email, password_hash, webauthn_id, created_at, locale
 `
 
 type CreateUserParams struct {
@@ -181,6 +181,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.PasswordHash,
 		&i.WebauthnID,
 		&i.CreatedAt,
+		&i.Locale,
 	)
 	return i, err
 }
@@ -561,7 +562,7 @@ func (q *Queries) SQLiteVersion(ctx context.Context) (string, error) {
 }
 
 const sessionUser = `-- name: SessionUser :one
-SELECT sessions.created_at, sessions.seen_at, users.id, users.email, users.password_hash, users.webauthn_id, users.created_at
+SELECT sessions.created_at, sessions.seen_at, users.id, users.email, users.password_hash, users.webauthn_id, users.created_at, users.locale
 FROM sessions JOIN users ON users.id = sessions.user_id
 WHERE sessions.token_hash = ?
 `
@@ -583,6 +584,7 @@ func (q *Queries) SessionUser(ctx context.Context, tokenHash []byte) (SessionUse
 		&i.User.PasswordHash,
 		&i.User.WebauthnID,
 		&i.User.CreatedAt,
+		&i.User.Locale,
 	)
 	return i, err
 }
@@ -598,6 +600,20 @@ type SetPasswordHashParams struct {
 
 func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams) error {
 	_, err := q.db.ExecContext(ctx, setPasswordHash, arg.PasswordHash, arg.ID)
+	return err
+}
+
+const setUserLocale = `-- name: SetUserLocale :exec
+UPDATE users SET locale = ? WHERE id = ?
+`
+
+type SetUserLocaleParams struct {
+	Locale string
+	ID     int64
+}
+
+func (q *Queries) SetUserLocale(ctx context.Context, arg SetUserLocaleParams) error {
+	_, err := q.db.ExecContext(ctx, setUserLocale, arg.Locale, arg.ID)
 	return err
 }
 
@@ -658,7 +674,7 @@ func (q *Queries) UseLoginToken(ctx context.Context, arg UseLoginTokenParams) (i
 }
 
 const userByEmail = `-- name: UserByEmail :one
-SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE email = ?
+SELECT id, email, password_hash, webauthn_id, created_at, locale FROM users WHERE email = ?
 `
 
 func (q *Queries) UserByEmail(ctx context.Context, email string) (User, error) {
@@ -670,12 +686,13 @@ func (q *Queries) UserByEmail(ctx context.Context, email string) (User, error) {
 		&i.PasswordHash,
 		&i.WebauthnID,
 		&i.CreatedAt,
+		&i.Locale,
 	)
 	return i, err
 }
 
 const userByID = `-- name: UserByID :one
-SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE id = ?
+SELECT id, email, password_hash, webauthn_id, created_at, locale FROM users WHERE id = ?
 `
 
 func (q *Queries) UserByID(ctx context.Context, id int64) (User, error) {
@@ -687,12 +704,13 @@ func (q *Queries) UserByID(ctx context.Context, id int64) (User, error) {
 		&i.PasswordHash,
 		&i.WebauthnID,
 		&i.CreatedAt,
+		&i.Locale,
 	)
 	return i, err
 }
 
 const userByWebAuthnID = `-- name: UserByWebAuthnID :one
-SELECT id, email, password_hash, webauthn_id, created_at FROM users WHERE webauthn_id = ?
+SELECT id, email, password_hash, webauthn_id, created_at, locale FROM users WHERE webauthn_id = ?
 `
 
 func (q *Queries) UserByWebAuthnID(ctx context.Context, webauthnID []byte) (User, error) {
@@ -704,6 +722,7 @@ func (q *Queries) UserByWebAuthnID(ctx context.Context, webauthnID []byte) (User
 		&i.PasswordHash,
 		&i.WebauthnID,
 		&i.CreatedAt,
+		&i.Locale,
 	)
 	return i, err
 }

@@ -42,7 +42,7 @@ templ Ops(p OpsPage) {
 			<div id="ops-live" hx-sse:connect="/ops/stream" hx-swap="none" class="mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6">
 				<header class="flex flex-wrap items-center justify-between gap-4">
 					<div class="flex flex-wrap items-center gap-3">
-						<a href="/" class="text-xs text-fg-muted hover:text-accent">← Welcome</a>
+						<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> Welcome</a>
 						<h1 class="text-2xl font-black tracking-tight text-accent">Operations console</h1>
 						<span class="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning ring-1 ring-warning/30">simulated</span>
 					</div>
@@ -185,9 +185,9 @@ templ opsCounts(f ops.Filter, counts ops.Counts) {
 }
 
 templ statusTab(value, label string, n int, checked bool) {
-	<label class="cursor-pointer border-r border-border px-2.5 py-1.5 last:border-r-0 has-[:checked]:bg-primary/25 has-[:checked]:text-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus text-fg-muted hover:text-fg">
+	<label class="cursor-pointer border-e border-border px-2.5 py-1.5 last:border-e-0 has-[:checked]:bg-primary/25 has-[:checked]:text-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus text-fg-muted hover:text-fg">
 		<input type="radio" name="status" value={ value } checked?={ checked } class="sr-only"/>
-		{ label } <span class="ml-1 font-mono tabular-nums">{ fmt.Sprint(n) }</span>
+		{ label } <span class="ms-1 font-mono tabular-nums">{ fmt.Sprint(n) }</span>
 	</label>
 }
 
@@ -331,7 +331,7 @@ templ OpsTeam(team []ops.Member) {
 							<span class={ "h-2.5 w-1.5 rounded-sm", templ.KV("bg-fg/10", i >= m.Active), templ.KV("bg-accent", i < m.Active && m.Active < 4), templ.KV("bg-warning", i < m.Active && m.Active >= 4) }></span>
 						}
 					</span>
-					<span class="w-4 text-right font-mono text-xs text-fg-muted tabular-nums" aria-hidden="true">{ fmt.Sprint(m.Active) }</span>
+					<span class="w-4 text-end font-mono text-xs text-fg-muted tabular-nums" aria-hidden="true">{ fmt.Sprint(m.Active) }</span>
 				</li>
 			}
 		</ul>
@@ -372,9 +372,9 @@ templ OpsLoad(load []ops.LoadPoint) {
 		<div class="flex items-center justify-between">
 			<h2 id="ops-load-title" class="text-lg font-bold">Queue, last 40 s</h2>
 			<p class="flex gap-3 text-[11px] text-fg-muted">
-				<span><span class="mr-1 inline-block size-2 rounded-sm bg-accent"></span>running</span>
-				<span><span class="mr-1 inline-block size-2 rounded-sm bg-info"></span>queued</span>
-				<span><span class="mr-1 inline-block size-2 rounded-sm bg-danger"></span>blocked</span>
+				<span><span class="me-1 inline-block size-2 rounded-sm bg-accent"></span>running</span>
+				<span><span class="me-1 inline-block size-2 rounded-sm bg-info"></span>queued</span>
+				<span><span class="me-1 inline-block size-2 rounded-sm bg-danger"></span>blocked</span>
 			</p>
 		</div>
 		<svg viewBox="0 0 400 140" preserveAspectRatio="none" role="img" aria-label="Running, queued and blocked tasks over the last 40 seconds" class="mt-3 h-36 w-full">

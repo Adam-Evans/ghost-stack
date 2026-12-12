@@ -1,5 +1,7 @@
 package ui
 
+import "github.com/Adam-Evans/ghost-stack/internal/i18n"
+
 // Button is a <button>, or a link styled as one when Href is set.
 templ Button(b ButtonProps) {
 	if b.Href != "" {
@@ -63,7 +65,13 @@ templ Select(c Control, options []Option, selected string) {
 		@label(c)
 		<select id={ c.id() } name={ c.Name } class="ui-input" required?={ c.Required } disabled?={ c.Disabled } { c.aria()... } { c.Attrs... }>
 			for _, o := range options {
-				<option value={ o.Value } selected?={ o.Value == selected }>{ o.Label }</option>
+				<option
+					value={ o.Value }
+					if o.Lang != "" {
+						lang={ o.Lang }
+					}
+					selected?={ o.Value == selected }
+				>{ o.Label }</option>
 			}
 		</select>
 		@messages(c)
@@ -164,7 +172,7 @@ templ Alert(p AlertProps) {
 			<label class="ui-dismiss-label">
 				<input type="checkbox" class="ui-dismiss sr-only"/>
 				<span aria-hidden="true">✕</span>
-				<span class="sr-only">Dismiss</span>
+				<span class="sr-only">{ i18n.T(ctx, "Dismiss") }</span>
 			</label>
 		}
 	</div>
@@ -204,7 +212,7 @@ templ Modal(p ModalProps) {
 	<dialog id={ p.ID } class={ join("ui-modal", p.Class) } aria-labelledby={ p.ID + "-title" } closedby="any" { p.Attrs... }>
 		<div class="ui-modal-header">
 			<h2 id={ p.ID + "-title" } class="ui-modal-title">{ p.Title }</h2>
-			<button type="button" commandfor={ p.ID } command="close" class="ui-btn ui-btn-ghost ui-btn-sm" aria-label="Close">✕</button>
+			<button type="button" commandfor={ p.ID } command="close" class="ui-btn ui-btn-ghost ui-btn-sm" aria-label={ i18n.T(ctx, "Close") }>✕</button>
 		</div>
 		<div id={ p.ID + "-body" } class="ui-modal-body">
 			{ children... }
@@ -215,4 +223,24 @@ templ Modal(p ModalProps) {
 			</div>
 		}
 	</dialog>
+}
+
+// LanguagePicker switches the page's language. It posts the choice and comes
+// back to the page at back, so it works with JavaScript off. Changing the select doesn't
+// submit by itself: a page that changed under someone still choosing would
+// break WCAG 3.2.2. Give each option its Lang, so screen readers say "Español"
+// in Spanish.
+templ LanguagePicker(action, back string, options []Option, current string) {
+	<form method="post" action={ templ.SafeURL(action) } hx-boost="false" class="ui-language-picker">
+		<input type="hidden" name="next" value={ back }/>
+		<label for="ui-language">{ i18n.T(ctx, "Language") }</label>
+		<select id="ui-language" name="lang" class="ui-input">
+			for _, o := range options {
+				<option value={ o.Value } lang={ o.Lang } selected?={ o.Value == current }>{ o.Label }</option>
+			}
+		</select>
+		@Button(ButtonProps{Variant: Secondary, Size: Small}) {
+			{ i18n.T(ctx, "Change") }
+		}
+	</form>
 }

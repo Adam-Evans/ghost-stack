@@ -47,7 +47,7 @@ func UIGallery(tab string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"ui-themed mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Home</a><h1 class=\"mt-2 font-display text-3xl font-black tracking-tight text-accent\">UI kit</h1><p class=\"mt-2 max-w-2xl text-fg-muted\">Components from <code class=\"font-mono text-accent\">internal/ui</code>. Their look comes only from <code class=\"font-mono text-accent\">styles/theme.css</code>: change it and everything here, and every page built from these, changes with it.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"ui-themed mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\"><span class=\"ui-flip-rtl\" aria-hidden=\"true\">←</span> Home</a><h1 class=\"mt-2 font-display text-3xl font-black tracking-tight text-accent\">UI kit</h1><p class=\"mt-2 max-w-2xl text-fg-muted\">Components from <code class=\"font-mono text-accent\">internal/ui</code>. Their look comes only from <code class=\"font-mono text-accent\">styles/theme.css</code>: change it and everything here, and every page built from these, changes with it.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -834,7 +834,7 @@ func kitFeedback(p string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<span class=\"ml-2 text-fg-muted\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<span class=\"ms-2 text-fg-muted\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1368,7 +1368,7 @@ func kitLayout(p string) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, "<table class=\"w-max min-w-full text-left text-sm\"><thead class=\"text-xs text-fg-muted\"><tr>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, "<table class=\"w-max min-w-full text-start text-sm\"><thead class=\"text-xs text-fg-muted\"><tr>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

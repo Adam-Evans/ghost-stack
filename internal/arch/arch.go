@@ -37,7 +37,7 @@ var Layers = []Layer{
 		Path: "internal/web", Tier: "Transport",
 		Role: "Routes, handlers and middleware. Turns HTTP into feature calls and feature results into HTML.",
 		MayImport: []string{
-			"internal/view", "internal/ui", "internal/arch", "internal/obs", "internal/auth", "assets",
+			"internal/view", "internal/ui", "internal/arch", "internal/obs", "internal/auth", "internal/i18n", "assets",
 			// demo:start
 			"internal/todo", "internal/traffic", "internal/ops",
 			// demo:end
@@ -71,7 +71,7 @@ var Layers = []Layer{
 		Path: "internal/view", Tier: "Presentation",
 		Role: "templ components: full pages and the fragments htmx swaps. Renders data; never fetches it.",
 		MayImport: []string{
-			"internal/arch", "internal/auth", "internal/ui",
+			"internal/arch", "internal/auth", "internal/ui", "internal/i18n",
 			// demo:start
 			"internal/todo", "internal/traffic", "internal/ops",
 			// demo:end
@@ -83,7 +83,8 @@ var Layers = []Layer{
 	},
 	{
 		Path: "internal/ui", Tier: "Presentation",
-		Role: "The component kit: buttons, forms, modals, tables and more. Looks come only from styles/theme.css and styles/ui.css.",
+		Role:      "The component kit: buttons, forms, modals, tables and more. Looks come only from styles/theme.css and styles/ui.css.",
+		MayImport: []string{"internal/i18n"},
 		Forbidden: map[string]string{
 			"net/http":     "components render what they are given; requests are handled in internal/web",
 			"database/sql": whyNoSQL,
@@ -165,6 +166,14 @@ var Layers = []Layer{
 	{
 		Path: "internal/config", Tier: "Foundation",
 		Role: "Reads settings from the environment.",
+	},
+	{
+		Path: "internal/i18n", Tier: "Foundation",
+		Role: "Translations: message catalogues per language, picking the reader's language, and formatting numbers and dates for it.",
+		Forbidden: map[string]string{
+			"net/http":     "it resolves from plain strings; reading headers and cookies belongs in internal/web",
+			"database/sql": whyNoSQL,
+		},
 	},
 	{
 		Path: "internal/arch", Tier: "Foundation",

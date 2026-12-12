@@ -35,6 +35,9 @@ SELECT * FROM users WHERE webauthn_id = ?;
 -- name: SetPasswordHash :exec
 UPDATE users SET password_hash = ? WHERE id = ?;
 
+-- name: SetUserLocale :exec
+UPDATE users SET locale = ? WHERE id = ?;
+
 -- name: CreateSession :exec
 INSERT INTO sessions (token_hash, user_id, created_at, seen_at, user_agent) VALUES (?, ?, ?, ?, ?);
 

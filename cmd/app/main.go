@@ -19,6 +19,7 @@ import (
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
 	"github.com/Adam-Evans/ghost-stack/internal/config"
 	"github.com/Adam-Evans/ghost-stack/internal/db"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"github.com/Adam-Evans/ghost-stack/internal/jobs"
 	"github.com/Adam-Evans/ghost-stack/internal/mail"
 	"github.com/Adam-Evans/ghost-stack/internal/obs"
@@ -104,11 +105,17 @@ func run(ctx context.Context, getenv func(string) string) error {
 		return err
 	}
 
+	catalog, err := i18n.New(cfg.PseudoLocales)
+	if err != nil {
+		return err
+	}
+
 	deps := web.Deps{
 		Assets:     a,
 		Log:        log,
 		Health:     conn.PingContext,
 		Auth:       authSvc,
+		I18n:       catalog,
 		TrustProxy: cfg.TrustProxy,
 	}
 	apiDeps := api.Deps{Version: version, Log: log, Health: conn.PingContext}

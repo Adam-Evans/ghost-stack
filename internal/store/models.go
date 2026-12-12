@@ -63,4 +63,5 @@ type User struct {
 	PasswordHash sql.NullString
 	WebauthnID   []byte
 	CreatedAt    int64
+	Locale       string
 }

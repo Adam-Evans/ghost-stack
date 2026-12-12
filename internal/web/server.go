@@ -16,6 +16,7 @@ import (
 
 	"github.com/Adam-Evans/ghost-stack/assets"
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"github.com/Adam-Evans/ghost-stack/internal/obs"
 
 	// demo:start
@@ -33,6 +34,7 @@ type Deps struct {
 	Health func(context.Context) error // nil error means ready to serve
 	API    http.Handler                // the JSON API from internal/api, mounted at /api/
 	Auth   *auth.Service               // accounts and sessions
+	I18n   *i18n.Catalog               // languages on offer; nil means English and Spanish
 	// TrustProxy reads the client address from X-Forwarded-For; set it only
 	// behind a reverse proxy that sets that header (Caddy, nginx, an ingress).
 	TrustProxy bool
@@ -49,6 +51,13 @@ type server struct{ Deps }
 
 // New returns the full HTTP handler: routes plus middleware.
 func New(d Deps) http.Handler {
+	if d.I18n == nil {
+		c, err := i18n.New(false)
+		if err != nil {
+			panic(err) // the catalogues are embedded, and their own tests load them
+		}
+		d.I18n = c
+	}
 	s := &server{Deps: d}
 
 	mux := http.NewServeMux()
@@ -66,6 +75,7 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("GET /signup", s.signupForm)
 	mux.HandleFunc("POST /signup", s.signup)
 	mux.HandleFunc("POST /logout", s.logout)
+	mux.HandleFunc("POST /language", s.setLanguage)
 	mux.HandleFunc("GET /account", s.requireUser(s.account))
 	mux.HandleFunc("POST /account/password", s.requireUser(s.setPassword))
 	mux.HandleFunc("POST /account/sessions/end-others", s.requireUser(s.endOtherSessions))
@@ -117,6 +127,7 @@ func New(d Deps) http.Handler {
 	h = s.styleErrors(h)
 	h = withFlash(h)
 	h = withAssets(d.Assets, h)
+	h = s.withLocale(h)
 	h = s.withSession(h)
 	h = http.NewCrossOriginProtection().Handler(h)
 	h = securityHeaders(h)

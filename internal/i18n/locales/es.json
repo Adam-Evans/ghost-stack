@@ -1,0 +1,38 @@
+{
+  "_name": "Español",
+  "_note": "Machine-translated; needs review by a native speaker before launch.",
+
+  "Jan": "ene", "Feb": "feb", "Mar": "mar", "Apr": "abr", "May": "may", "Jun": "jun",
+  "Jul": "jul", "Aug": "ago", "Sep": "sept", "Oct": "oct", "Nov": "nov", "Dec": "dic",
+  "%[1]d %[2]s %[3]s": "%[1]d %[2]s %[3]s",
+  "%[1]s%[2]s": "%[2]s %[1]s",
+
+  "Skip to content": "Saltar al contenido",
+  "Account": "Cuenta",
+  "Language": "Idioma",
+  "Change": "Cambiar",
+  "Sign in": "Iniciar sesión",
+  "Sign out": "Cerrar sesión",
+  "Create account": "Crear cuenta",
+
+  "Breadcrumb": "Ruta de navegación",
+  "Main": "Principal",
+  "Menu": "Menú",
+  "Dismiss": "Descartar",
+  "Close": "Cerrar",
+  "Scrolling content": "Contenido desplazable",
+  "%s (scrolls)": "%s (desplazable)",
+  "Pictures": "Imágenes",
+  "Previous": "Anterior",
+  "Next": "Siguiente",
+  "Back to gallery": "Volver a la galería",
+
+  "Search": "Buscar",
+  "Loading": "Cargando",
+  "Details": "Detalles",
+  "Actions": "Acciones",
+  "More about %s": "Más sobre %s",
+  "No results": "Sin resultados",
+  "%[1]d–%[2]d of %[3]d": "%[1]d–%[2]d de %[3]d",
+  "Page %[1]d of %[2]d": "Página %[1]d de %[2]d"
+}

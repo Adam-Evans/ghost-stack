@@ -78,6 +78,7 @@ type Store interface {
 	UserByEmail(context.Context, string) (store.User, error)
 	UserByWebAuthnID(context.Context, []byte) (store.User, error)
 	SetPasswordHash(context.Context, store.SetPasswordHashParams) error
+	SetUserLocale(context.Context, store.SetUserLocaleParams) error
 	CreateSession(context.Context, store.CreateSessionParams) error
 	SessionUser(context.Context, []byte) (store.SessionUserRow, error)
 	TouchSession(context.Context, store.TouchSessionParams) error
@@ -103,6 +104,7 @@ type User struct {
 	ID          int64
 	Email       string
 	HasPassword bool
+	Locale      string // a language code the user chose, or "" for none
 }
 
 // Service runs identity use cases.
@@ -216,6 +218,12 @@ func (s *Service) SetPassword(ctx context.Context, userID int64, password string
 	return s.q.SetPasswordHash(ctx, store.SetPasswordHashParams{
 		ID: userID, PasswordHash: sql.NullString{String: hashPassword(password), Valid: true},
 	})
+}
+
+// SetLocale saves the language a user chose. The caller checks the code is
+// one the app offers.
+func (s *Service) SetLocale(ctx context.Context, userID int64, code string) error {
+	return s.q.SetUserLocale(ctx, store.SetUserLocaleParams{ID: userID, Locale: code})
 }
 
 // StartSession signs the user in and returns the token for their cookie.
@@ -384,7 +392,7 @@ func cleanEmail(email string) (string, error) {
 }
 
 func fromRow(r store.User) User {
-	return User{ID: r.ID, Email: r.Email, HasPassword: r.PasswordHash.Valid}
+	return User{ID: r.ID, Email: r.Email, HasPassword: r.PasswordHash.Valid, Locale: r.Locale}
 }
 
 func hashToken(token string) []byte {

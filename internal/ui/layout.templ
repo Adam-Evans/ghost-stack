@@ -1,5 +1,11 @@
 package ui
 
+import (
+	"context"
+
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
+)
+
 // Gap-free layout helpers. Each keeps min-width: 0, so content that can't
 // shrink scrolls inside its own box instead of widening the page.
 
@@ -80,7 +86,7 @@ templ Panel(p PanelProps) {
 		if p.Scroll {
 			// Focusable so the keyboard can scroll it; named apart from the panel
 			// itself, which is already a landmark called p.Title.
-			<div class="ui-panel-body" role="region" aria-label={ scrollLabel(p.Title) } tabindex="0">
+			<div class="ui-panel-body" role="region" aria-label={ scrollLabel(ctx, p.Title) } tabindex="0">
 				{ children... }
 			</div>
 		} else {
@@ -96,11 +102,11 @@ templ Panel(p PanelProps) {
 	</section>
 }
 
-func scrollLabel(title string) string {
+func scrollLabel(ctx context.Context, title string) string {
 	if title == "" {
-		return "Scrolling content"
+		return i18n.T(ctx, "Scrolling content")
 	}
-	return title + " (scrolls)"
+	return i18n.T(ctx, "%s (scrolls)", title)
 }
 
 // Link is one entry in breadcrumbs, a navbar or tabs. Current marks the page
@@ -151,7 +157,7 @@ templ PageHeader(p PageHeaderProps) {
 // Breadcrumbs is the trail from home to this page; the last link is the
 // current page.
 templ Breadcrumbs(links []Link) {
-	<nav aria-label="Breadcrumb" class="ui-breadcrumbs">
+	<nav aria-label={ i18n.T(ctx, "Breadcrumb") } class="ui-breadcrumbs">
 		<ol>
 			for i, l := range links {
 				<li>
@@ -179,7 +185,7 @@ type NavbarProps struct {
 // links fold into a menu that opens without JavaScript.
 templ Navbar(p NavbarProps) {
 	<div class="ui-navbar-wrap">
-		<nav aria-label={ or(p.Label, "Main") } class="ui-navbar">
+		<nav aria-label={ or(p.Label, i18n.T(ctx, "Main")) } class="ui-navbar">
 			if p.Brand != "" {
 				<a href={ templ.URL(or(p.BrandHref, "/")) } class="ui-navbar-brand">{ p.Brand }</a>
 			}
@@ -195,7 +201,7 @@ templ Navbar(p NavbarProps) {
 					@p.Actions
 				}
 				<details class="ui-navbar-menu">
-					<summary class="ui-btn ui-btn-ghost ui-btn-sm">Menu</summary>
+					<summary class="ui-btn ui-btn-ghost ui-btn-sm">{ i18n.T(ctx, "Menu") }</summary>
 					<ul class="ui-navbar-menu-list">
 						for _, l := range p.Links {
 							<li>
@@ -293,7 +299,7 @@ templ Toast(tone Tone) {
 		<label class="ui-dismiss-label">
 			<input type="checkbox" class="ui-dismiss sr-only"/>
 			<span aria-hidden="true">✕</span>
-			<span class="sr-only">Dismiss</span>
+			<span class="sr-only">{ i18n.T(ctx, "Dismiss") }</span>
 		</label>
 	</div>
 }

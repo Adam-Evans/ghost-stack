@@ -51,7 +51,7 @@ func Todos(s TodoState) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"mx-auto max-w-xl px-6 py-16\"><header class=\"mb-10\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\">← Welcome</a><h1 class=\"mt-3 text-4xl font-black tracking-tight text-accent\">GHOST</h1><p class=\"mt-2 text-sm text-fg-muted\">Go · HTMX · One binary · SQLite · Templ + Tailwind</p></header><section hx-sse:connect=\"/todos/stream\" hx-swap=\"none\" class=\"space-y-6\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main id=\"main\" class=\"mx-auto max-w-xl px-6 py-16\"><header class=\"mb-10\"><a href=\"/\" class=\"text-xs text-fg-muted hover:text-accent\"><span class=\"ui-flip-rtl\" aria-hidden=\"true\">←</span> Welcome</a><h1 class=\"mt-3 text-4xl font-black tracking-tight text-accent\">GHOST</h1><p class=\"mt-2 text-sm text-fg-muted\">Go · HTMX · One binary · SQLite · Templ + Tailwind</p></header><section hx-sse:connect=\"/todos/stream\" hx-swap=\"none\" class=\"space-y-6\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -266,7 +266,7 @@ func TodoItem(t todo.Todo) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" class=\"flex w-full items-center gap-3 text-left\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" class=\"flex w-full items-center gap-3 text-start\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -142,6 +142,7 @@ func (c Control) aria() templ.Attributes {
 
 // Option is one choice in a select or radio group.
 type Option struct {
+	Lang         string // the option's own language, when it differs from the page's
 	Value, Label string
 }
 
