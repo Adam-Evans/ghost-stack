@@ -1,0 +1,46 @@
+package view
+
+import "github.com/Adam-Evans/ghost-stack/internal/cms"
+
+// CMSMarkdown renders a CMS Markdown field. Text is escaped by templ; the
+// only markup is the elements below, and links pass templ's URL check on
+// top of cms.SafeHref.
+templ CMSMarkdown(blocks []cms.MDBlock) {
+	for _, b := range blocks {
+		switch b.Kind {
+			case cms.MDHeading3:
+				<h3>@cmsInline(b.Inline)</h3>
+			case cms.MDHeading4:
+				<h4>@cmsInline(b.Inline)</h4>
+			case cms.MDList:
+				<ul>
+					for _, it := range b.Items {
+						<li>@cmsInline(it)</li>
+					}
+				</ul>
+			case cms.MDOrderedList:
+				<ol>
+					for _, it := range b.Items {
+						<li>@cmsInline(it)</li>
+					}
+				</ol>
+			default:
+				<p>@cmsInline(b.Inline)</p>
+		}
+	}
+}
+
+templ cmsInline(runs []cms.Inline) {
+	for _, r := range runs {
+		switch r.Kind {
+			case cms.InlineStrong:
+				<strong>@cmsInline(r.Children)</strong>
+			case cms.InlineEm:
+				<em>@cmsInline(r.Children)</em>
+			case cms.InlineLink:
+				<a href={ templ.URL(r.Href) }>@cmsInline(r.Children)</a>
+			default:
+				{ r.Text }
+		}
+	}
+}

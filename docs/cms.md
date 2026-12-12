@@ -3,8 +3,8 @@
 An optional content system for public pages, built into the app: no hosted service, no SDK, and no HTML from
 editors. The [spec on #43](https://github.com/Adam-Evans/ghost-stack/issues/43) holds the decisions behind it.
 
-**Status:** the core (storage, revisions, publishing) is in `internal/cms`. The editor, public pages and image
-uploads come in #49–#51.
+**Status:** the core (storage, revisions, publishing) and the Markdown subset are in. The editor, public pages
+and image uploads come in #49–#51.
 
 ## How a page is stored
 
@@ -26,3 +26,22 @@ uploads come in #49–#51.
 
 Add an entry to `cms.BlockTypes` with its text fields (plain or Markdown, required or not, maximum length)
 and image fields. Its renderer and form come with the editor and public pages.
+
+## Markdown
+
+Longer text fields (`Markdown` in `cms.BlockTypes`) take a small subset:
+
+| Write | Get |
+|---|---|
+| A blank line | A new paragraph |
+| `### Heading`, `#### Heading` | A subheading (the block's own heading is the h2) |
+| `- item` or `1. item` | A list; indent a line to continue an item |
+| `**bold**`, `*italic*` | Bold, italic |
+| `[text](https://…)` | A link to `http(s):`, `mailto:`, a path on this site (`/about`) or a fragment (`#faq`) |
+| `\*` | A literal `*` (also `\ [ ] ( ) # _ + - . !` and backtick) |
+
+Anything else, HTML included, is shown as text. `cms.ParseMarkdown` returns a tree, not HTML, and
+`view.CMSMarkdown` renders it with templ's escaping, so no markup an editor types reaches the page. A link
+to anything else, `javascript:` and `data:` included, keeps its text and loses the link.
+`FuzzCMSMarkdown` checks that the output only ever holds these elements, with an `href` that `cms.SafeHref`
+allows.

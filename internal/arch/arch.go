@@ -74,6 +74,9 @@ var Layers = []Layer{
 		Role: i18n.Mark("templ components: full pages and the fragments htmx swaps. Renders data; never fetches it."),
 		MayImport: []string{
 			"internal/arch", "internal/auth", "internal/ui", "internal/i18n",
+			// cms:start
+			"internal/cms",
+			// cms:end
 			// demo:start
 			"internal/todo", "internal/traffic", "internal/ops",
 			// demo:end
