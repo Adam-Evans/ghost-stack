@@ -1,0 +1,43 @@
+package ui
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// rawColour matches a Tailwind colour utility that names a palette colour
+// (text-red-300, bg-white, …) or an arbitrary one (bg-[#123], text-[oklch(…)]).
+var rawColour = regexp.MustCompile(`\b(?:bg|text|border(?:-[trblxy])?|ring|ring-offset|fill|stroke|outline|divide|shadow|decoration|accent|caret|placeholder|from|via|to)-(?:(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone|ghost|ink)-\d{2,3}|white|black|\[(?:#|rgb|hsl|oklch|oklab|lab|lch|color)[^\]]*\])\b`)
+
+// TestPagesUseThemeTokens keeps raw colours out of every view and component,
+// so styles/theme.css is the one place that decides how the app looks.
+func TestPagesUseThemeTokens(t *testing.T) {
+	root := "../"
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		name := d.Name()
+		if d.IsDir() || strings.HasSuffix(name, "_templ.go") || strings.HasSuffix(name, "_test.go") ||
+			!(strings.HasSuffix(name, ".templ") || strings.HasSuffix(name, ".go")) {
+			return nil
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for i, line := range strings.Split(string(src), "\n") {
+			for _, m := range rawColour.FindAllString(line, -1) {
+				t.Errorf("%s:%d: %s is a raw colour; use a theme token (text-fg-muted, bg-surface, text-danger, …)", path, i+1, m)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

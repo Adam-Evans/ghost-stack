@@ -55,6 +55,10 @@ type TableProps[T any] struct {
 	Keep   url.Values
 	Search string // the search box's label; empty hides the box
 	Empty  string // shown when no row matches
+	// Attrs go on the table's outer element, e.g. to refresh it live:
+	// hx-get, hx-trigger and hx-include="#<ID>-form, #<ID>-page" (the form
+	// holds the search and filters; #<ID>-page the page being shown).
+	Attrs templ.Attributes
 	// StickyFirst pins the first column while the rest scroll sideways: for
 	// tables people read across, where hiding columns would lose the point.
 	StickyFirst bool
@@ -171,6 +175,7 @@ type tableView struct {
 	Rows                             []tableRow
 	HasActions, StickyFirst          bool
 	Filters                          templ.Component
+	Attrs                            templ.Attributes
 	Query                            TableQuery
 	Total, From, To, Pages           int
 	Prev, Next                       string
@@ -203,7 +208,7 @@ func Table[T any](p TableProps[T]) templ.Component {
 	}
 	v := tableView{
 		ID: p.ID, Caption: p.Caption, Path: p.Path, Search: p.Search, Empty: or(p.Empty, "Nothing matches."),
-		HasActions: p.Actions != nil, StickyFirst: p.StickyFirst, Filters: p.Filters, Query: q,
+		HasActions: p.Actions != nil, StickyFirst: p.StickyFirst, Filters: p.Filters, Attrs: p.Attrs, Query: q,
 		Total: p.Total, Pages: q.pages(p.Total),
 	}
 	if len(p.Rows) > 0 {

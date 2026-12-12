@@ -9,7 +9,7 @@ import (
 var idSafe = strings.NewReplacer(" ", "-", "#", "-", ".", "-", ":", "-", "/", "-", "\"", "-", "'", "-")
 
 templ table(v tableView) {
-	<div id={ v.ID } class={ "ui-table-wrap", templ.KV("ui-table-has-p2", v.HasP2), templ.KV("ui-table-has-p3", v.HasP3) }>
+	<div id={ v.ID } class={ "ui-table-wrap", templ.KV("ui-table-has-p2", v.HasP2), templ.KV("ui-table-has-p3", v.HasP3) } { v.Attrs... }>
 		<form
 			id={ v.ID + "-form" }
 			method="get"
@@ -24,7 +24,8 @@ templ table(v tableView) {
 			hx-indicator={ "#" + v.ID + "-busy" }
 		>
 			if v.Search != "" {
-				@TextField(Control{Name: "q", ID: v.ID + "-q", Label: v.Search, HideLabel: true, Attrs: templ.Attributes{"placeholder": v.Search, "autocomplete": "off"}}, "search", v.Query.Search)
+				// hx-morph-skip: a swap that lands while someone is typing must not rewind the box.
+				@TextField(Control{Name: "q", ID: v.ID + "-q", Label: v.Search, HideLabel: true, Attrs: templ.Attributes{"placeholder": v.Search, "autocomplete": "off", "hx-morph-skip": "true"}}, "search", v.Query.Search)
 			}
 			if v.Filters != nil {
 				@v.Filters
@@ -125,6 +126,7 @@ templ table(v tableView) {
 				</tbody>
 			</table>
 		}
+		<input type="hidden" id={ v.ID + "-page" } name="page" value={ strconv.Itoa(v.Query.Page) }/>
 		<nav aria-label={ v.Caption + " pages" } class="ui-pager">
 			<p aria-live="polite">
 				if v.Total == 0 {

@@ -37,7 +37,8 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
    re-runs the tests. The demos stay in this repo as the reference for each pattern.
 2. Build your features. The `ghost-feature` skill (`.claude/skills/ghost-feature`) walks through it:
    migration → query → feature package → handler → view → live updates → API → tests.
-3. Change the colours in `styles/app.css` (`@theme`) and the favicon in `assets/`.
+3. Change the colours, fonts, radii and shadows in `styles/theme.css` (both themes), and the favicon in `assets/`.
+   Every page and component follows; `/ui` shows them all.
 
 ## Stack
 
@@ -90,8 +91,9 @@ internal/db/          migrations, queries.sql, open + migrate
 internal/store/       sqlc output (generated)
 internal/events/      in-process pub/sub for live updates
 assets/               embedded static files (htmx vendored here)
-styles/app.css        Tailwind input
-e2e/                  browser tests: smoke.mjs (any app), auth.mjs (passkeys), demos.mjs
+styles/theme.css      the theme: every colour, font, radius and shadow
+styles/ui.css         the UI kit's component styles (internal/ui)
+e2e/                  browser tests: smoke.mjs (any app), auth.mjs (passkeys), demos.mjs, pages.mjs (every page, both themes)
 deploy/               systemd + Caddy, Compose, Kubernetes (kustomize), Argo CD
 docs/                 architecture, deploy, delivery and performance guides
 .claude/              agent skills, reviewer subagent, permissions
