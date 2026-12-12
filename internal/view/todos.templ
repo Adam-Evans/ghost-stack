@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"github.com/Adam-Evans/ghost-stack/internal/todo"
 )
 
@@ -14,12 +15,12 @@ type TodoState struct {
 }
 
 templ Todos(s TodoState) {
-	@Layout("GHOST · todos") {
+	@Layout(i18n.T(ctx, "GHOST · todos")) {
 		<main id="main" class="mx-auto max-w-xl px-6 py-16">
 			<header class="mb-10">
-				<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> Welcome</a>
-				<h1 class="mt-3 text-4xl font-black tracking-tight text-accent">GHOST</h1>
-				<p class="mt-2 text-sm text-fg-muted">Go · HTMX · One binary · SQLite · Templ + Tailwind</p>
+				<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> { i18n.T(ctx, "Welcome") }</a>
+				<h1 class="mt-3 text-4xl font-black tracking-tight text-accent" translate="no">GHOST</h1>
+				<p class="mt-2 text-sm text-fg-muted" translate="no">Go · HTMX · One binary · SQLite · Templ + Tailwind</p>
 			</header>
 			// One SSE connection per tab. Its events carry <hx-partial> swaps only, so the
 			// section itself never swaps (hx-swap="none").
@@ -28,7 +29,7 @@ templ Todos(s TodoState) {
 				@TodoList(s.Todos)
 				<p class="text-xs text-fg-muted">
 					@OpenCount(s.Todos)
-					· open this page in two tabs and watch them stay in step
+					{ i18n.T(ctx, "· open this page in two tabs and watch them stay in step") }
 				</p>
 			</section>
 		</main>
@@ -45,7 +46,7 @@ templ AddForm(draft, errMsg string) {
 		hx-swap="outerHTML"
 		class="flex flex-wrap gap-2"
 	>
-		<label for="title" class="sr-only">New todo</label>
+		<label for="title" class="sr-only">{ i18n.T(ctx, "New todo") }</label>
 		<input
 			id="title"
 			name="title"
@@ -53,7 +54,7 @@ templ AddForm(draft, errMsg string) {
 			required
 			maxlength="200"
 			autocomplete="off"
-			placeholder="What needs haunting?"
+			placeholder={ i18n.T(ctx, "What needs haunting?") }
 			if errMsg != "" {
 				aria-invalid="true"
 				aria-describedby="title-error"
@@ -61,7 +62,7 @@ templ AddForm(draft, errMsg string) {
 			class="ui-input min-w-0 flex-1"
 		/>
 		<button class="ui-btn ui-btn-primary">
-			Add
+			{ i18n.T(ctx, "Add") }
 			<span class="htmx-indicator" aria-hidden="true">…</span>
 		</button>
 		if errMsg != "" {
@@ -76,7 +77,7 @@ templ TodoList(todos []todo.Todo) {
 			@TodoItem(t)
 		}
 		if len(todos) == 0 {
-			<li class="px-4 py-6 text-center text-sm text-fg-muted">Nothing to do. Suspicious.</li>
+			<li class="px-4 py-6 text-center text-sm text-fg-muted">{ i18n.T(ctx, "Nothing to do. Suspicious.") }</li>
 		}
 	</ul>
 }
@@ -103,7 +104,7 @@ templ TodoItem(t todo.Todo) {
 }
 
 templ OpenCount(todos []todo.Todo) {
-	<span id="open-count">{ fmt.Sprint(countOpen(todos)) } open</span>
+	<span id="open-count">{ i18n.T(ctx, "%d open", countOpen(todos)) }</span>
 }
 
 // Update refreshes every region that shows todos. htmx extracts each

@@ -4,6 +4,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"strings"
 	"unicode/utf8"
 
@@ -32,9 +33,9 @@ var dummyHash = hashPassword("not-a-real-password-just-for-timing")
 func checkPassword(p string) error {
 	switch n := utf8.RuneCountInString(p); {
 	case n < minPasswordLen:
-		return &InvalidError{fmt.Sprintf("Use at least %d characters. A few words in a row works well.", minPasswordLen)}
+		return &InvalidError{Message: i18n.Mark("Use at least %d characters. A few words in a row works well."), Args: []any{minPasswordLen}}
 	case n > maxPasswordLen:
-		return &InvalidError{fmt.Sprintf("Keep it under %d characters.", maxPasswordLen)}
+		return &InvalidError{Message: i18n.Mark("Keep it under %d characters."), Args: []any{maxPasswordLen}}
 	}
 	return nil
 }

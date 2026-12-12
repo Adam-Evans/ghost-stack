@@ -1,8 +1,17 @@
 // Languages: the picker keeps you on your page with JavaScript on and off,
-// the page says which language it is in, and the right-to-left pretend
-// language (ar-XB, on with PSEUDO_LOCALES=true) mirrors the layout.
+// the page says which language it is in, every word on every page comes from
+// the catalogue, and the pretend languages (on with PSEUDO_LOCALES=true) fit
+// and mirror: en-XA is accented and about 40% longer, ar-XB is right to left.
 import assert from 'node:assert/strict';
-import { browser, problems, step, url, watch } from './lib.mjs';
+import { axePage, base, browser, problems, step, untranslated, url, visitors, watch } from './lib.mjs';
+
+async function inLanguage(code, options, name) {
+  const v = await visitors(options, name);
+  for (const p of [v.anon, v.user]) await p.context().addCookies([{ name: 'lang', value: code, url: base }]);
+  return v;
+}
+
+const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
 const lang = (page) => page.evaluate(() => [document.documentElement.lang, document.documentElement.dir]);
 
@@ -47,7 +56,38 @@ try {
   assert.equal(await page.locator('.ui-pager').evaluate((e) => getComputedStyle(e).direction), 'rtl');
   step('the right-to-left pretend language mirrors the account bar and the table');
 
-  assert.deepEqual(problems, [], 'no console errors or CSP violations');
+  const xa = await inLanguage('en-XA', { viewport: { width: 360, height: 740 } }, 'en-XA');
+  for (const p of xa.pages) {
+    const page = xa.at(p);
+    await page.goto(url(p));
+    await page.waitForTimeout(200);
+    assert.deepEqual(await untranslated(page), [], `${p}: text that skipped the catalogue`);
+    const over = await sideways(page);
+    assert.ok(over <= 0, `${p} in en-XA scrolls sideways by ${over}px at 360px`);
+  }
+  step(`every word on ${xa.pages.length} pages comes from the catalogue, and 40% longer text still fits at 360px`);
+
+  const xb = await inLanguage('ar-XB', { viewport: { width: 360, height: 740 } }, 'ar-XB');
+  for (const p of xb.pages) {
+    const page = xb.at(p);
+    await page.goto(url(p));
+    assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
+    const over = await sideways(page);
+    assert.ok(over <= 0, `${p} in ar-XB scrolls sideways by ${over}px at 360px`);
+  }
+  step(`all ${xb.pages.length} pages lay out right to left at 360px without sideways scroll`);
+
+  const es = await inLanguage('es', { bypassCSP: true }, 'es');
+  for (const p of es.pages) {
+    const page = es.at(p);
+    await page.goto(url(p));
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'es');
+    assert.deepEqual(await axePage(page, p), [], `${p} in Spanish: axe-core violations`);
+  }
+  step(`axe-core finds no violations on ${es.pages.length} pages in Spanish`);
+
+  assert.deepEqual(problems.filter((m) => !m.includes('status of 404')), [], 'no console errors or CSP violations (/no-such-page is a deliberate 404)');
   step('no console errors or CSP violations');
 } finally {
   await browser.close();

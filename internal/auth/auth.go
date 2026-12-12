@@ -15,6 +15,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"net/mail"
 	"strings"
 	"time"
@@ -41,15 +42,19 @@ var (
 	ErrNotFound = errors.New("not found")
 	// ErrBadCredentials is the one message for a wrong email or a wrong password,
 	// so the form can't be used to find out which emails have accounts.
-	ErrBadCredentials = errors.New("That email and password don't match an account.")
+	ErrBadCredentials = errors.New(i18n.Mark("That email and password don't match an account."))
 	// ErrRateLimited means too many failed attempts; try again later.
-	ErrRateLimited = errors.New("Too many attempts. Wait a few minutes and try again.")
+	ErrRateLimited = errors.New(i18n.Mark("Too many attempts. Wait a few minutes and try again."))
 )
 
-// InvalidError is input the user can fix; Message is safe to show them.
-type InvalidError struct{ Message string }
+// InvalidError is input the person can fix. Message (marked with i18n.Mark)
+// is shown to them translated, with Args filled into its placeholders.
+type InvalidError struct {
+	Message string
+	Args    []any
+}
 
-func (e *InvalidError) Error() string { return e.Message }
+func (e *InvalidError) Error() string { return fmt.Sprintf(e.Message, e.Args...) }
 
 // Mailer sends plain-text email. internal/mail provides SMTP and a dev logger.
 type Mailer interface {
@@ -62,6 +67,9 @@ type Config struct {
 	// BaseURL is the public origin, e.g. https://app.example.com. Passkeys are
 	// bound to its host, and emailed links point at it.
 	BaseURL string
+	// Languages turns the language a link was asked for in into its email's;
+	// nil sends every email in English.
+	Languages *i18n.Catalog
 	// Mailer sends sign-in links; nil turns email links off.
 	Mailer Mailer
 	// Jobs sends email and prunes expired sessions in the background. Required.
@@ -171,7 +179,7 @@ func (s *Service) createUser(ctx context.Context, email string, hash sql.NullStr
 	if _, err := s.q.UserByEmail(ctx, email); err == nil {
 		// Saying so reveals the account exists. Sign-up forms usually accept that;
 		// the stricter option is to email the address instead of answering here.
-		return User{}, &InvalidError{"That email already has an account. Sign in instead."}
+		return User{}, &InvalidError{Message: i18n.Mark("That email already has an account. Sign in instead.")}
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return User{}, err
 	}
@@ -334,13 +342,15 @@ func (s *Service) SendLoginLink(ctx context.Context, email, key string) error {
 	}
 	// Queued, not sent here: an SMTP round trip only for real accounts would let
 	// response times reveal which emails have one.
-	return s.cfg.Jobs.Enqueue(ctx, "auth.login_link", loginLink{UserID: row.ID})
+	return s.cfg.Jobs.Enqueue(ctx, "auth.login_link", loginLink{UserID: row.ID, Locale: i18n.From(ctx).Code})
 }
 
-// loginLink carries only the user. The job makes the token when it sends, so no
-// working sign-in link is ever stored in the jobs table or its backups.
+// loginLink carries only the user and the language the link was asked for
+// in. The job makes the token when it sends, so no working sign-in link is
+// ever stored in the jobs table or its backups.
 type loginLink struct {
-	UserID int64 `json:"user_id"`
+	UserID int64  `json:"user_id"`
+	Locale string `json:"locale,omitempty"`
 }
 
 func (s *Service) sendLoginLink(ctx context.Context, job loginLink) error {
@@ -361,9 +371,14 @@ func (s *Service) sendLoginLink(ctx context.Context, job loginLink) error {
 	if err != nil {
 		return err
 	}
+	if s.cfg.Languages != nil {
+		if l, ok := s.cfg.Languages.Lookup(job.Locale); ok {
+			ctx = i18n.WithLocale(ctx, l)
+		}
+	}
 	link := strings.TrimSuffix(s.cfg.BaseURL, "/") + "/login/link?token=" + token
-	body := fmt.Sprintf("Use this link to sign in to %s. It works once, for 15 minutes:\n\n%s\n\nIf you didn't ask for it, ignore this email.\n", s.cfg.AppName, link)
-	return s.cfg.Mailer.Send(ctx, row.Email, "Your sign-in link", body)
+	body := i18n.T(ctx, "Use this link to sign in to %[1]s. It works once, for 15 minutes:\n\n%[2]s\n\nIf you didn't ask for it, ignore this email.\n", s.cfg.AppName, link)
+	return s.cfg.Mailer.Send(ctx, row.Email, i18n.T(ctx, "Your sign-in link"), body)
 }
 
 // UseLoginLink spends a sign-in link and returns its user.
@@ -386,7 +401,7 @@ func cleanEmail(email string) (string, error) {
 	email = strings.TrimSpace(email)
 	addr, err := mail.ParseAddress(email)
 	if err != nil || addr.Address != email || len(email) > 254 {
-		return "", &InvalidError{"Enter an email address like name@example.com."}
+		return "", &InvalidError{Message: i18n.Mark("Enter an email address like name@example.com.")}
 	}
 	return email, nil
 }

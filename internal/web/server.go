@@ -180,5 +180,5 @@ func (s *server) render(w http.ResponseWriter, r *http.Request, status int, c te
 func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	s.Log.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "err", err)
 	obs.CaptureError(r.Context(), err)
-	http.Error(w, "Something went wrong.", http.StatusInternalServerError)
+	http.Error(w, i18n.T(r.Context(), "Something went wrong."), http.StatusInternalServerError)
 }

@@ -1,11 +1,11 @@
 package web
 
 import (
-	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/Adam-Evans/ghost-stack/internal/arch"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"github.com/Adam-Evans/ghost-stack/internal/view"
 )
 
@@ -20,7 +20,7 @@ func (s *server) welcome(w http.ResponseWriter, r *http.Request) {
 // the answer filled in when JavaScript is off.
 func (s *server) welcomePing(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
-	msg := fmt.Sprintf("Go rendered this at %s in %s. htmx swapped it in.",
+	msg := i18n.T(r.Context(), "Go rendered this at %s in %s. htmx swapped it in.",
 		start.Format("15:04:05.000"), time.Since(start).Round(time.Microsecond))
 	if isHTMX(r) {
 		s.render(w, r, http.StatusOK, view.Ping(msg))

@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -68,11 +69,12 @@ type Activity struct {
 
 // KPI is a headline number with its recent history for a sparkline.
 type KPI struct {
-	Label   string
-	Value   string
-	Hint    string
-	Bad     bool
-	History []int
+	Label    string // marked for translation; translate it where it's shown
+	Value    string
+	Hint     string // marked for translation, with HintArgs for its placeholders
+	HintArgs []any
+	Bad      bool
+	History  []int
 }
 
 // LoadPoint is the queue's shape at one tick.
@@ -486,16 +488,16 @@ func (c *Console) kpis(now time.Time) []KPI {
 		}
 		return h[len(h)-1]
 	}
-	k := func(key, label, hint string, bad bool) KPI {
-		return KPI{Label: label, Value: fmt.Sprint(last(key)), Hint: hint, Bad: bad, History: slices.Clone(c.history[key])}
+	k := func(key, label string, bad bool, hint string, args ...any) KPI {
+		return KPI{Label: label, Value: fmt.Sprint(last(key)), Hint: hint, HintArgs: args, Bad: bad, History: slices.Clone(c.history[key])}
 	}
 	return []KPI{
-		k("open", "Open tasks", fmt.Sprintf("%d done since start", c.doneTotal), false),
-		k("running", "Running", "across the team", false),
-		k("blocked", "Blocked", "waiting on something", last("blocked") >= 4),
-		k("throughput", "Done / min", "last 60 seconds", false),
-		k("p1", "P1 open", "page if above 3", last("p1") > 3),
-		k("health", "Services up", fmt.Sprintf("of %d", len(c.services)), last("health") < len(c.services)-1),
+		k("open", i18n.Mark("Open tasks"), false, i18n.Mark("%d done since start"), c.doneTotal),
+		k("running", i18n.Mark("Running"), false, i18n.Mark("across the team")),
+		k("blocked", i18n.Mark("Blocked"), last("blocked") >= 4, i18n.Mark("waiting on something")),
+		k("throughput", i18n.Mark("Done / min"), false, i18n.Mark("last 60 seconds")),
+		k("p1", i18n.Mark("P1 open"), last("p1") > 3, i18n.Mark("page if above %d"), 3),
+		k("health", i18n.Mark("Services up"), last("health") < len(c.services)-1, i18n.Mark("of %d"), len(c.services)),
 	}
 }
 

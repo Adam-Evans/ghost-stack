@@ -3,28 +3,10 @@
 // high contrast, live regions). axe-core runs in the test browser only; the app
 // never serves it.
 import assert from 'node:assert/strict';
-import { fileURLToPath } from 'node:url';
-import { browser, url, step, problems, visitors } from './lib.mjs';
+import { axe, axePage, browser, url, step, problems, visitors } from './lib.mjs';
 
-const axePath = fileURLToPath(new URL('./node_modules/axe-core/axe.min.js', import.meta.url));
-const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 const v = await visitors({ bypassCSP: true }, 'a11y');
 const { pages } = v;
-
-async function audit(page, context = null, options = {}) {
-  await page.addScriptTag({ path: axePath });
-  const r = await page.evaluate(([c, o]) => axe.run(c ?? document, o), [context, { runOnly: { type: 'tag', values: tags }, ...options }]);
-  return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);
-}
-
-// /ui shows every component twice, once per theme, so names repeat by design:
-// landmarks must be unique within each copy instead.
-async function auditPage(page, p) {
-  if (p !== '/ui') return audit(page);
-  const all = await audit(page, null, { rules: { 'landmark-unique': { enabled: false } } });
-  const dark = await audit(page, { exclude: [['[data-kit-pane="light"]']] }, { runOnly: ['landmark-unique'] });
-  return [...all, ...dark];
-}
 
 let audited = 0;
 for (const theme of ['dark', 'light']) {
@@ -33,7 +15,7 @@ for (const theme of ['dark', 'light']) {
     await page.goto(url(p));
     await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
     await page.waitForTimeout(300);
-    assert.deepEqual(await auditPage(page, p), [], `${p} (${theme}) axe-core violations`);
+    assert.deepEqual(await axePage(page, p), [], `${p} (${theme}) axe-core violations`);
     audited++;
   }
 }
@@ -42,7 +24,7 @@ await page.goto(url('/ui'));
 await page.getByRole('button', { name: 'Delete project…' }).first().click();
 await page.locator('dialog[open]').first().waitFor();
 await page.waitForTimeout(500); // let the open animation finish
-assert.deepEqual(await audit(page, 'dialog[open]'), [], 'open modal axe-core violations');
+assert.deepEqual(await axe(page, 'dialog[open]'), [], 'open modal axe-core violations');
 step(`axe-core finds no WCAG 2.2 AA or best-practice violations on ${pages.length} pages × 2 themes (${audited} audits) or in an open modal`);
 
 for (const p of pages) {

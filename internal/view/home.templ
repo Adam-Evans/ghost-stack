@@ -1,17 +1,23 @@
 package view
 
+import (
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
+	"github.com/Adam-Evans/ghost-stack/internal/ui"
+)
+
 // Home is the starting point for your own app. Replace it.
 templ Home() {
-	@Layout("Home") {
+	@Layout(i18n.T(ctx, "Home")) {
 		<main id="main" class="mx-auto grid min-h-screen max-w-xl place-content-center gap-6 px-6 text-center">
 			<img src={ asset(ctx, "favicon.svg") } alt="" class="mx-auto size-14"/>
-			<h1 class="text-4xl font-black tracking-tight text-accent">It's all yours</h1>
+			<h1 class="text-4xl font-black tracking-tight text-accent">{ i18n.T(ctx, "It's all yours") }</h1>
 			<p class="text-fg-muted">
-				This page lives in <code class="text-accent">internal/view/home.templ</code>.
-				To add your first feature, ask your agent to use the <code class="text-accent">ghost-feature</code> skill,
-				or follow <code class="text-accent">AGENTS.md</code>.
+				@ui.Rich("This page lives in %[1]s. To add your first feature, ask your agent to use the %[2]s skill, or follow %[3]s.",
+					ui.Code("internal/view/home.templ"), ui.Code("ghost-feature"), ui.Code("AGENTS.md"))
 			</p>
-			<p class="text-fg-muted">Build pages from the components in the <a href="/ui" class="text-accent underline">UI kit</a>.</p>
+			<p class="text-fg-muted">
+				@ui.Rich("Build pages from the components in the %s.", textLink("/ui", i18n.T(ctx, "UI kit")))
+			</p>
 		</main>
 	}
 }

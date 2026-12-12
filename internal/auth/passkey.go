@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"net/url"
 	"time"
 
@@ -91,7 +92,7 @@ func (s *Service) FinishPasskeyRegistration(ctx context.Context, userID int64, f
 	data, ok := s.flows.take(flowID, "register")
 	reg, _ := data.(registration)
 	if !ok || reg.userID != userID {
-		return &InvalidError{"That took too long. Try again."}
+		return &InvalidError{Message: i18n.Mark("That took too long. Try again.")}
 	}
 	row, err := s.q.UserByID(ctx, userID)
 	if err != nil {
@@ -103,7 +104,7 @@ func (s *Service) FinishPasskeyRegistration(ctx context.Context, userID int64, f
 	}
 	cred, err := s.webauthn.CreateCredential(u, reg.session, resp)
 	if err != nil {
-		return &InvalidError{"Your device's answer didn't check out. Try again."}
+		return &InvalidError{Message: i18n.Mark("Your device's answer didn't check out. Try again.")}
 	}
 	blob, err := json.Marshal(cred)
 	if err != nil {
@@ -130,7 +131,7 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, flowID string, resp *p
 	data, ok := s.flows.take(flowID, "login")
 	session, _ := data.(webauthn.SessionData)
 	if !ok {
-		return User{}, &InvalidError{"That took too long. Try again."}
+		return User{}, &InvalidError{Message: i18n.Mark("That took too long. Try again.")}
 	}
 	var found waUser
 	handler := func(rawID, userHandle []byte) (webauthn.User, error) {
@@ -143,7 +144,7 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, flowID string, resp *p
 	}
 	cred, err := s.webauthn.ValidateDiscoverableLogin(handler, session, resp)
 	if err != nil {
-		return User{}, &InvalidError{"That passkey isn't registered here, or its answer didn't check out."}
+		return User{}, &InvalidError{Message: i18n.Mark("That passkey isn't registered here, or its answer didn't check out.")}
 	}
 	// Store the new sign count: a count that goes backwards suggests a cloned key.
 	blob, err := json.Marshal(cred)

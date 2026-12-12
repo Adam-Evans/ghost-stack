@@ -1,4 +1,5 @@
 // Shared setup for the browser tests. Node is only needed for these tests; the app has none.
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 export const base = process.env.BASE_URL ?? 'http://localhost:8097/';
@@ -135,4 +136,55 @@ export async function visitors(options = {}, name = 'pages') {
   }
   pages.push('/no-such-page');
   return { anon, user, at, pages, resize: (size) => Promise.all([anon.setViewportSize(size), user.setViewportSize(size)]) };
+}
+
+// axe runs axe-core's WCAG 2.2 AA and best-practice rules on the page (or on
+// context) and returns one line per violation. The page's context needs
+// bypassCSP: true, since axe is injected as a script.
+const axePath = fileURLToPath(new URL('./node_modules/axe-core/axe.min.js', import.meta.url));
+const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+export async function axe(page, context = null, options = {}) {
+  await page.addScriptTag({ path: axePath });
+  const r = await page.evaluate(([c, o]) => window.axe.run(c ?? document, o), [context, { runOnly: { type: 'tag', values: axeTags }, ...options }]);
+  return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);
+}
+
+// axePage audits a whole page. /ui shows every component twice, once per
+// theme, so names repeat by design: landmarks must be unique within each copy.
+export async function axePage(page, path) {
+  if (path !== '/ui') return axe(page);
+  const all = await axe(page, null, { rules: { 'landmark-unique': { enabled: false } } });
+  const dark = await axe(page, { exclude: [['[data-kit-pane="light"]']] }, { runOnly: ['landmark-unique'] });
+  return [...all, ...dark];
+}
+
+// untranslated lists the text on the page that skipped the catalogue, when it
+// is shown in the en-XA pretend language: every translated message is
+// bracketed ⟦ ⟧. Text inside translate="no" (names, data, code) is skipped,
+// as are numbers with a unit.
+export function untranslated(page) {
+  return page.evaluate(() => {
+    const out = new Set();
+    const marked = (s) => s.includes('⟦') || s.includes('⟧');
+    const words = (s) => /\p{L}{2,}/u.test(s) && !/^[\d.,\s]+(ms|µs|s|KB|MB|GB)$/.test(s);
+    // A ui.Rich sentence is one message cut around its parts: its element's
+    // whole text is bracketed, though the pieces between the parts aren't.
+    const whole = (el) => { const t = el?.textContent.trim() ?? ''; return t.startsWith('⟦') && t.endsWith('⟧'); };
+    const excluded = (el) => !el || el.closest('[translate="no"], script, style, title, code, kbd, samp, pre, svg, template');
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      const t = n.textContent.trim();
+      if (words(t) && !marked(t) && !whole(n.parentElement) && !excluded(n.parentElement)) out.add(t.replace(/\s+/g, ' ').slice(0, 90));
+    }
+    for (const el of document.querySelectorAll('[aria-label], [title], [placeholder], [alt]')) {
+      if (excluded(el)) continue;
+      for (const a of ['aria-label', 'title', 'placeholder', 'alt']) {
+        const t = el.getAttribute(a);
+        if (t && words(t) && !marked(t)) out.add(`${a}="${t.slice(0, 80)}"`);
+      }
+    }
+    if (!marked(document.title)) out.add(`<title>${document.title}`);
+    return [...out];
+  });
 }

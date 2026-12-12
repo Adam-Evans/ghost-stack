@@ -70,7 +70,7 @@ func TestSignUpAndPasswordLogin(t *testing.T) {
 		{"bob@example.com", "too short", "at least 15"},
 	} {
 		_, err := s.SignUp(ctx, tc.email, tc.pass)
-		if inv, ok := errors.AsType[*auth.InvalidError](err); !ok || !strings.Contains(inv.Message, tc.want) {
+		if inv, ok := errors.AsType[*auth.InvalidError](err); !ok || !strings.Contains(inv.Error(), tc.want) {
 			t.Errorf("SignUp(%q) err = %v, want %q", tc.email, err, tc.want)
 		}
 	}

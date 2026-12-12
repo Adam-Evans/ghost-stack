@@ -2,6 +2,8 @@ package view
 
 import (
 	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
+	"github.com/Adam-Evans/ghost-stack/internal/ui"
 	"strings"
 )
 
@@ -16,7 +18,7 @@ type About struct {
 // Welcome is the first-run splash page. Delete it once you build your own home
 // page: this file, internal/web/welcome.go, and the welcome routes in server.go.
 templ Welcome(info About, todos int64, ping string) {
-	@Layout("GHOST · it's alive") {
+	@Layout(i18n.T(ctx, "GHOST · it's alive")) {
 		<main id="main" class="mx-auto max-w-4xl px-6 pb-24">
 			@welcomeHero(info, ping)
 			@welcomeFacts(info, todos)
@@ -25,7 +27,7 @@ templ Welcome(info About, todos int64, ping string) {
 			@welcomeNext()
 			@welcomeMap()
 			<footer class="mt-20 border-t border-border pt-6 text-xs text-fg-subtle">
-				This page and the demos disappear when you run <code class="text-accent">task init</code> or <code class="text-accent">task strip-demos</code>.
+				@ui.Rich("This page and the demos disappear when you run %[1]s or %[2]s.", ui.Code("task init"), ui.Code("task strip-demos"))
 			</footer>
 		</main>
 	}
@@ -36,14 +38,14 @@ templ welcomeHero(info About, ping string) {
 		<div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-80 max-w-2xl rounded-full bg-primary/20 blur-3xl"></div>
 		<p class="inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success">
 			<span class="size-1.5 animate-pulse rounded-full bg-success"></span>
-			Running
+			{ i18n.T(ctx, "Running") }
 			if info.Dev {
-				· dev mode, live reload on
+				{ i18n.T(ctx, "· dev mode, live reload on") }
 			}
 		</p>
 		<img src={ asset(ctx, "favicon.svg") } alt="" class="mx-auto mt-8 size-16 motion-safe:animate-bounce [animation-duration:3s]"/>
-		<h1 class="mt-4 text-6xl font-black tracking-tight text-accent sm:text-7xl">GHOST</h1>
-		<p class="mt-4 font-mono text-sm text-fg-muted sm:text-base">
+		<h1 class="mt-4 text-6xl font-black tracking-tight text-accent sm:text-7xl" translate="no">GHOST</h1>
+		<p class="mt-4 font-mono text-sm text-fg-muted sm:text-base" translate="no">
 			@letter("G", "o")
 			<span class="text-fg-subtle">·</span>
 			@letter("H", "TMX")
@@ -55,16 +57,15 @@ templ welcomeHero(info About, ping string) {
 			@letter("T", "empl + Tailwind")
 		</p>
 		<p class="mx-auto mt-6 max-w-xl text-lg text-fg-muted">
-			The server renders HTML and the browser swaps it in.
-			No React, no Node, no JSON API, no client-side store. It ships as one file.
+			{ i18n.T(ctx, "The server renders HTML and the browser swaps it in. No React, no Node, no JSON API, no client-side store. It ships as one file.") }
 		</p>
 		<div class="mt-10 flex flex-wrap items-center justify-center gap-3">
 			<a href="#demos" class="rounded-lg bg-primary px-6 py-3 font-semibold text-primary-fg shadow-lg shadow-primary/25 hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-				See the demos ↓
+				{ i18n.T(ctx, "See the demos ↓") }
 			</a>
 			<form method="get" action="/welcome/ping" hx-get="/welcome/ping" hx-target="#ping" hx-swap="innerHTML">
 				<button class="rounded-lg border border-border-strong px-6 py-3 font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-					Ping the server
+					{ i18n.T(ctx, "Ping the server") }
 				</button>
 			</form>
 		</div>
@@ -87,17 +88,17 @@ templ Ping(msg string) {
 
 templ welcomeFacts(info About, todos int64) {
 	<section aria-labelledby="facts" class="mt-6">
-		<h2 id="facts" class="text-xs font-semibold tracking-widest text-fg-muted uppercase">This server, right now</h2>
+		<h2 id="facts" class="text-xs font-semibold tracking-widest text-fg-muted uppercase">{ i18n.T(ctx, "This server, right now") }</h2>
 		<dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-			@fact("Go", info.GoVersion)
-			@fact("SQLite", info.SQLiteVersion)
-			@fact("Database", info.DBPath)
+			@fact(i18n.T(ctx, "Go"), info.GoVersion)
+			@fact(i18n.T(ctx, "SQLite"), info.SQLiteVersion)
+			@fact(i18n.T(ctx, "Database"), info.DBPath)
 			if info.Dev {
-				@fact("Assets", "from disk")
+				@fact(i18n.T(ctx, "Assets"), i18n.T(ctx, "from disk"))
 			} else {
-				@fact("Assets", "embedded")
+				@fact(i18n.T(ctx, "Assets"), i18n.T(ctx, "embedded"))
 			}
-			@fact("Todos stored", fmt.Sprint(todos))
+			@fact(i18n.T(ctx, "Todos stored"), fmt.Sprint(todos))
 		</dl>
 	</section>
 }
@@ -105,21 +106,21 @@ templ welcomeFacts(info About, todos int64) {
 templ fact(label, value string) {
 	<div class="rounded-lg border border-border bg-surface px-4 py-3">
 		<dt class="text-xs text-fg-muted">{ label }</dt>
-		<dd class="mt-1 truncate font-mono text-sm text-fg" title={ value }>{ value }</dd>
+		<dd class="mt-1 truncate font-mono text-sm text-fg" title={ value } translate="no">{ value }</dd>
 	</div>
 }
 
 templ welcomeDemos() {
 	<section id="demos" aria-labelledby="demos-title" class="mt-16 scroll-mt-8">
-		<h2 id="demos-title" class="text-2xl font-bold">Demos</h2>
-		<p class="mt-2 text-fg-muted">Each one is a pattern to copy. Open them in two tabs, then try again with JavaScript off.</p>
+		<h2 id="demos-title" class="text-2xl font-bold">{ i18n.T(ctx, "Demos") }</h2>
+		<p class="mt-2 text-fg-muted">{ i18n.T(ctx, "Each one is a pattern to copy. Open them in two tabs, then try again with JavaScript off.") }</p>
 		<div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:[&>:first-child]:col-span-2">
-			@demo("/ops", "Ops console", "A busy work dashboard: KPIs, live task table with search and actions, service health, team, activity. It measures its own weight.")
-			@demo("/api/v1/openapi.json", "JSON API", "Spec-first with ogen: api/openapi.yaml generates routing, validation and a typed client. Try curl -X POST /api/v1/todos and watch an open /todos tab update.")
-			@demo("/todos", "Todo list", "Forms that work without JS, inline validation, and every open tab kept in sync over SSE.")
-			@demo("/traffic", "Live traffic", "Polling and server push side by side, on simulated traffic. Unchanged polls are skipped with HX-PTag.")
-			@demo("/ui", "UI kit", "Every component in internal/ui, in the dark and light themes. Change styles/theme.css and the whole app follows.")
-			@demo("/architecture", "How it's built", "The layer rules, rendered from the same table a Go test enforces on every check.")
+			@demo("/ops", i18n.T(ctx, "Ops console"), i18n.T(ctx, "A busy work dashboard: KPIs, live task table with search and actions, service health, team, activity. It measures its own weight."))
+			@demo("/api/v1/openapi.json", i18n.T(ctx, "JSON API"), i18n.T(ctx, "Spec-first with ogen: api/openapi.yaml generates routing, validation and a typed client. Try curl -X POST /api/v1/todos and watch an open /todos tab update."))
+			@demo("/todos", i18n.T(ctx, "Todo list"), i18n.T(ctx, "Forms that work without JS, inline validation, and every open tab kept in sync over SSE."))
+			@demo("/traffic", i18n.T(ctx, "Live traffic"), i18n.T(ctx, "Polling and server push side by side, on simulated traffic. Unchanged polls are skipped with HX-PTag."))
+			@demo("/ui", i18n.T(ctx, "UI kit"), i18n.T(ctx, "Every component in internal/ui, in the dark and light themes. Change styles/theme.css and the whole app follows."))
+			@demo("/architecture", i18n.T(ctx, "How it's built"), i18n.T(ctx, "The layer rules, rendered from the same table a Go test enforces on every check."))
 		</div>
 	</section>
 }
@@ -142,13 +143,13 @@ templ demo(href, title, body string) {
 
 templ welcomeFlow() {
 	<section aria-labelledby="flow" class="mt-16">
-		<h2 id="flow" class="text-2xl font-bold">How a click works</h2>
-		<p class="mt-2 text-fg-muted">Here's what happens when you add a todo in the demo.</p>
+		<h2 id="flow" class="text-2xl font-bold">{ i18n.T(ctx, "How a click works") }</h2>
+		<p class="mt-2 text-fg-muted">{ i18n.T(ctx, "Here's what happens when you add a todo in the demo.") }</p>
 		<ol class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-4">
-			@step("1", "Browser", "htmx sends a normal form POST. With JavaScript off, the browser sends the same form itself.")
-			@step("2", "Handler → feature", "The handler calls internal/todo, which validates, writes to SQLite through typed sqlc queries, and publishes “todos changed”.")
-			@step("3", "templ", "The same components that build the page render just the changed parts as HTML.")
-			@step("4", "Every tab", "htmx swaps the HTML in. Other open tabs get the same HTML pushed over server-sent events.")
+			@step("1", i18n.T(ctx, "Browser"), i18n.T(ctx, "htmx sends a normal form POST. With JavaScript off, the browser sends the same form itself."))
+			@step("2", i18n.T(ctx, "Handler → feature"), i18n.T(ctx, "The handler calls internal/todo, which validates, writes to SQLite through typed sqlc queries, and publishes “todos changed”."))
+			@step("3", i18n.T(ctx, "templ"), i18n.T(ctx, "The same components that build the page render just the changed parts as HTML."))
+			@step("4", i18n.T(ctx, "Every tab"), i18n.T(ctx, "htmx swaps the HTML in. Other open tabs get the same HTML pushed over server-sent events."))
 		</ol>
 	</section>
 }
@@ -163,21 +164,21 @@ templ step(n, title, body string) {
 
 templ welcomeNext() {
 	<section aria-labelledby="next" class="mt-16">
-		<h2 id="next" class="text-2xl font-bold">Make it yours</h2>
+		<h2 id="next" class="text-2xl font-bold">{ i18n.T(ctx, "Make it yours") }</h2>
 		<ol class="mt-6 space-y-4">
-			@next("1", "Make it your project", "Sets your module path everywhere, then clears the demos and this page. Look around first: the demos are the reference for the patterns.") {
+			@next("1", i18n.T(ctx, "Make it your project"), i18n.T(ctx, "Sets your module path everywhere, then clears the demos and this page. Look around first: the demos are the reference for the patterns.")) {
 				@cmd("task init MODULE=github.com/you/your-app")
 			}
-			@next("2", "Build your first feature", "Migration, then query, handler, view, live updates and tests. Ask your agent to use the ghost-feature skill, or follow AGENTS.md yourself.") {
+			@next("2", i18n.T(ctx, "Build your first feature"), i18n.T(ctx, "Migration, then query, handler, view, live updates and tests. Ask your agent to use the ghost-feature skill, or follow AGENTS.md yourself.")) {
 				@cmd("claude \"use the ghost-feature skill to add notes\"")
 			}
-			@next("3", "Make it look like yours", "Colours, fonts, corners and shadows are tokens, for dark and light. Change them and every page follows. The favicon is in assets/.") {
+			@next("3", i18n.T(ctx, "Make it look like yours"), i18n.T(ctx, "Colours, fonts, corners and shadows are tokens, for dark and light. Change them and every page follows. The favicon is in assets/.")) {
 				@cmd("styles/theme.css")
 			}
-			@next("4", "Clear the demos", "Deletes this page and every demo, leaves a starter home page, and re-runs the tests. Run task init when you start a project; it renames and clears in one go.") {
+			@next("4", i18n.T(ctx, "Clear the demos"), i18n.T(ctx, "Deletes this page and every demo, leaves a starter home page, and re-runs the tests. Run task init when you start a project; it renames and clears in one go.")) {
 				@cmd("task strip-demos")
 			}
-			@next("5", "Ship it", "One static binary or a 14 MB distroless image. docs/deploy.md covers Docker, Fly.io, a VPS and backups.") {
+			@next("5", i18n.T(ctx, "Ship it"), i18n.T(ctx, "One static binary or a 14 MB distroless image. docs/deploy.md covers Docker, Fly.io, a VPS and backups.")) {
 				@cmd("task check && task docker")
 			}
 		</ol>
@@ -204,27 +205,27 @@ templ cmd(text string) {
 templ welcomeMap() {
 	<section aria-labelledby="map" class="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2">
 		<div>
-			<h2 id="map" class="text-2xl font-bold">Where things live</h2>
+			<h2 id="map" class="text-2xl font-bold">{ i18n.T(ctx, "Where things live") }</h2>
 			<dl class="mt-6 space-y-2 text-sm">
-				@place("internal/web/", "routes, handlers, middleware")
-				@place("internal/todo/", "demo feature: rules + storage")
-				@place("internal/traffic/", "demo feature: simulated metrics")
-				@place("internal/arch/", "layer rules, enforced by a test")
-				@place("internal/view/", "templ pages and fragments")
-				@place("internal/db/", "migrations and queries.sql")
-				@place("styles/theme.css", "the theme tokens")
-				@place("docs/", "architecture and deploy guides")
+				@place("internal/web/", i18n.T(ctx, "routes, handlers, middleware"))
+				@place("internal/todo/", i18n.T(ctx, "demo feature: rules + storage"))
+				@place("internal/traffic/", i18n.T(ctx, "demo feature: simulated metrics"))
+				@place("internal/arch/", i18n.T(ctx, "layer rules, enforced by a test"))
+				@place("internal/view/", i18n.T(ctx, "templ pages and fragments"))
+				@place("internal/db/", i18n.T(ctx, "migrations and queries.sql"))
+				@place("styles/theme.css", i18n.T(ctx, "the theme tokens"))
+				@place("docs/", i18n.T(ctx, "architecture and deploy guides"))
 			</dl>
 		</div>
 		<div>
-			<h2 class="text-2xl font-bold">Everyday commands</h2>
+			<h2 class="text-2xl font-bold">{ i18n.T(ctx, "Everyday commands") }</h2>
 			<dl class="mt-6 space-y-2 text-sm">
-				@place("task dev", "live reload on :7331")
-				@place("task test", "Go tests, in seconds")
-				@place("task check", "everything CI runs")
-				@place("task e2e", "real Chrome, JS on and off")
-				@place("task sqlc", "after editing SQL")
-				@place("task build", "release binary in bin/")
+				@place("task dev", i18n.T(ctx, "live reload on :7331"))
+				@place("task test", i18n.T(ctx, "Go tests, in seconds"))
+				@place("task check", i18n.T(ctx, "everything CI runs"))
+				@place("task e2e", i18n.T(ctx, "real Chrome, JS on and off"))
+				@place("task sqlc", i18n.T(ctx, "after editing SQL"))
+				@place("task build", i18n.T(ctx, "release binary in bin/"))
 			</dl>
 		</div>
 	</section>
@@ -232,7 +233,7 @@ templ welcomeMap() {
 
 templ place(name, what string) {
 	<div class="flex gap-3">
-		<dt class="w-36 shrink-0 font-mono text-accent">{ name }</dt>
+		<dt class="w-36 shrink-0 font-mono text-accent" translate="no">{ name }</dt>
 		<dd class="text-fg-muted">{ what }</dd>
 	</div>
 }

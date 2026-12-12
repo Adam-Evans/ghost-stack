@@ -6,6 +6,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"strings"
 	"unicode/utf8"
 
@@ -23,10 +25,14 @@ type Todo struct {
 // ErrNotFound means no todo has that ID.
 var ErrNotFound = errors.New("todo not found")
 
-// InvalidError is input the user can fix; Message is safe to show them.
-type InvalidError struct{ Message string }
+// InvalidError is input the person can fix. Message (marked with i18n.Mark)
+// is shown to them translated, with Args filled into its placeholders.
+type InvalidError struct {
+	Message string
+	Args    []any
+}
 
-func (e *InvalidError) Error() string { return e.Message }
+func (e *InvalidError) Error() string { return fmt.Sprintf(e.Message, e.Args...) }
 
 const topic = "todos"
 
@@ -89,9 +95,9 @@ func (s *Service) Create(ctx context.Context, title string) (Todo, error) {
 	title = strings.TrimSpace(title)
 	switch n := utf8.RuneCountInString(title); {
 	case n == 0:
-		return Todo{}, &InvalidError{"Give it a name first."}
+		return Todo{}, &InvalidError{Message: i18n.Mark("Give it a name first.")}
 	case n > 200:
-		return Todo{}, &InvalidError{"Keep it under 200 characters."}
+		return Todo{}, &InvalidError{Message: i18n.Mark("Keep it under 200 characters.")}
 	}
 	row, err := s.q.CreateTodo(ctx, title)
 	if err != nil {
