@@ -1,0 +1,218 @@
+package ui
+
+// Button is a <button>, or a link styled as one when Href is set.
+templ Button(b ButtonProps) {
+	if b.Href != "" {
+		<a href={ templ.URL(b.Href) } class={ b.classes() } { b.Attrs... }>
+			{ children... }
+		</a>
+	} else {
+		<button type={ b.kind() } class={ b.classes() } disabled?={ b.Disabled } { b.Attrs... }>
+			if b.Busy {
+				<span class="ui-spinner htmx-indicator" aria-hidden="true"></span>
+			}
+			{ children... }
+		</button>
+	}
+}
+
+templ label(c Control) {
+	<label for={ c.id() } class={ "ui-label", templ.KV("sr-only", c.HideLabel) }>{ c.Label }</label>
+}
+
+templ messages(c Control) {
+	if c.Hint != "" {
+		<p id={ c.id() + "-hint" } class="ui-hint">{ c.Hint }</p>
+	}
+	if c.Error != "" {
+		<p id={ c.id() + "-error" } role="alert" class="ui-error">{ c.Error }</p>
+	}
+}
+
+// TextField is a labelled <input>; typ defaults to text.
+templ TextField(c Control, typ, value string) {
+	<div class={ join("ui-field", c.Class) }>
+		@label(c)
+		<input
+			id={ c.id() }
+			name={ c.Name }
+			type={ or(typ, "text") }
+			value={ value }
+			class="ui-input"
+			required?={ c.Required }
+			disabled?={ c.Disabled }
+			{ c.aria()... }
+			{ c.Attrs... }
+		/>
+		@messages(c)
+	</div>
+}
+
+// TextArea is a labelled <textarea>.
+templ TextArea(c Control, value string) {
+	<div class={ join("ui-field", c.Class) }>
+		@label(c)
+		<textarea id={ c.id() } name={ c.Name } class="ui-input" required?={ c.Required } disabled?={ c.Disabled } { c.aria()... } { c.Attrs... }>{ value }</textarea>
+		@messages(c)
+	</div>
+}
+
+// Select is a labelled <select>.
+templ Select(c Control, options []Option, selected string) {
+	<div class={ join("ui-field", c.Class) }>
+		@label(c)
+		<select id={ c.id() } name={ c.Name } class="ui-input" required?={ c.Required } disabled?={ c.Disabled } { c.aria()... } { c.Attrs... }>
+			for _, o := range options {
+				<option value={ o.Value } selected?={ o.Value == selected }>{ o.Label }</option>
+			}
+		</select>
+		@messages(c)
+	</div>
+}
+
+// Checkbox is a checkbox with its label beside it. Set its value in Attrs;
+// the browser sends "on" otherwise.
+templ Checkbox(c Control, checked bool) {
+	@choice(c, checked, false)
+}
+
+// Switch is a checkbox drawn as an on/off switch.
+templ Switch(c Control, checked bool) {
+	@choice(c, checked, true)
+}
+
+templ choice(c Control, checked, isSwitch bool) {
+	<div class={ join("ui-field", c.Class) }>
+		<label class="ui-choice">
+			<input
+				id={ c.id() }
+				name={ c.Name }
+				type="checkbox"
+				class={ templ.KV("ui-switch", isSwitch) }
+				if isSwitch {
+					role="switch"
+				}
+				checked?={ checked }
+				required?={ c.Required }
+				disabled?={ c.Disabled }
+				{ c.aria()... }
+				{ c.Attrs... }
+			/>
+			<span class={ templ.KV("sr-only", c.HideLabel) }>{ c.Label }</span>
+		</label>
+		@messages(c)
+	</div>
+}
+
+// RadioGroup is a fieldset of radio buttons; Label is its legend.
+templ RadioGroup(c Control, options []Option, selected string) {
+	<fieldset class={ join("ui-fieldset", c.Class) } disabled?={ c.Disabled } { c.aria()... } { c.Attrs... }>
+		<legend class={ "ui-label", templ.KV("sr-only", c.HideLabel) }>{ c.Label }</legend>
+		for _, o := range options {
+			<label class="ui-choice">
+				<input type="radio" name={ c.Name } value={ o.Value } checked?={ o.Value == selected } required?={ c.Required }/>
+				<span>{ o.Label }</span>
+			</label>
+		}
+		@messages(c)
+	</fieldset>
+}
+
+// CardProps configures Card.
+type CardProps struct {
+	Title string
+	Class string
+	Attrs templ.Attributes
+}
+
+// Card is a bordered surface for grouping content.
+templ Card(p CardProps) {
+	<section class={ join("ui-card", p.Class) } { p.Attrs... }>
+		if p.Title != "" {
+			<h3 class="ui-card-title">{ p.Title }</h3>
+		}
+		{ children... }
+	</section>
+}
+
+// Badge is a small label for a status or count.
+templ Badge(tone Tone) {
+	<span class={ "ui-badge " + tone.class() }>
+		{ children... }
+	</span>
+}
+
+// AlertProps configures Alert.
+type AlertProps struct {
+	Tone        Tone
+	Title       string
+	Dismissible bool
+	Class       string
+	Attrs       templ.Attributes // e.g. role="alert" for errors that appear after load
+}
+
+// Alert is a message box; dismissing it needs no JavaScript.
+templ Alert(p AlertProps) {
+	<div class={ join("ui-alert", p.Tone.class(), p.Class) } { p.Attrs... }>
+		<div class="ui-alert-body">
+			if p.Title != "" {
+				<p class="ui-alert-title">{ p.Title }</p>
+			}
+			{ children... }
+		</div>
+		if p.Dismissible {
+			<label class="ui-dismiss-label">
+				<input type="checkbox" class="ui-dismiss sr-only"/>
+				<span aria-hidden="true">✕</span>
+				<span class="sr-only">Dismiss</span>
+			</label>
+		}
+	</div>
+}
+
+// Spinner shows that something is loading; label is read to screen readers.
+templ Spinner(label string) {
+	<span role="status" class="inline-flex">
+		<span class="ui-spinner" aria-hidden="true"></span>
+		<span class="sr-only">{ label }</span>
+	</span>
+}
+
+// EmptyState fills a space that has nothing in it yet; children are the
+// explanation and any action.
+templ EmptyState(title string) {
+	<div class="ui-empty">
+		<p class="ui-empty-title">{ title }</p>
+		{ children... }
+	</div>
+}
+
+// ModalProps configures Modal.
+type ModalProps struct {
+	ID     string
+	Title  string
+	Footer templ.Component // buttons; use Closes(ID) on a cancel button
+	Class  string
+	Attrs  templ.Attributes
+}
+
+// Modal is a native <dialog>. Open it with a button carrying Opens(ID); Esc,
+// a click outside, the ✕ and any Closes(ID) button close it, and focus goes
+// back to the opener. To load its content with htmx, give the opener hx-get
+// and hx-target the modal's body (#ID-body) as well as Opens(ID).
+templ Modal(p ModalProps) {
+	<dialog id={ p.ID } class={ join("ui-modal", p.Class) } aria-labelledby={ p.ID + "-title" } closedby="any" { p.Attrs... }>
+		<div class="ui-modal-header">
+			<h2 id={ p.ID + "-title" } class="ui-modal-title">{ p.Title }</h2>
+			<button type="button" commandfor={ p.ID } command="close" class="ui-btn ui-btn-ghost ui-btn-sm" aria-label="Close">✕</button>
+		</div>
+		<div id={ p.ID + "-body" } class="ui-modal-body">
+			{ children... }
+		</div>
+		if p.Footer != nil {
+			<div class="ui-modal-footer">
+				@p.Footer
+			</div>
+		}
+	</dialog>
+}

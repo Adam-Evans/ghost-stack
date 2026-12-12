@@ -76,6 +76,8 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("POST /auth/passkeys/login/finish", s.passkeyLoginFinish)
 	mux.HandleFunc("GET /auth/oidc/start", s.oidcStart)
 	mux.HandleFunc("GET /auth/oidc/callback", s.oidcCallback)
+	mux.HandleFunc("GET /ui", s.uiGallery)
+	mux.HandleFunc("GET /ui/sample", s.uiSample)
 	// demo:replace mux.HandleFunc("GET /{$}", s.home)
 
 	// Demo routes. `task init` removes them along with the demo packages.

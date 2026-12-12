@@ -1,0 +1,196 @@
+package view
+
+import "github.com/Adam-Evans/ghost-stack/internal/ui"
+
+// UIGallery shows every component in internal/ui, in the dark and light themes
+// side by side. It is the kit's living reference, so it stays when the demos go.
+templ UIGallery() {
+	@Layout("UI kit") {
+		<main class="ui-themed mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6">
+			<a href="/" class="text-xs text-fg-muted hover:text-accent">← Home</a>
+			<h1 class="mt-2 font-display text-3xl font-black tracking-tight text-accent">UI kit</h1>
+			<p class="mt-2 max-w-2xl text-fg-muted">
+				Components from <code class="font-mono text-accent">internal/ui</code>. Their look comes only from
+				<code class="font-mono text-accent">styles/theme.css</code>: change it and everything here, and every page built from
+				these, changes with it.
+			</p>
+			@kitSection("buttons", "Buttons", kitButtons)
+			@kitSection("forms", "Form fields", kitForms)
+			@kitSection("feedback", "Badges, alerts, spinner", kitFeedback)
+			@kitSection("surfaces", "Card and empty state", kitSurfaces)
+			@kitSection("modal", "Modal", kitModal)
+		</main>
+	}
+}
+
+// kitSection renders one section once per theme. Each copy gets its own ID
+// prefix so labels and modals stay unique on the page.
+templ kitSection(id, title string, body func(prefix string) templ.Component) {
+	<section id={ id } aria-labelledby={ id + "-title" } class="mt-12 scroll-mt-8">
+		<h2 id={ id + "-title" } class="font-display text-xl font-bold">{ title }</h2>
+		<div class="mt-4 grid gap-4 lg:grid-cols-2">
+			for _, theme := range []string{"dark", "light"} {
+				<div data-theme={ theme } data-kit-pane={ theme } class="ui-themed min-w-0 rounded-panel border border-border p-5">
+					<p class="mb-4 text-xs font-medium tracking-wide text-fg-subtle uppercase">{ theme }</p>
+					@body(theme[:1] + "-")
+				</div>
+			}
+		</div>
+	</section>
+}
+
+templ kitButtons(p string) {
+	<div class="flex flex-wrap items-center gap-3">
+		@ui.Button(ui.ButtonProps{Type: "button"}) {
+			Primary
+		}
+		@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Type: "button"}) {
+			Secondary
+		}
+		@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Type: "button"}) {
+			Ghost
+		}
+		@ui.Button(ui.ButtonProps{Variant: ui.Danger, Type: "button"}) {
+			Delete
+		}
+		@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Href: "#buttons"}) {
+			A link
+		}
+	</div>
+	<div class="mt-4 flex flex-wrap items-center gap-3">
+		@ui.Button(ui.ButtonProps{Size: ui.Small, Type: "button"}) {
+			Small
+		}
+		@ui.Button(ui.ButtonProps{Type: "button"}) {
+			Medium
+		}
+		@ui.Button(ui.ButtonProps{Size: ui.Large, Type: "button"}) {
+			Large
+		}
+		@ui.Button(ui.ButtonProps{Type: "button", Disabled: true}) {
+			Disabled
+		}
+		// htmx-request is what htmx sets while a request is in flight; set here to show the busy state.
+		<div class="htmx-request">
+			@ui.Button(ui.ButtonProps{Type: "button", Busy: true, Attrs: templ.Attributes{"aria-busy": "true"}}) {
+				Saving
+			}
+		</div>
+	</div>
+}
+
+templ kitForms(p string) {
+	<form method="get" action="/ui" class="grid gap-4 sm:grid-cols-2">
+		@ui.TextField(ui.Control{Name: "name", ID: p + "name", Label: "Name", Hint: "As it should appear on invoices.", Attrs: templ.Attributes{"autocomplete": "name", "placeholder": "Ada Lovelace"}}, "text", "")
+		@ui.TextField(ui.Control{Name: "email", ID: p + "email", Label: "Email", Error: "Enter an email address like name@example.com.", Required: true}, "email", "ada@")
+		@ui.Select(ui.Control{Name: "plan", ID: p + "plan", Label: "Plan"}, []ui.Option{{Value: "free", Label: "Free"}, {Value: "team", Label: "Team"}, {Value: "scale", Label: "Scale"}}, "team")
+		@ui.TextField(ui.Control{Name: "start", ID: p + "start", Label: "Start date"}, "date", "")
+		@ui.TextArea(ui.Control{Name: "notes", ID: p + "notes", Label: "Notes", Class: "sm:col-span-2"}, "")
+		@ui.RadioGroup(ui.Control{Name: "billing", ID: p + "billing", Label: "Billing"}, []ui.Option{{Value: "monthly", Label: "Monthly"}, {Value: "yearly", Label: "Yearly (2 months free)"}}, "monthly")
+		<div class="grid content-start gap-3">
+			@ui.Checkbox(ui.Control{Name: "terms", ID: p + "terms", Label: "I accept the terms", Hint: "You can cancel at any time."}, false)
+			@ui.Switch(ui.Control{Name: "alerts", ID: p + "alerts", Label: "Email me alerts"}, true)
+		</div>
+		<div class="flex gap-3 sm:col-span-2">
+			@ui.Button(ui.ButtonProps{}) {
+				Save
+			}
+			@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Type: "reset"}) {
+				Reset
+			}
+		</div>
+	</form>
+}
+
+templ kitFeedback(p string) {
+	<div class="flex flex-wrap items-center gap-2">
+		@ui.Badge(ui.Neutral) {
+			Draft
+		}
+		@ui.Badge(ui.Accent) {
+			New
+		}
+		@ui.Badge(ui.Info) {
+			Queued
+		}
+		@ui.Badge(ui.Success) {
+			Done
+		}
+		@ui.Badge(ui.Warning) {
+			Blocked
+		}
+		@ui.Badge(ui.Error) {
+			Failed
+		}
+		<span class="ml-2 text-fg-muted">
+			@ui.Spinner("Loading")
+		</span>
+	</div>
+	<div class="mt-4 grid gap-3">
+		@ui.Alert(ui.AlertProps{Tone: ui.Info, Title: "Heads up"}) {
+			Maintenance starts at 22:00 UTC.
+		}
+		@ui.Alert(ui.AlertProps{Tone: ui.Success, Dismissible: true}) {
+			Saved. This one can be dismissed, with or without JavaScript.
+		}
+		@ui.Alert(ui.AlertProps{Tone: ui.Warning}) {
+			Your trial ends in 3 days.
+		}
+		@ui.Alert(ui.AlertProps{Tone: ui.Error, Title: "Payment failed"}) {
+			The card was declined. Try another one.
+		}
+	</div>
+}
+
+templ kitSurfaces(p string) {
+	<div class="grid gap-4 sm:grid-cols-2">
+		@ui.Card(ui.CardProps{Title: "Monthly active users"}) {
+			<p class="font-mono text-3xl font-semibold tabular-nums">12,408</p>
+			<p class="mt-1 text-sm text-fg-muted">Up 4% on last month.</p>
+		}
+		@ui.EmptyState("No invoices yet") {
+			<p class="text-sm">Invoices appear here once a customer pays.</p>
+			@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Size: ui.Small, Href: "#surfaces"}) {
+				Create an invoice
+			}
+		}
+	</div>
+}
+
+templ kitModal(p string) {
+	<div class="flex flex-wrap gap-3">
+		@ui.Button(ui.ButtonProps{Attrs: ui.Opens(p + "confirm")}) {
+			Delete project…
+		}
+		@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Attrs: kitLoadAttrs(p + "loaded")}) {
+			Open with loaded content
+		}
+	</div>
+	@ui.Modal(ui.ModalProps{ID: p + "confirm", Title: "Delete this project?", Footer: kitConfirmFooter(p + "confirm")}) {
+		<p class="text-sm text-fg-muted">Its tasks and history go too. This can't be undone.</p>
+	}
+	@ui.Modal(ui.ModalProps{ID: p + "loaded", Title: "Fetched by htmx"}) {
+		<p class="text-sm text-fg-muted">Without JavaScript this placeholder stays. With it, htmx replaces it as the dialog opens.</p>
+	}
+}
+
+templ kitConfirmFooter(id string) {
+	@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Attrs: ui.Closes(id)}) {
+		Cancel
+	}
+	@ui.Button(ui.ButtonProps{Variant: ui.Danger, Attrs: ui.Closes(id)}) {
+		Delete
+	}
+}
+
+func kitLoadAttrs(id string) templ.Attributes {
+	a := ui.Opens(id)
+	a["hx-get"] = "/ui/sample"
+	a["hx-target"] = "#" + id + "-body"
+	return a
+}
+
+// UISample is the fragment the gallery's modal loads with htmx.
+templ UISample() {
+	<p class="text-sm">This paragraph came from <code class="font-mono text-accent">GET /ui/sample</code> when the dialog opened.</p>
+}
