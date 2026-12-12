@@ -8,6 +8,19 @@ import (
 	"database/sql"
 )
 
+type AuthFlow struct {
+	ID        string
+	Kind      string
+	Data      []byte
+	ExpiresAt int64
+}
+
+type AuthLimit struct {
+	Key         string
+	WindowStart int64
+	N           int64
+}
+
 type Identity struct {
 	Issuer  string
 	Subject string

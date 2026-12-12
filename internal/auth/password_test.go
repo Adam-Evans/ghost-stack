@@ -1,9 +1,13 @@
 package auth
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Adam-Evans/ghost-stack/internal/db/dbtest"
+	"github.com/Adam-Evans/ghost-stack/internal/store"
 )
 
 func TestPasswordHashRoundTrip(t *testing.T) {
@@ -44,42 +48,68 @@ func TestPasswordRules(t *testing.T) {
 }
 
 func TestLimiterWindow(t *testing.T) {
-	now := time.Unix(0, 0)
-	l := newLimiter(func() time.Time { return now })
-	for range 3 {
-		l.fail("k")
+	ctx := context.Background()
+	now := time.Unix(1_800_000_000, 0)
+	l := &limiter{store.New(dbtest.Open(t)), func() time.Time { return now }}
+	allow := func(max int) bool {
+		ok, err := l.allow(ctx, "k", max)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
 	}
-	if l.allow("k", 3) {
+	for range 3 {
+		l.fail(ctx, "k")
+	}
+	if allow(3) {
 		t.Fatal("allowed after 3 failures with max 3")
 	}
 	now = now.Add(limitWindow + time.Second)
-	if !l.allow("k", 3) {
+	if !allow(3) {
 		t.Fatal("still blocked after the window")
 	}
-	l.fail("k")
-	l.reset("k")
-	if !l.allow("k", 1) {
+	l.fail(ctx, "k")
+	if !allow(2) {
+		t.Fatal("a new window didn't restart the count")
+	}
+	l.reset(ctx, "k")
+	if !allow(1) {
 		t.Fatal("reset didn't clear")
 	}
 }
 
 func TestFlowsAreOneTimeAndExpire(t *testing.T) {
-	now := time.Unix(0, 0)
-	f := newFlows(func() time.Time { return now })
-	id := f.put("login", 42)
-	if _, ok := f.take(id, "register"); ok {
+	ctx := context.Background()
+	now := time.Unix(1_800_000_000, 0)
+	f := &flows{store.New(dbtest.Open(t)), func() time.Time { return now }}
+	put := func(v int) string {
+		id, err := f.put(ctx, "login", v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	take := func(id, kind string) (int, bool) {
+		var v int
+		ok, err := f.take(ctx, id, kind, &v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v, ok
+	}
+	if _, ok := take(put(42), "register"); ok {
 		t.Fatal("taken with the wrong kind")
 	}
-	id = f.put("login", 42)
-	if v, ok := f.take(id, "login"); !ok || v != 42 {
+	id := put(42)
+	if v, ok := take(id, "login"); !ok || v != 42 {
 		t.Fatalf("take = %v, %v", v, ok)
 	}
-	if _, ok := f.take(id, "login"); ok {
+	if _, ok := take(id, "login"); ok {
 		t.Fatal("taken twice")
 	}
-	id = f.put("login", 1)
+	id = put(1)
 	now = now.Add(flowTTL + time.Second)
-	if _, ok := f.take(id, "login"); ok {
+	if _, ok := take(id, "login"); ok {
 		t.Fatal("expired flow taken")
 	}
 }

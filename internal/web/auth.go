@@ -269,7 +269,7 @@ func (s *server) passkeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) passkeyLoginBegin(w http.ResponseWriter, r *http.Request) {
-	opts, flow, err := s.Auth.BeginPasskeyLogin()
+	opts, flow, err := s.Auth.BeginPasskeyLogin(r.Context())
 	if err != nil {
 		s.failJSON(w, r, err)
 		return

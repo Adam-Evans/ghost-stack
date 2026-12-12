@@ -201,7 +201,7 @@ func TestPasskeyRegistrationStartsACeremony(t *testing.T) {
 	if pk.AuthenticatorSelection.ResidentKey != "required" {
 		t.Fatal("passkeys must be discoverable for email-free sign-in")
 	}
-	if _, _, err := s.BeginPasskeyLogin(); err != nil {
+	if _, _, err := s.BeginPasskeyLogin(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	// The browser half of the ceremony is covered by e2e/auth.mjs with a virtual authenticator.

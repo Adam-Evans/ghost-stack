@@ -55,8 +55,8 @@ func (s *Service) loadWAUser(ctx context.Context, row store.User) (waUser, error
 }
 
 type registration struct {
-	userID  int64
-	session webauthn.SessionData
+	UserID  int64
+	Session webauthn.SessionData
 }
 
 // BeginPasskeyRegistration returns the options for navigator.credentials.create
@@ -82,15 +82,19 @@ func (s *Service) BeginPasskeyRegistration(ctx context.Context, userID int64) (*
 	if err != nil {
 		return nil, "", err
 	}
-	return opts, s.flows.put("register", registration{userID, *session}), nil
+	flowID, err := s.flows.put(ctx, "register", registration{userID, *session})
+	return opts, flowID, err
 }
 
 // FinishPasskeyRegistration verifies the authenticator's answer and saves the
 // passkey, named after the device that made it (from userAgent).
 func (s *Service) FinishPasskeyRegistration(ctx context.Context, userID int64, flowID string, resp *protocol.ParsedCredentialCreationData, userAgent string) error {
-	data, ok := s.flows.take(flowID, "register")
-	reg, _ := data.(registration)
-	if !ok || reg.userID != userID {
+	var reg registration
+	ok, err := s.flows.take(ctx, flowID, "register", &reg)
+	if err != nil {
+		return err
+	}
+	if !ok || reg.UserID != userID {
 		return &InvalidError{"That took too long. Try again."}
 	}
 	row, err := s.q.UserByID(ctx, userID)
@@ -101,7 +105,7 @@ func (s *Service) FinishPasskeyRegistration(ctx context.Context, userID int64, f
 	if err != nil {
 		return err
 	}
-	cred, err := s.webauthn.CreateCredential(u, reg.session, resp)
+	cred, err := s.webauthn.CreateCredential(u, reg.Session, resp)
 	if err != nil {
 		return &InvalidError{"Your device's answer didn't check out. Try again."}
 	}
@@ -117,18 +121,22 @@ func (s *Service) FinishPasskeyRegistration(ctx context.Context, userID int64, f
 
 // BeginPasskeyLogin returns options for navigator.credentials.get. No email is
 // needed: the browser offers the passkeys it holds for this site.
-func (s *Service) BeginPasskeyLogin() (*protocol.CredentialAssertion, string, error) {
+func (s *Service) BeginPasskeyLogin(ctx context.Context) (*protocol.CredentialAssertion, string, error) {
 	opts, session, err := s.webauthn.BeginDiscoverableLogin()
 	if err != nil {
 		return nil, "", err
 	}
-	return opts, s.flows.put("login", *session), nil
+	flowID, err := s.flows.put(ctx, "login", *session)
+	return opts, flowID, err
 }
 
 // FinishPasskeyLogin verifies a passkey sign-in and returns its user.
 func (s *Service) FinishPasskeyLogin(ctx context.Context, flowID string, resp *protocol.ParsedCredentialAssertionData) (User, error) {
-	data, ok := s.flows.take(flowID, "login")
-	session, _ := data.(webauthn.SessionData)
+	var session webauthn.SessionData
+	ok, err := s.flows.take(ctx, flowID, "login", &session)
+	if err != nil {
+		return User{}, err
+	}
 	if !ok {
 		return User{}, &InvalidError{"That took too long. Try again."}
 	}

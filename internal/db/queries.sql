@@ -79,6 +79,31 @@ DELETE FROM login_tokens WHERE expires_at <= $1;
 -- name: UseLoginToken :one
 DELETE FROM login_tokens WHERE token_hash = $1 AND expires_at > $2 RETURNING user_id;
 
+-- name: PutAuthFlow :exec
+INSERT INTO auth_flows (id, kind, data, expires_at) VALUES ($1, $2, $3, $4);
+
+-- name: TakeAuthFlow :one
+DELETE FROM auth_flows WHERE id = $1 RETURNING kind, data, expires_at;
+
+-- name: DeleteExpiredAuthFlows :exec
+DELETE FROM auth_flows WHERE expires_at <= $1;
+
+-- name: AuthLimit :one
+SELECT window_start, n FROM auth_limits WHERE key = $1;
+
+-- A window older than window_after is over, so the count starts again at 1.
+-- name: CountAuthFailure :exec
+INSERT INTO auth_limits (key, window_start, n) VALUES (sqlc.arg(key), sqlc.arg(now), 1)
+ON CONFLICT (key) DO UPDATE SET
+    n = CASE WHEN auth_limits.window_start < sqlc.arg(window_after) THEN 1 ELSE auth_limits.n + 1 END,
+    window_start = CASE WHEN auth_limits.window_start < sqlc.arg(window_after) THEN sqlc.arg(now) ELSE auth_limits.window_start END;
+
+-- name: ResetAuthLimit :exec
+DELETE FROM auth_limits WHERE key = $1;
+
+-- name: DeleteStaleAuthLimits :exec
+DELETE FROM auth_limits WHERE window_start < $1;
+
 -- name: IdentityUser :one
 SELECT user_id FROM identities WHERE issuer = $1 AND subject = $2;
 

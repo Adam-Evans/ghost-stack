@@ -8,6 +8,7 @@
 package auth
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -93,6 +94,13 @@ type Store interface {
 	DeleteExpiredLoginTokens(context.Context, int64) (int64, error)
 	UseLoginToken(context.Context, store.UseLoginTokenParams) (int64, error)
 	IdentityUser(context.Context, store.IdentityUserParams) (int64, error)
+	PutAuthFlow(context.Context, store.PutAuthFlowParams) error
+	TakeAuthFlow(context.Context, string) (store.TakeAuthFlowRow, error)
+	DeleteExpiredAuthFlows(context.Context, int64) error
+	AuthLimit(context.Context, string) (store.AuthLimitRow, error)
+	CountAuthFailure(context.Context, store.CountAuthFailureParams) error
+	ResetAuthLimit(context.Context, string) error
+	DeleteStaleAuthLimits(context.Context, int64) error
 	CreateIdentity(context.Context, store.CreateIdentityParams) error
 }
 
@@ -130,7 +138,7 @@ func New(st Store, cfg Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Service{q: st, cfg: cfg, webauthn: wa, flows: newFlows(cfg.Now), failures: newLimiter(cfg.Now)}
+	s := &Service{q: st, cfg: cfg, webauthn: wa, flows: &flows{st, cfg.Now}, failures: &limiter{st, cfg.Now}}
 	if cfg.OIDC.Issuer != "" {
 		s.oidc = newOIDCClient(cfg)
 	}
@@ -140,7 +148,7 @@ func New(st Store, cfg Config) (*Service, error) {
 	return s, nil
 }
 
-// NewService wires the real SQLite queries.
+// NewService wires the real Postgres queries.
 func NewService(db store.DBTX, cfg Config) (*Service, error) {
 	return New(store.New(db), cfg)
 }
@@ -186,8 +194,8 @@ func (s *Service) createUser(ctx context.Context, email string, hash sql.NullStr
 // IP address) so one client can't try many accounts, nor many clients one account.
 func (s *Service) PasswordLogin(ctx context.Context, email, password, key string) (User, error) {
 	email = strings.TrimSpace(email)
-	if !s.failures.allow("ip:"+key, 50) || !s.failures.allow("email:"+strings.ToLower(email), 10) {
-		return User{}, ErrRateLimited
+	if ok, err := s.allowAll(ctx, limit{"ip:" + key, 50}, limit{"email:" + strings.ToLower(email), 10}); err != nil || !ok {
+		return User{}, cmp.Or(err, ErrRateLimited)
 	}
 	row, err := s.q.UserByEmail(ctx, email)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -200,11 +208,14 @@ func (s *Service) PasswordLogin(ctx context.Context, email, password, key string
 		verifyPassword(dummyHash, password) // same work either way, so timing doesn't reveal accounts
 	}
 	if !ok {
-		s.failures.fail("ip:" + key)
-		s.failures.fail("email:" + strings.ToLower(email))
+		if err := s.failAll(ctx, "ip:"+key, "email:"+strings.ToLower(email)); err != nil {
+			return User{}, err
+		}
 		return User{}, ErrBadCredentials
 	}
-	s.failures.reset("email:" + strings.ToLower(email))
+	if err := s.failures.reset(ctx, "email:"+strings.ToLower(email)); err != nil {
+		return User{}, err
+	}
 	return fromRow(row), nil
 }
 
@@ -299,8 +310,36 @@ func (s *Service) prune(ctx context.Context, _ struct{}) error {
 	}); err != nil {
 		return err
 	}
-	_, err := s.q.DeleteExpiredLoginTokens(ctx, now.Unix())
-	return err
+	if _, err := s.q.DeleteExpiredLoginTokens(ctx, now.Unix()); err != nil {
+		return err
+	}
+	if err := s.q.DeleteExpiredAuthFlows(ctx, now.Unix()); err != nil {
+		return err
+	}
+	return s.q.DeleteStaleAuthLimits(ctx, now.Add(-limitWindow).Unix())
+}
+
+type limit struct {
+	key string
+	max int
+}
+
+func (s *Service) allowAll(ctx context.Context, limits ...limit) (bool, error) {
+	for _, l := range limits {
+		if ok, err := s.failures.allow(ctx, l.key, l.max); err != nil || !ok {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+func (s *Service) failAll(ctx context.Context, keys ...string) error {
+	for _, k := range keys {
+		if err := s.failures.fail(ctx, k); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // SendLoginLink emails a one-time sign-in link if the address has an account.
@@ -310,13 +349,14 @@ func (s *Service) SendLoginLink(ctx context.Context, email, key string) error {
 		return errors.New("email links are off: no mailer configured")
 	}
 	email = strings.TrimSpace(email)
-	if !s.failures.allow("ip:"+key, 50) || !s.failures.allow("link:"+strings.ToLower(email), 5) {
-		return ErrRateLimited
+	if ok, err := s.allowAll(ctx, limit{"ip:" + key, 50}, limit{"link:" + strings.ToLower(email), 5}); err != nil || !ok {
+		return cmp.Or(err, ErrRateLimited)
 	}
 	// Count requests, not failures: 5 per address, and each spends some of the IP's
 	// budget, so one client can't mail thousands of addresses.
-	s.failures.fail("link:" + strings.ToLower(email))
-	s.failures.fail("ip:" + key)
+	if err := s.failAll(ctx, "link:"+strings.ToLower(email), "ip:"+key); err != nil {
+		return err
+	}
 	row, err := s.q.UserByEmail(ctx, email)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil

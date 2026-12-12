@@ -53,7 +53,7 @@ func (c *oidcClient) discover(ctx context.Context) (*oidc.Provider, *oauth2.Conf
 	}, nil
 }
 
-type oidcFlow struct{ state, nonce, verifier string }
+type oidcFlow struct{ State, Nonce, Verifier string }
 
 // OIDCName is the provider's button label, or "" when OIDC is off.
 func (s *Service) OIDCName() string {
@@ -76,24 +76,28 @@ func (s *Service) StartOIDC(ctx context.Context) (redirect, flowID string, err e
 	if err != nil {
 		return "", "", err
 	}
-	f := oidcFlow{state: encodeID(randomBytes(18)), nonce: encodeID(randomBytes(18)), verifier: oauth2.GenerateVerifier()}
-	url := conf.AuthCodeURL(f.state, oidc.Nonce(f.nonce), oauth2.S256ChallengeOption(f.verifier))
-	return url, s.flows.put("oidc", f), nil
+	f := oidcFlow{State: encodeID(randomBytes(18)), Nonce: encodeID(randomBytes(18)), Verifier: oauth2.GenerateVerifier()}
+	url := conf.AuthCodeURL(f.State, oidc.Nonce(f.Nonce), oauth2.S256ChallengeOption(f.Verifier))
+	flowID, err = s.flows.put(ctx, "oidc", f)
+	return url, flowID, err
 }
 
 // FinishOIDC checks the provider's answer and returns the signed-in user,
 // creating or linking an account on first sign-in.
 func (s *Service) FinishOIDC(ctx context.Context, flowID, state, code string) (User, error) {
-	data, ok := s.flows.take(flowID, "oidc")
-	f, _ := data.(oidcFlow)
-	if !ok || subtle.ConstantTimeCompare([]byte(f.state), []byte(state)) != 1 {
+	var f oidcFlow
+	ok, err := s.flows.take(ctx, flowID, "oidc", &f)
+	if err != nil {
+		return User{}, err
+	}
+	if !ok || subtle.ConstantTimeCompare([]byte(f.State), []byte(state)) != 1 {
 		return User{}, &InvalidError{"That sign-in expired or came from somewhere else. Try again."}
 	}
 	provider, conf, err := s.oidc.discover(ctx)
 	if err != nil {
 		return User{}, err
 	}
-	tok, err := conf.Exchange(ctx, code, oauth2.VerifierOption(f.verifier))
+	tok, err := conf.Exchange(ctx, code, oauth2.VerifierOption(f.Verifier))
 	if err != nil {
 		return User{}, err
 	}
@@ -102,7 +106,7 @@ func (s *Service) FinishOIDC(ctx context.Context, flowID, state, code string) (U
 	if err != nil {
 		return User{}, err
 	}
-	if subtle.ConstantTimeCompare([]byte(idt.Nonce), []byte(f.nonce)) != 1 {
+	if subtle.ConstantTimeCompare([]byte(idt.Nonce), []byte(f.Nonce)) != 1 {
 		return User{}, errors.New("oidc: nonce mismatch")
 	}
 	var claims struct {

@@ -1,103 +1,79 @@
 package auth
 
 import (
-	"sync"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
 	"time"
+
+	"github.com/Adam-Evans/ghost-stack/internal/store"
 )
 
-// limiter counts events per key in a fixed 15-minute window. It lives in
-// memory, which matches the app's one-instance design; a second instance
-// would need it in SQLite or Redis.
+// limiter counts events per key in a fixed 15-minute window. The counts live in
+// Postgres, so every instance enforces one shared limit.
 type limiter struct {
-	mu     sync.Mutex
-	now    func() time.Time
-	counts map[string]window
-}
-
-type window struct {
-	start time.Time
-	n     int
+	q   Store
+	now func() time.Time
 }
 
 const limitWindow = 15 * time.Minute
 
-func newLimiter(now func() time.Time) *limiter {
-	return &limiter{now: now, counts: map[string]window{}}
+func (l *limiter) allow(ctx context.Context, key string, max int) (bool, error) {
+	w, err := l.q.AuthLimit(ctx, key)
+	if errors.Is(err, sql.ErrNoRows) {
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return w.WindowStart < l.now().Add(-limitWindow).Unix() || w.N < int64(max), nil
 }
 
-func (l *limiter) allow(key string, max int) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	w := l.counts[key]
-	return l.now().Sub(w.start) > limitWindow || w.n < max
-}
-
-func (l *limiter) fail(key string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+func (l *limiter) fail(ctx context.Context, key string) error {
 	now := l.now()
-	if len(l.counts) > 100_000 {
-		for k, w := range l.counts {
-			if now.Sub(w.start) > limitWindow {
-				delete(l.counts, k)
-			}
-		}
-	}
-	w := l.counts[key]
-	if now.Sub(w.start) > limitWindow {
-		w = window{start: now}
-	}
-	w.n++
-	l.counts[key] = w
+	return l.q.CountAuthFailure(ctx, store.CountAuthFailureParams{
+		Key: key, Now: now.Unix(), WindowAfter: now.Add(-limitWindow).Unix(),
+	})
 }
 
-func (l *limiter) reset(key string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	delete(l.counts, key)
+func (l *limiter) reset(ctx context.Context, key string) error {
+	return l.q.ResetAuthLimit(ctx, key)
 }
 
 // flows holds the short-lived state of a passkey or OIDC ceremony between its
-// two requests. Each entry can be taken once.
+// two requests, in Postgres, since the two requests can reach different
+// instances. Each entry can be taken once.
 type flows struct {
-	mu      sync.Mutex
-	now     func() time.Time
-	entries map[string]flow
-}
-
-type flow struct {
-	kind    string
-	data    any
-	expires time.Time
+	q   Store
+	now func() time.Time
 }
 
 const flowTTL = 10 * time.Minute
 
-func newFlows(now func() time.Time) *flows {
-	return &flows{now: now, entries: map[string]flow{}}
-}
-
-func (f *flows) put(kind string, data any) string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	now := f.now()
-	for id, e := range f.entries {
-		if now.After(e.expires) {
-			delete(f.entries, id)
-		}
+func (f *flows) put(ctx context.Context, kind string, data any) (string, error) {
+	blob, err := json.Marshal(data)
+	if err != nil {
+		return "", err
 	}
 	id := encodeID(randomBytes(18))
-	f.entries[id] = flow{kind: kind, data: data, expires: now.Add(flowTTL)}
-	return id
+	return id, f.q.PutAuthFlow(ctx, store.PutAuthFlowParams{
+		ID: id, Kind: kind, Data: blob, ExpiresAt: f.now().Add(flowTTL).Unix(),
+	})
 }
 
-func (f *flows) take(id, kind string) (any, bool) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	e, ok := f.entries[id]
-	delete(f.entries, id)
-	if !ok || e.kind != kind || f.now().After(e.expires) {
-		return nil, false
+// take reports false for an unknown, expired or other-kind flow, and removes it
+// in every case.
+func (f *flows) take(ctx context.Context, id, kind string, into any) (bool, error) {
+	row, err := f.q.TakeAuthFlow(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
 	}
-	return e.data, true
+	if err != nil {
+		return false, err
+	}
+	if row.Kind != kind || row.ExpiresAt <= f.now().Unix() {
+		return false, nil
+	}
+	return true, json.Unmarshal(row.Data, into)
 }

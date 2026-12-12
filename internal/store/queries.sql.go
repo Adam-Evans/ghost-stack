@@ -10,6 +10,22 @@ import (
 	"database/sql"
 )
 
+const authLimit = `-- name: AuthLimit :one
+SELECT window_start, n FROM auth_limits WHERE key = $1
+`
+
+type AuthLimitRow struct {
+	WindowStart int64
+	N           int64
+}
+
+func (q *Queries) AuthLimit(ctx context.Context, key string) (AuthLimitRow, error) {
+	row := q.db.QueryRowContext(ctx, authLimit, key)
+	var i AuthLimitRow
+	err := row.Scan(&i.WindowStart, &i.N)
+	return i, err
+}
+
 const claimJob = `-- name: ClaimJob :one
 UPDATE jobs
 SET state = 'running', attempts = attempts + 1, locked_until = $1
@@ -54,6 +70,25 @@ func (q *Queries) ClaimJob(ctx context.Context, arg ClaimJobParams) (ClaimJobRow
 		&i.MaxAttempts,
 	)
 	return i, err
+}
+
+const countAuthFailure = `-- name: CountAuthFailure :exec
+INSERT INTO auth_limits (key, window_start, n) VALUES ($1, $2, 1)
+ON CONFLICT (key) DO UPDATE SET
+    n = CASE WHEN auth_limits.window_start < $3 THEN 1 ELSE auth_limits.n + 1 END,
+    window_start = CASE WHEN auth_limits.window_start < $3 THEN $2 ELSE auth_limits.window_start END
+`
+
+type CountAuthFailureParams struct {
+	Key         string
+	Now         int64
+	WindowAfter int64
+}
+
+// A window older than window_after is over, so the count starts again at 1.
+func (q *Queries) CountAuthFailure(ctx context.Context, arg CountAuthFailureParams) error {
+	_, err := q.db.ExecContext(ctx, countAuthFailure, arg.Key, arg.Now, arg.WindowAfter)
+	return err
 }
 
 const countTodos = `-- name: CountTodos :one
@@ -236,6 +271,15 @@ func (q *Queries) DeleteDeadJobs(ctx context.Context, runAt int64) (int64, error
 	return result.RowsAffected()
 }
 
+const deleteExpiredAuthFlows = `-- name: DeleteExpiredAuthFlows :exec
+DELETE FROM auth_flows WHERE expires_at <= $1
+`
+
+func (q *Queries) DeleteExpiredAuthFlows(ctx context.Context, expiresAt int64) error {
+	_, err := q.db.ExecContext(ctx, deleteExpiredAuthFlows, expiresAt)
+	return err
+}
+
 const deleteExpiredLoginTokens = `-- name: DeleteExpiredLoginTokens :execrows
 DELETE FROM login_tokens WHERE expires_at <= $1
 `
@@ -305,6 +349,15 @@ DELETE FROM sessions WHERE token_hash = $1
 
 func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.ExecContext(ctx, deleteSession, tokenHash)
+	return err
+}
+
+const deleteStaleAuthLimits = `-- name: DeleteStaleAuthLimits :exec
+DELETE FROM auth_limits WHERE window_start < $1
+`
+
+func (q *Queries) DeleteStaleAuthLimits(ctx context.Context, windowStart int64) error {
+	_, err := q.db.ExecContext(ctx, deleteStaleAuthLimits, windowStart)
 	return err
 }
 
@@ -523,12 +576,42 @@ func (q *Queries) ListTodos(ctx context.Context) ([]Todo, error) {
 	return items, nil
 }
 
+const putAuthFlow = `-- name: PutAuthFlow :exec
+INSERT INTO auth_flows (id, kind, data, expires_at) VALUES ($1, $2, $3, $4)
+`
+
+type PutAuthFlowParams struct {
+	ID        string
+	Kind      string
+	Data      []byte
+	ExpiresAt int64
+}
+
+func (q *Queries) PutAuthFlow(ctx context.Context, arg PutAuthFlowParams) error {
+	_, err := q.db.ExecContext(ctx, putAuthFlow,
+		arg.ID,
+		arg.Kind,
+		arg.Data,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
 const releaseJob = `-- name: ReleaseJob :exec
 UPDATE jobs SET state = 'queued', attempts = attempts - 1 WHERE id = $1
 `
 
 func (q *Queries) ReleaseJob(ctx context.Context, id int64) error {
 	_, err := q.db.ExecContext(ctx, releaseJob, id)
+	return err
+}
+
+const resetAuthLimit = `-- name: ResetAuthLimit :exec
+DELETE FROM auth_limits WHERE key = $1
+`
+
+func (q *Queries) ResetAuthLimit(ctx context.Context, key string) error {
+	_, err := q.db.ExecContext(ctx, resetAuthLimit, key)
 	return err
 }
 
@@ -599,6 +682,23 @@ type SetPasswordHashParams struct {
 func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams) error {
 	_, err := q.db.ExecContext(ctx, setPasswordHash, arg.PasswordHash, arg.ID)
 	return err
+}
+
+const takeAuthFlow = `-- name: TakeAuthFlow :one
+DELETE FROM auth_flows WHERE id = $1 RETURNING kind, data, expires_at
+`
+
+type TakeAuthFlowRow struct {
+	Kind      string
+	Data      []byte
+	ExpiresAt int64
+}
+
+func (q *Queries) TakeAuthFlow(ctx context.Context, id string) (TakeAuthFlowRow, error) {
+	row := q.db.QueryRowContext(ctx, takeAuthFlow, id)
+	var i TakeAuthFlowRow
+	err := row.Scan(&i.Kind, &i.Data, &i.ExpiresAt)
+	return i, err
 }
 
 const toggleTodo = `-- name: ToggleTodo :one
