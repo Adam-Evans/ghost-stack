@@ -108,8 +108,11 @@ func TestEachJobRunsExactlyOnceAcrossWorkers(t *testing.T) {
 	runCtx, stop := context.WithCancel(ctx)
 	finished := make(chan struct{})
 	go func() { q.Run(runCtx); close(finished) }()
+	// Wait for an empty queue, not just our jobs: Run also schedules its own
+	// jobs.prune, due now and so behind all of ours, which the last worker may
+	// not have claimed yet when the thousandth handler returns.
 	deadline := time.Now().Add(20 * time.Second)
-	for done.Load() < total && time.Now().Before(deadline) {
+	for (done.Load() < total || len(counts(t, q)) != 0) && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	stop()
