@@ -2,6 +2,7 @@ package view
 
 import (
 	"context"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 
 	"github.com/Adam-Evans/ghost-stack/internal/ui"
 )
@@ -31,15 +32,15 @@ templ flashRegion() {
 
 // ErrorPage is the full page for an error status.
 templ ErrorPage(status int, requestID string) {
-	@Layout(errorTitle(status)) {
+	@Layout(errorTitle(ctx, status)) {
 		<main id="main" class="mx-auto max-w-xl px-6 py-24 text-center">
 			<p class="text-sm font-semibold text-accent">{ status }</p>
-			<h1 class="mt-2 text-4xl font-black tracking-tight text-accent">{ errorTitle(status) }</h1>
-			<p class="mt-4 text-fg-muted">{ errorHint(status) }</p>
+			<h1 class="mt-2 text-4xl font-black tracking-tight text-accent">{ errorTitle(ctx, status) }</h1>
+			<p class="mt-4 text-fg-muted">{ errorHint(ctx, status) }</p>
 			if status >= 500 && requestID != "" {
-				<p class="mt-6 text-xs text-fg-muted">Reference: <code>{ requestID }</code></p>
+				<p class="mt-6 text-xs text-fg-muted">{ i18n.T(ctx, "Reference:") } <code>{ requestID }</code></p>
 			}
-			<a href="/" class="mt-10 inline-block rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-fg hover:bg-primary/85">Go home</a>
+			<a href="/" class="mt-10 inline-block rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-fg hover:bg-primary/85">{ i18n.T(ctx, "Go home") }</a>
 		</main>
 	}
 }
@@ -47,38 +48,38 @@ templ ErrorPage(status int, requestID string) {
 // ErrorAlert is the same message as a fragment, for htmx requests.
 templ ErrorAlert(status int, requestID string) {
 	@ui.Toast(ui.Error) {
-		{ errorTitle(status) }. { errorHint(status) }
+		{ errorTitle(ctx, status) }. { errorHint(ctx, status) }
 		if status >= 500 && requestID != "" {
-			<span class="block text-xs text-fg-muted">Reference: <code>{ requestID }</code></span>
+			<span class="block text-xs text-fg-muted">{ i18n.T(ctx, "Reference:") } <code>{ requestID }</code></span>
 		}
 	}
 }
 
-func errorTitle(status int) string {
+func errorTitle(ctx context.Context, status int) string {
 	switch status {
 	case 404:
-		return "Page not found"
+		return i18n.T(ctx, "Page not found")
 	case 405:
-		return "That action isn't available here"
+		return i18n.T(ctx, "That action isn't available here")
 	case 403:
-		return "Not allowed"
+		return i18n.T(ctx, "Not allowed")
 	case 429:
-		return "Too many requests"
+		return i18n.T(ctx, "Too many requests")
 	}
 	if status >= 500 {
-		return "Something went wrong"
+		return i18n.T(ctx, "Something went wrong")
 	}
-	return "That request didn't work"
+	return i18n.T(ctx, "That request didn't work")
 }
 
-func errorHint(status int) string {
+func errorHint(ctx context.Context, status int) string {
 	switch {
 	case status == 404:
-		return "It may have been moved or deleted."
+		return i18n.T(ctx, "It may have been moved or deleted.")
 	case status == 429:
-		return "Wait a moment and try again."
+		return i18n.T(ctx, "Wait a moment and try again.")
 	case status >= 500:
-		return "It's on our side, and it's been logged. Try again in a moment."
+		return i18n.T(ctx, "It's on our side, and it's been logged. Try again in a moment.")
 	}
-	return "Check the address, or go back and try again."
+	return i18n.T(ctx, "Check the address, or go back and try again.")
 }

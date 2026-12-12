@@ -1,6 +1,8 @@
 package view
 
 import (
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
+	"github.com/Adam-Evans/ghost-stack/internal/ui"
 	"sort"
 	"strings"
 
@@ -9,14 +11,13 @@ import (
 
 // Architecture renders internal/arch.Layers, the same table its test enforces.
 templ Architecture(tiers []string, layers [][]arch.Layer) {
-	@Layout("GHOST · how it's built") {
+	@Layout(i18n.T(ctx, "GHOST · how it's built")) {
 		<main id="main" class="mx-auto max-w-4xl px-6 pt-16 pb-24">
-			<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> Welcome</a>
-			<h1 class="mt-3 text-4xl font-black tracking-tight text-accent">How it's built</h1>
+			<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> { i18n.T(ctx, "Welcome") }</a>
+			<h1 class="mt-3 text-4xl font-black tracking-tight text-accent">{ i18n.T(ctx, "How it's built") }</h1>
 			<p class="mt-4 max-w-2xl text-lg text-fg-muted">
-				Each layer may only use the layers below it. This page is rendered from
-				<code class="text-accent">internal/arch</code>, and a Go test checks every import in the
-				codebase against that table, so the rules here are the rules the build enforces.
+				@ui.Rich("Each layer may only use the layers below it. This page is rendered from %s, and a Go test checks every import in the codebase against that table, so the rules here are the rules the build enforces.",
+					ui.Code("internal/arch"))
 			</p>
 			<ol class="mt-12 space-y-2">
 				for i, tier := range tiers {
@@ -25,8 +26,8 @@ templ Architecture(tiers []string, layers [][]arch.Layer) {
 							if i > 0 {
 								<div aria-hidden="true" class="mb-2 text-center text-fg-subtle">↓</div>
 							}
-							<section aria-label={ tier + " tier" } class="rounded-2xl border border-border bg-surface p-4">
-								<h2 class="px-1 text-xs font-semibold tracking-widest text-fg-muted uppercase">{ tier }</h2>
+							<section aria-label={ i18n.T(ctx, "%s tier", i18n.Translate(ctx, tier)) } class="rounded-2xl border border-border bg-surface p-4">
+								<h2 class="px-1 text-xs font-semibold tracking-widest text-fg-muted uppercase">{ i18n.Translate(ctx, tier) }</h2>
 								<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
 									for _, l := range layers[i] {
 										@layerCard(l)
@@ -38,25 +39,37 @@ templ Architecture(tiers []string, layers [][]arch.Layer) {
 				}
 			</ol>
 			<section aria-labelledby="break" class="mt-16">
-				<h2 id="break" class="text-2xl font-bold">Try breaking it</h2>
+				<h2 id="break" class="text-2xl font-bold">{ i18n.T(ctx, "Try breaking it") }</h2>
 				<p class="mt-2 text-fg-muted">
-					Add <code class="text-accent">import "database/sql"</code> to a handler in
-					<code class="text-accent">internal/web</code> and run <code class="text-accent">task check</code>:
+					@ui.Rich("Add %[1]s to a handler in %[2]s and run %[3]s:",
+						ui.Code(`import "database/sql"`), ui.Code("internal/web"), ui.Code("task check"))
 				</p>
 				<pre class="mt-4 overflow-x-auto rounded-lg bg-canvas p-4 font-mono text-sm text-danger ring-1 ring-border">{ "--- FAIL: TestImportsFollowLayers\n    internal/web/todos.go: imports database/sql — only feature packages talk to the database" }</pre>
 				<p class="mt-4 text-fg-muted">
-					A new package that isn't in the table fails too, so every package gets a place and a job before it gets code.
+					{ i18n.T(ctx, "A new package that isn't in the table fails too, so every package gets a place and a job before it gets code.") }
 				</p>
 			</section>
 			<section aria-labelledby="feature" class="mt-16">
-				<h2 id="feature" class="text-2xl font-bold">Adding a feature</h2>
+				<h2 id="feature" class="text-2xl font-bold">{ i18n.T(ctx, "Adding a feature") }</h2>
 				<ol class="mt-4 list-decimal space-y-2 ps-5 text-fg-muted marker:text-accent">
-					<li>Add a migration and queries in <code class="text-accent">internal/db</code>, then run <code class="text-accent">task sqlc</code>.</li>
-					<li>Create a feature package such as <code class="text-accent">internal/notes</code>, shaped like <code class="text-accent">internal/todo</code>: its own types, validation errors, use cases and change signals.</li>
-					<li>Add it to <code class="text-accent">arch.Layers</code> in the Feature tier, and let <code class="text-accent">internal/web</code> and <code class="text-accent">internal/view</code> import it.</li>
-					<li>Write thin handlers in <code class="text-accent">internal/web</code> and components in <code class="text-accent">internal/view</code>.</li>
+					<li>
+						@ui.Rich("Add a migration and queries in %[1]s, then run %[2]s.", ui.Code("internal/db"), ui.Code("task sqlc"))
+					</li>
+					<li>
+						@ui.Rich("Create a feature package such as %[1]s, shaped like %[2]s: its own types, validation errors, use cases and change signals.",
+							ui.Code("internal/notes"), ui.Code("internal/todo"))
+					</li>
+					<li>
+						@ui.Rich("Add it to %[1]s in the Feature tier, and let %[2]s and %[3]s import it.",
+							ui.Code("arch.Layers"), ui.Code("internal/web"), ui.Code("internal/view"))
+					</li>
+					<li>
+						@ui.Rich("Write thin handlers in %[1]s and components in %[2]s.", ui.Code("internal/web"), ui.Code("internal/view"))
+					</li>
 				</ol>
-				<p class="mt-4 text-fg-muted">The <code class="text-accent">ghost-feature</code> agent skill walks through the whole thing.</p>
+				<p class="mt-4 text-fg-muted">
+					@ui.Rich("The %s agent skill walks through the whole thing.", ui.Code("ghost-feature"))
+				</p>
 			</section>
 		</main>
 	}
@@ -64,18 +77,18 @@ templ Architecture(tiers []string, layers [][]arch.Layer) {
 
 templ layerCard(l arch.Layer) {
 	<article class="rounded-xl border border-border bg-canvas p-4">
-		<h3 class="font-mono text-sm font-semibold text-accent">{ l.Path }</h3>
-		<p class="mt-1 text-sm text-fg-muted">{ l.Role }</p>
+		<h3 class="font-mono text-sm font-semibold text-accent" translate="no">{ l.Path }</h3>
+		<p class="mt-1 text-sm text-fg-muted">{ i18n.Translate(ctx, l.Role) }</p>
 		<dl class="mt-3 space-y-2 text-xs">
 			<div class="flex flex-wrap items-baseline gap-1.5">
-				<dt class="text-fg-muted">May use</dt>
+				<dt class="text-fg-muted">{ i18n.T(ctx, "May use") }</dt>
 				if len(l.MayImport) == 0 {
-					<dd class="text-fg-muted">no other app packages</dd>
+					<dd class="text-fg-muted">{ i18n.T(ctx, "no other app packages") }</dd>
 				}
 				for _, p := range l.MayImport {
-					<dd class="rounded bg-primary/15 px-1.5 py-0.5 font-mono text-accent">
+					<dd class="rounded bg-primary/15 px-1.5 py-0.5 font-mono text-accent" translate="no">
 						if p == "*" {
-							everything
+							{ i18n.T(ctx, "everything") }
 						} else {
 							{ p }
 						}
@@ -84,9 +97,9 @@ templ layerCard(l arch.Layer) {
 			</div>
 			if len(l.Forbidden) > 0 {
 				<div class="flex flex-wrap items-baseline gap-1.5">
-					<dt class="text-fg-muted">Never</dt>
+					<dt class="text-fg-muted">{ i18n.T(ctx, "Never") }</dt>
 					for _, p := range sortedKeys(l.Forbidden) {
-						<dd class="rounded bg-danger/10 px-1.5 py-0.5 font-mono text-danger" title={ l.Forbidden[p] }>{ shortImport(p) }</dd>
+						<dd class="rounded bg-danger/10 px-1.5 py-0.5 font-mono text-danger" title={ i18n.Translate(ctx, l.Forbidden[p]) } translate="no">{ shortImport(p) }</dd>
 					}
 				</div>
 			}

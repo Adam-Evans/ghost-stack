@@ -30,7 +30,7 @@ func TestPageLanguageFollowsTheBrowserThenTheCookie(t *testing.T) {
 
 	_, body = getLang(t, srv.URL, "/login", "", "es-ES,es;q=0.9")
 	wantContains(t, body, `<html lang="es" dir="ltr"`, `>Iniciar sesión</a>`, `>Saltar al contenido</a>`,
-		`<option value="es" lang="es" selected>Español</option>`)
+		`<option value="es" lang="es" translate="no" selected>Español</option>`)
 
 	_, body = getLang(t, srv.URL, "/login", "lang=en", "es")
 	wantContains(t, body, `<html lang="en"`)

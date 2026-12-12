@@ -9,6 +9,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"github.com/Adam-Evans/ghost-stack/internal/todo"
 	"github.com/Adam-Evans/ghost-stack/internal/view"
 )
@@ -33,10 +34,10 @@ func (s *server) createTodo(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, r, err)
 			return
 		}
-		draft := strings.TrimSpace(title)
+		draft, msg := strings.TrimSpace(title), i18n.Translate(r.Context(), invalid.Message, invalid.Args...)
 		s.respond(w, r, http.StatusUnprocessableEntity,
-			view.Todos(view.TodoState{Todos: todos, Draft: draft, Error: invalid.Message}),
-			view.AddForm(draft, invalid.Message))
+			view.Todos(view.TodoState{Todos: todos, Draft: draft, Error: msg}),
+			view.AddForm(draft, msg))
 		return
 	}
 	if err != nil {

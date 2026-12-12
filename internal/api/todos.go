@@ -23,7 +23,7 @@ func (h *handler) ListTodos(ctx context.Context) ([]oas.Todo, error) {
 func (h *handler) CreateTodo(ctx context.Context, req *oas.NewTodo) (oas.CreateTodoRes, error) {
 	t, err := h.Todos.Create(ctx, req.Title)
 	if inv, ok := errors.AsType[*todo.InvalidError](err); ok {
-		return &oas.Error{Message: inv.Message}, nil
+		return &oas.Error{Message: inv.Error()}, nil
 	}
 	if err != nil {
 		return nil, err

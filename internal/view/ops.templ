@@ -1,7 +1,11 @@
 package view
 
 import (
+	"context"
+
 	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
+	"golang.org/x/text/number"
 	"net/url"
 	"strings"
 	"time"
@@ -37,21 +41,21 @@ type Speed struct {
 // same to every viewer are pushed over SSE; the task table depends on each tab's
 // filters, so the stream only signals and each tab re-fetches its own view.
 templ Ops(p OpsPage) {
-	@Layout("GHOST · ops console") {
+	@Layout(i18n.T(ctx, "GHOST · ops console")) {
 		<main id="main">
 			<div id="ops-live" hx-sse:connect="/ops/stream" hx-swap="none" class="mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6">
 				<header class="flex flex-wrap items-center justify-between gap-4">
 					<div class="flex flex-wrap items-center gap-3">
-						<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> Welcome</a>
-						<h1 class="text-2xl font-black tracking-tight text-accent">Operations console</h1>
-						<span class="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning ring-1 ring-warning/30">simulated</span>
+						<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> { i18n.T(ctx, "Welcome") }</a>
+						<h1 class="text-2xl font-black tracking-tight text-accent">{ i18n.T(ctx, "Operations console") }</h1>
+						<span class="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning ring-1 ring-warning/30">{ i18n.T(ctx, "simulated") }</span>
 					</div>
 					@OpsClock(p.Snap.At)
 				</header>
 				@OpsKPIs(p.Snap.KPIs)
 				<div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
 					<section class="min-w-0 rounded-panel border border-border bg-surface p-4 xl:col-span-2">
-						<h2 id="ops-tasks-title" class="mb-3 text-lg font-bold">Tasks</h2>
+						<h2 id="ops-tasks-title" class="mb-3 text-lg font-bold">{ i18n.T(ctx, "Tasks") }</h2>
 						@OpsTasks(p.Tasks)
 					</section>
 					<div class="space-y-6">
@@ -72,7 +76,7 @@ templ Ops(p OpsPage) {
 templ OpsClock(at time.Time) {
 	<p id="ops-clock" class="flex items-center gap-2 font-mono text-xs text-fg-muted">
 		<span class="size-1.5 animate-pulse rounded-full bg-success" aria-hidden="true"></span>
-		live · { at.Format("15:04:05") }
+		{ i18n.T(ctx, "live · %s", at.Format("15:04:05")) }
 	</p>
 }
 
@@ -80,12 +84,12 @@ templ OpsKPIs(kpis []ops.KPI) {
 	<dl id="ops-kpis" class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
 		for _, k := range kpis {
 			<div class="rounded-xl border border-border bg-surface p-3">
-				<dt class="text-xs text-fg-muted">{ k.Label }</dt>
+				<dt class="text-xs text-fg-muted">{ i18n.Translate(ctx, k.Label) }</dt>
 				<dd class="mt-1 flex items-end justify-between gap-2">
 					<span class={ "font-mono text-2xl font-semibold tabular-nums", templ.KV("text-danger", k.Bad) }>{ k.Value }</span>
 					@sparkline(k.History, k.Bad)
 				</dd>
-				<dd class="mt-1 text-[11px] text-fg-subtle">{ k.Hint }</dd>
+				<dd class="mt-1 text-[11px] text-fg-subtle">{ i18n.Translate(ctx, k.Hint, k.HintArgs...) }</dd>
 			</div>
 		}
 	</dl>
@@ -130,10 +134,10 @@ type OpsTable struct {
 templ OpsTasks(t OpsTable) {
 	@ui.Table(ui.TableProps[ops.Task]{
 		ID:       "ops-tasks",
-		Caption:  "Tasks",
+		Caption:  i18n.T(ctx, "Tasks"),
 		Path:     "/ops/tasks",
-		Search:   "Search id, title, service, owner",
-		Empty:    "No tasks match.",
+		Search:   i18n.T(ctx, "Search id, title, service, owner"),
+		Empty:    i18n.T(ctx, "No tasks match."),
 		Rows:     t.Tasks,
 		Total:    t.Total,
 		Query:    t.Query,
@@ -142,11 +146,11 @@ templ OpsTasks(t OpsTable) {
 		RowKey:   func(task ops.Task) string { return fmt.Sprint(task.ID) },
 		RowLabel: func(task ops.Task) string { return fmt.Sprintf("task #%d", task.ID) },
 		Columns: []ui.Column[ops.Task]{
-			{Label: "Task", Cell: opsTaskCell},
-			{Label: "Service", Priority: 3, Cell: func(task ops.Task) templ.Component { return opsMono(task.Service) }},
-			{Label: "Owner", Priority: 2, Cell: opsOwner},
-			{Label: "Status", Cell: opsStatus},
-			{Label: "Progress", Priority: 3, Cell: opsProgress},
+			{Label: i18n.T(ctx, "Task"), Cell: opsTaskCell},
+			{Label: i18n.T(ctx, "Service"), Priority: 3, Cell: func(task ops.Task) templ.Component { return opsMono(task.Service) }},
+			{Label: i18n.T(ctx, "Owner"), Priority: 2, Cell: opsOwner},
+			{Label: i18n.T(ctx, "Status"), Cell: opsStatus},
+			{Label: i18n.T(ctx, "Progress"), Priority: 3, Cell: opsProgress},
 		},
 		Actions:   opsActions,
 		Refreshes: true,
@@ -167,8 +171,8 @@ func opsPriority(p int) string {
 }
 
 templ opsFilters(f ops.Filter, counts ops.Counts) {
-	@ui.Select(ui.Control{Name: "p", ID: "ops-p", Label: "Priority", HideLabel: true}, []ui.Option{
-		{Value: "0", Label: "Any priority"}, {Value: "1", Label: "P1"}, {Value: "2", Label: "P2"}, {Value: "3", Label: "P3"},
+	@ui.Select(ui.Control{Name: "p", ID: "ops-p", Label: i18n.T(ctx, "Priority"), HideLabel: true}, []ui.Option{
+		{Value: "0", Label: i18n.T(ctx, "Any priority")}, {Value: "1", Label: "P1"}, {Value: "2", Label: "P2"}, {Value: "3", Label: "P3"},
 	}, fmt.Sprint(f.Priority))
 	@opsCounts(f, counts)
 }
@@ -176,10 +180,10 @@ templ opsFilters(f ops.Filter, counts ops.Counts) {
 // opsCounts is the status tab strip; its numbers follow the current search.
 templ opsCounts(f ops.Filter, counts ops.Counts) {
 	<fieldset id="ops-counts" class="flex flex-wrap overflow-hidden rounded-control border border-border-strong text-xs">
-		<legend class="sr-only">Status</legend>
-		@statusTab("", "Open", counts[ops.Queued]+counts[ops.Running]+counts[ops.Blocked], f.Status == "")
+		<legend class="sr-only">{ i18n.T(ctx, "Status") }</legend>
+		@statusTab("", i18n.T(ctx, "Open"), counts[ops.Queued]+counts[ops.Running]+counts[ops.Blocked], f.Status == "")
 		for _, s := range ops.Statuses {
-			@statusTab(string(s), statusLabel(s), counts[s], f.Status == s)
+			@statusTab(string(s), statusLabel(ctx, s), counts[s], f.Status == s)
 		}
 	</fieldset>
 }
@@ -197,39 +201,39 @@ templ opsTaskCell(t ops.Task) {
 			<span class="font-mono">P{ fmt.Sprint(t.Priority) }</span>
 		}
 		<span class="font-mono text-xs text-fg-subtle">#{ fmt.Sprint(t.ID) }</span>
-		<span class="min-w-0">{ t.Title }</span>
+		<span class="min-w-0" translate="no">{ t.Title }</span>
 	</div>
 }
 
 templ opsMono(s string) {
-	<span class="font-mono text-xs text-fg-muted">{ s }</span>
+	<span class="font-mono text-xs text-fg-muted" translate="no">{ s }</span>
 }
 
 templ opsOwner(t ops.Task) {
 	if t.Owner == "" {
-		<span class="text-fg-subtle">unassigned</span>
+		<span class="text-fg-subtle">{ i18n.T(ctx, "unassigned") }</span>
 	} else {
-		<span class="text-fg-muted">{ t.Owner }</span>
+		<span class="text-fg-muted" translate="no">{ t.Owner }</span>
 	}
 }
 
 templ opsStatus(t ops.Task) {
 	@ui.Badge(statusTone(t.Status)) {
-		{ statusLabel(t.Status) }
+		{ statusLabel(ctx, t.Status) }
 	}
 }
 
 templ opsProgress(t ops.Task) {
 	<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-		<progress value={ fmt.Sprint(t.Progress) } max="100" aria-label={ fmt.Sprintf("#%d progress", t.ID) } class="h-1.5 w-20 appearance-none overflow-hidden rounded-pill bg-canvas align-middle [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-canvas [&::-webkit-progress-value]:bg-accent"></progress>
+		<progress value={ fmt.Sprint(t.Progress) } max="100" aria-label={ i18n.T(ctx, "#%d progress", t.ID) } class="h-1.5 w-20 appearance-none overflow-hidden rounded-pill bg-canvas align-middle [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-canvas [&::-webkit-progress-value]:bg-accent"></progress>
 		<span class="font-mono text-[11px] text-fg-muted tabular-nums">{ fmt.Sprint(t.Progress) }%</span>
 	</span>
 }
 
 templ opsActions(t ops.Task) {
 	if t.Status != ops.Done {
-		@opsAction(t, "escalate", "↑", "Escalate", t.Priority == 1)
-		@opsAction(t, "complete", "✓", "Complete", false)
+		@opsAction(t, "escalate", "↑", i18n.T(ctx, "Escalate"), t.Priority == 1)
+		@opsAction(t, "complete", "✓", i18n.T(ctx, "Complete"), false)
 	}
 }
 
@@ -263,26 +267,33 @@ func statusTone(s ops.Status) ui.Tone {
 	return ui.Info
 }
 
-func statusLabel(s ops.Status) string {
-	if s == "" {
-		return "Open"
+func statusLabel(ctx context.Context, s ops.Status) string {
+	switch s {
+	case ops.Queued:
+		return i18n.T(ctx, "Queued")
+	case ops.Running:
+		return i18n.T(ctx, "Running")
+	case ops.Blocked:
+		return i18n.T(ctx, "Blocked")
+	case ops.Done:
+		return i18n.T(ctx, "Done")
 	}
-	return strings.ToUpper(string(s[:1])) + string(s[1:])
+	return i18n.T(ctx, "Open")
 }
 
 templ OpsServices(services []ops.Service) {
 	<section id="ops-services" aria-labelledby="ops-services-title" class="rounded-2xl border border-border bg-surface p-4">
-		<h2 id="ops-services-title" class="text-lg font-bold">Services</h2>
+		<h2 id="ops-services-title" class="text-lg font-bold">{ i18n.T(ctx, "Services") }</h2>
 		<ul class="mt-3 grid grid-cols-3 gap-2">
 			for _, s := range services {
 				<li class="rounded-lg bg-canvas px-2.5 py-2 ring-1 ring-border">
-					<p class="flex items-center gap-1.5 truncate font-mono text-xs">
+					<p class="flex items-center gap-1.5 truncate font-mono text-xs" translate="no">
 						<span class={ "size-2 shrink-0 rounded-full", healthDot(s.State) } aria-hidden="true"></span>
 						{ s.Name }
 					</p>
 					<p class={ "mt-0.5 font-mono text-[11px] tabular-nums", healthText(s.State) }>
 						if s.State == "down" {
-							down
+							{ i18n.T(ctx, "down") }
 						} else {
 							{ fmt.Sprintf("%d ms", s.Latency.Milliseconds()) }
 						}
@@ -315,18 +326,18 @@ func healthText(state string) string {
 
 templ OpsTeam(team []ops.Member) {
 	<section id="ops-team" aria-labelledby="ops-team-title" class="rounded-2xl border border-border bg-surface p-4">
-		<h2 id="ops-team-title" class="text-lg font-bold">Team</h2>
+		<h2 id="ops-team-title" class="text-lg font-bold">{ i18n.T(ctx, "Team") }</h2>
 		<ul class="mt-3 space-y-1.5">
 			for _, m := range team {
 				<li class="flex items-center gap-3 text-sm">
 					<span class="grid size-7 shrink-0 place-items-center rounded-full bg-primary/20 text-xs font-bold text-accent" aria-hidden="true">{ m.Name[:1] }</span>
-					<span class="min-w-0 flex-1 truncate">
+					<span class="min-w-0 flex-1 truncate" translate="no">
 						{ m.Name } <span class="text-xs text-fg-subtle">{ m.Role }</span>
 					</span>
 					if m.OnCall {
-						<span class="rounded bg-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger uppercase">on call</span>
+						<span class="rounded bg-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger uppercase">{ i18n.T(ctx, "on call") }</span>
 					}
-					<span class="flex gap-0.5" role="img" aria-label={ fmt.Sprintf("%s is running %d tasks", m.Name, m.Active) }>
+					<span class="flex gap-0.5" role="img" aria-label={ i18n.T(ctx, "%[2]s is running %[1]d tasks", m.Active, m.Name) }>
 						for i := range 5 {
 							<span class={ "h-2.5 w-1.5 rounded-sm", templ.KV("bg-fg/10", i >= m.Active), templ.KV("bg-accent", i < m.Active && m.Active < 4), templ.KV("bg-warning", i < m.Active && m.Active >= 4) }></span>
 						}
@@ -340,13 +351,13 @@ templ OpsTeam(team []ops.Member) {
 
 templ OpsActivity(items []ops.Activity) {
 	<section id="ops-activity" aria-labelledby="ops-activity-title" class="rounded-2xl border border-border bg-surface p-4 xl:col-span-2">
-		<h2 id="ops-activity-title" class="text-lg font-bold">Activity</h2>
+		<h2 id="ops-activity-title" class="text-lg font-bold">{ i18n.T(ctx, "Activity") }</h2>
 		<ol class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm md:grid-cols-2">
 			for _, a := range items {
 				<li class="flex items-baseline gap-2 truncate">
 					<time datetime={ a.At.Format(time.RFC3339) } class="shrink-0 font-mono text-[11px] text-fg-subtle">{ a.At.Format("15:04:05") }</time>
 					<span class={ "size-1.5 shrink-0 rounded-full", activityDot(a.Kind) } aria-hidden="true"></span>
-					<span class="truncate"><span class="font-medium">{ a.Who }</span> <span class="text-fg-muted">{ a.Text }</span></span>
+					<span class="truncate" translate="no"><span class="font-medium">{ a.Who }</span> <span class="text-fg-muted">{ a.Text }</span></span>
 				</li>
 			}
 		</ol>
@@ -370,14 +381,14 @@ func activityDot(kind string) string {
 templ OpsLoad(load []ops.LoadPoint) {
 	<section id="ops-load" aria-labelledby="ops-load-title" class="rounded-2xl border border-border bg-surface p-4">
 		<div class="flex items-center justify-between">
-			<h2 id="ops-load-title" class="text-lg font-bold">Queue, last 40 s</h2>
+			<h2 id="ops-load-title" class="text-lg font-bold">{ i18n.T(ctx, "Queue, last 40 s") }</h2>
 			<p class="flex gap-3 text-[11px] text-fg-muted">
-				<span><span class="me-1 inline-block size-2 rounded-sm bg-accent"></span>running</span>
-				<span><span class="me-1 inline-block size-2 rounded-sm bg-info"></span>queued</span>
-				<span><span class="me-1 inline-block size-2 rounded-sm bg-danger"></span>blocked</span>
+				<span><span class="me-1 inline-block size-2 rounded-sm bg-accent"></span>{ i18n.T(ctx, "running") }</span>
+				<span><span class="me-1 inline-block size-2 rounded-sm bg-info"></span>{ i18n.T(ctx, "queued") }</span>
+				<span><span class="me-1 inline-block size-2 rounded-sm bg-danger"></span>{ i18n.T(ctx, "blocked") }</span>
 			</p>
 		</div>
-		<svg viewBox="0 0 400 140" preserveAspectRatio="none" role="img" aria-label="Running, queued and blocked tasks over the last 40 seconds" class="mt-3 h-36 w-full">
+		<svg viewBox="0 0 400 140" preserveAspectRatio="none" role="img" aria-label={ i18n.T(ctx, "Running, queued and blocked tasks over the last 40 seconds") } class="mt-3 h-36 w-full">
 			for _, r := range loadRects(load) {
 				<rect x={ r.x } y={ r.y } width="8" height={ r.h } class={ r.class }></rect>
 			}
@@ -436,18 +447,18 @@ templ opsSpeedPanel(s *Speed) {
 	<section aria-labelledby="ops-speed-title" class="mt-6 rounded-2xl border border-accent/30 bg-primary/5 p-5">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div>
-				<h2 id="ops-speed-title" class="text-lg font-bold">How heavy is this page?</h2>
-				<p class="text-sm text-fg-muted">Measured by this server, on this page, just now. Nothing here is a marketing number.</p>
+				<h2 id="ops-speed-title" class="text-lg font-bold">{ i18n.T(ctx, "How heavy is this page?") }</h2>
+				<p class="text-sm text-fg-muted">{ i18n.T(ctx, "Measured by this server, on this page, just now. Nothing here is a marketing number.") }</p>
 			</div>
 			<form method="get" action="/ops" hx-get="/ops/speed" hx-target="#ops-speed" hx-swap="outerHTML">
 				<input type="hidden" name="speed" value="1"/>
-				<button class="rounded-lg border border-border-strong px-3 py-1.5 text-sm hover:border-accent hover:text-accent">Measure again</button>
+				<button class="rounded-lg border border-border-strong px-3 py-1.5 text-sm hover:border-accent hover:text-accent">{ i18n.T(ctx, "Measure again") }</button>
 			</form>
 		</div>
 		if s != nil {
 			@OpsSpeed(*s)
 		} else {
-			<div id="ops-speed" hx-get="/ops/speed" hx-trigger="load" hx-swap="outerHTML" class="mt-4 text-sm text-fg-muted">Measuring…</div>
+			<div id="ops-speed" hx-get="/ops/speed" hx-trigger="load" hx-swap="outerHTML" class="mt-4 text-sm text-fg-muted">{ i18n.T(ctx, "Measuring…") }</div>
 		}
 	</section>
 }
@@ -455,14 +466,14 @@ templ opsSpeedPanel(s *Speed) {
 templ OpsSpeed(s Speed) {
 	<div id="ops-speed" class="mt-4">
 		<dl class="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
-			@speedFact("Full page render", fmtDur(s.RenderMedian), fmt.Sprintf("median of %d, p95 %s", s.Runs, fmtDur(s.RenderP95)))
-			@speedFact("Page HTML", kb(s.HTMLBytes), kb(s.HTMLGzipBytes)+" gzipped")
-			@speedFact("Elements", fmt.Sprint(s.Elements), "rendered server-side")
-			@speedFact("Live tick", kb(s.UpdateBytes), "per second, per open tab; streams are sent uncompressed")
-			@speedFact("Task rows", kb(s.TasksBytes), "raw, per refetch")
-			@speedFact("JavaScript", kb(s.JSBytes), "htmx + 2 extensions")
-			@speedFact("App JavaScript", kb(s.AppJSBytes), "ui.js (lightbox) + passkeys.js")
-			@speedFact("CSS", kb(s.CSSBytes), "whole app")
+			@speedFact(i18n.T(ctx, "Full page render"), fmtDur(s.RenderMedian), i18n.T(ctx, "median of %[1]d, p95 %[2]s", s.Runs, fmtDur(s.RenderP95)))
+			@speedFact(i18n.T(ctx, "Page HTML"), kb(ctx, s.HTMLBytes), i18n.T(ctx, "%s gzipped", kb(ctx, s.HTMLGzipBytes)))
+			@speedFact(i18n.T(ctx, "Elements"), fmt.Sprint(s.Elements), i18n.T(ctx, "rendered server-side"))
+			@speedFact(i18n.T(ctx, "Live tick"), kb(ctx, s.UpdateBytes), i18n.T(ctx, "per second, per open tab; streams are sent uncompressed"))
+			@speedFact(i18n.T(ctx, "Task rows"), kb(ctx, s.TasksBytes), i18n.T(ctx, "raw, per refetch"))
+			@speedFact(i18n.T(ctx, "JavaScript"), kb(ctx, s.JSBytes), i18n.T(ctx, "htmx + 2 extensions"))
+			@speedFact(i18n.T(ctx, "App JavaScript"), kb(ctx, s.AppJSBytes), i18n.T(ctx, "ui.js (lightbox) + passkeys.js"))
+			@speedFact(i18n.T(ctx, "CSS"), kb(ctx, s.CSSBytes), i18n.T(ctx, "whole app"))
 		</dl>
 	</div>
 }
@@ -475,8 +486,8 @@ templ speedFact(label, value, hint string) {
 	</div>
 }
 
-func kb(n int) string {
-	return fmt.Sprintf("%.1f KB", float64(n)/1024)
+func kb(ctx context.Context, n int) string {
+	return i18n.T(ctx, "%s KB", i18n.Number(ctx, number.Decimal(float64(n)/1024, number.Scale(1))))
 }
 
 func fmtDur(d time.Duration) string {

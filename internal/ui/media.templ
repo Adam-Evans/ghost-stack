@@ -125,7 +125,7 @@ templ Lightbox(p LightboxProps) {
 		@Image(ImageProps{Src: p.Image.Src, Alt: p.Image.Alt, Srcset: p.Image.Srcset, Sizes: p.Image.Sizes, Width: p.Image.Width, Height: p.Image.Height, Contain: true, Eager: true, Class: "ui-lightbox-img"})
 		<figcaption class="ui-lightbox-caption">
 			<span>{ p.Caption }</span>
-			<span class="ui-lightbox-count">{ strconv.Itoa(p.Index) } of { strconv.Itoa(p.Count) }</span>
+			<span class="ui-lightbox-count">{ i18n.T(ctx, "%[1]d of %[2]d", p.Index, p.Count) }</span>
 		</figcaption>
 	</figure>
 	<nav aria-label={ i18n.T(ctx, "Pictures") } class="ui-lightbox-nav">

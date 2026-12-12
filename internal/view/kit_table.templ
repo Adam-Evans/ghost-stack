@@ -1,7 +1,7 @@
 package view
 
 import (
-	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"net/url"
 	"time"
 
@@ -29,12 +29,12 @@ var KitInvoiceStatuses = []string{"paid", "due", "overdue"}
 
 // UITable is a full page around the example table.
 templ UITable(p UITablePage) {
-	@Layout("Data table · UI kit") {
+	@Layout(i18n.T(ctx, "Data table · UI kit")) {
 		<main id="main" class="ui-themed mx-auto max-w-6xl px-4 pt-8 pb-20 sm:px-6">
 			@ui.PageHeader(ui.PageHeaderProps{
-				Title:       "Invoices",
-				Description: "A server-driven table: search, filter, sort, page and act on rows, with JavaScript on or off. Narrow the window to see columns fold into each row's details.",
-				Breadcrumbs: []ui.Link{{Label: "UI kit", Href: "/ui"}, {Label: "Data table"}},
+				Title:       i18n.T(ctx, "Invoices"),
+				Description: i18n.T(ctx, "A server-driven table: search, filter, sort, page and act on rows, with JavaScript on or off. Narrow the window to see columns fold into each row's details."),
+				Breadcrumbs: []ui.Link{{Label: i18n.T(ctx, "UI kit"), Href: "/ui"}, {Label: i18n.T(ctx, "Data table")}},
 			})
 			<div class="mt-6">
 				@ui.Panel(ui.PanelProps{}) {
@@ -49,10 +49,10 @@ templ UITable(p UITablePage) {
 templ UITableFragment(p UITablePage) {
 	@ui.Table(ui.TableProps[KitInvoice]{
 		ID:       "invoices",
-		Caption:  "Invoices",
+		Caption:  i18n.T(ctx, "Invoices"),
 		Path:     "/ui/table",
-		Search:   "Search invoices",
-		Empty:    "No invoices match.",
+		Search:   i18n.T(ctx, "Search invoices"),
+		Empty:    i18n.T(ctx, "No invoices match."),
 		Rows:     p.Rows,
 		Total:    p.Total,
 		Query:    p.Query,
@@ -61,40 +61,45 @@ templ UITableFragment(p UITablePage) {
 		RowKey:   func(i KitInvoice) string { return i.ID },
 		RowLabel: func(i KitInvoice) string { return "invoice " + i.ID },
 		Columns: []ui.Column[KitInvoice]{
-			{Label: "Invoice", Key: "id", Cell: func(i KitInvoice) templ.Component { return kitMono(i.ID) }},
-			{Label: "Customer", Key: "customer", Cell: func(i KitInvoice) templ.Component { return kitText(i.Customer) }},
-			{Label: "Email", Priority: 3, Cell: func(i KitInvoice) templ.Component { return kitText(i.Email) }},
-			{Label: "Status", Key: "status", Priority: 2, Cell: kitStatus},
-			{Label: "Due", Key: "due", Priority: 3, Cell: func(i KitInvoice) templ.Component { return kitText(i.Due.Format("2 Jan 2006")) }},
-			{Label: "Amount", Key: "amount", Align: ui.End, Cell: func(i KitInvoice) templ.Component { return kitMono(kitMoney(i.Pence)) }},
+			{Label: i18n.T(ctx, "Invoice"), Key: "id", Cell: func(i KitInvoice) templ.Component { return kitMono(i.ID) }},
+			{Label: i18n.T(ctx, "Customer"), Key: "customer", Cell: func(i KitInvoice) templ.Component { return kitData(i.Customer) }},
+			{Label: i18n.T(ctx, "Email"), Priority: 3, Cell: func(i KitInvoice) templ.Component { return kitData(i.Email) }},
+			{Label: i18n.T(ctx, "Status"), Key: "status", Priority: 2, Cell: kitStatus},
+			{Label: i18n.T(ctx, "Due"), Key: "due", Priority: 3, Cell: func(i KitInvoice) templ.Component { return kitText(i18n.Date(ctx, i.Due)) }},
+			{Label: i18n.T(ctx, "Amount"), Key: "amount", Align: ui.End, Cell: func(i KitInvoice) templ.Component { return kitMono(i18n.Money(ctx, "GBP", int64(i.Pence))) }},
 		},
 		Actions: func(i KitInvoice) templ.Component { return kitInvoiceActions(i, p) },
 	})
 }
 
 templ kitStatusFilter(status string) {
-	@ui.Select(ui.Control{Name: "status", ID: "invoices-status", Label: "Status", HideLabel: true}, []ui.Option{
-		{Value: "", Label: "Any status"}, {Value: "paid", Label: "Paid"}, {Value: "due", Label: "Due"}, {Value: "overdue", Label: "Overdue"},
+	@ui.Select(ui.Control{Name: "status", ID: "invoices-status", Label: i18n.T(ctx, "Status"), HideLabel: true}, []ui.Option{
+		{Value: "", Label: i18n.T(ctx, "Any status")}, {Value: "paid", Label: i18n.T(ctx, "Paid")}, {Value: "due", Label: i18n.T(ctx, "Due")}, {Value: "overdue", Label: i18n.T(ctx, "Overdue")},
 	}, status)
 }
 
 templ kitMono(s string) {
-	<span class="font-mono whitespace-nowrap">{ s }</span>
+	<span class="font-mono whitespace-nowrap" translate="no">{ s }</span>
+}
+
+// kitData is a value someone typed (a name, an email), which isn't translated.
+templ kitData(s string) {
+	<span translate="no">{ s }</span>
 }
 
 templ kitStatus(i KitInvoice) {
 	switch i.Status {
 		case "paid":
 			@ui.Badge(ui.Success) {
-				Paid
+				{ i18n.T(ctx, "Paid") }
 			}
 		case "overdue":
 			@ui.Badge(ui.Error) {
-				Overdue
+				{ i18n.T(ctx, "Overdue") }
 			}
 		default:
 			@ui.Badge(ui.Info) {
-				Due
+				{ i18n.T(ctx, "Due") }
 			}
 	}
 }
@@ -104,13 +109,9 @@ templ kitInvoiceActions(i KitInvoice, p UITablePage) {
 		<form method="post" action={ templ.URL("/ui/table/" + i.ID + "/paid") } hx-post={ "/ui/table/" + i.ID + "/paid" } hx-target="#invoices" hx-swap="outerMorph">
 			@p.Query.Hidden()
 			<input type="hidden" name="status" value={ p.Status }/>
-			@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Size: ui.Small, Attrs: templ.Attributes{"aria-label": "Mark paid: " + i.ID}}) {
-				Mark paid
+			@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Size: ui.Small, Attrs: templ.Attributes{"aria-label": i18n.T(ctx, "Mark paid: %s", i.ID)}}) {
+				{ i18n.T(ctx, "Mark paid") }
 			}
 		</form>
 	}
-}
-
-func kitMoney(pence int) string {
-	return fmt.Sprintf("£%d.%02d", pence/100, pence%100)
 }

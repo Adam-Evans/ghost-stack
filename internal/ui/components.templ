@@ -236,11 +236,16 @@ templ LanguagePicker(action, back string, options []Option, current string) {
 		<label for="ui-language">{ i18n.T(ctx, "Language") }</label>
 		<select id="ui-language" name="lang" class="ui-input">
 			for _, o := range options {
-				<option value={ o.Value } lang={ o.Lang } selected?={ o.Value == current }>{ o.Label }</option>
+				<option value={ o.Value } lang={ o.Lang } translate="no" selected?={ o.Value == current }>{ o.Label }</option>
 			}
 		</select>
 		@Button(ButtonProps{Variant: Secondary, Size: Small}) {
 			{ i18n.T(ctx, "Change") }
 		}
 	</form>
+}
+
+// Code is inline code, for a part of a Rich sentence.
+templ Code(text string) {
+	<code class="ui-code">{ text }</code>
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 
 	"github.com/Adam-Evans/ghost-stack/internal/auth"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"github.com/Adam-Evans/ghost-stack/internal/view"
 )
 
@@ -93,7 +94,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 func (s *server) loginPassword(w http.ResponseWriter, r *http.Request) {
 	email := r.FormValue("email")
 	u, err := s.Auth.PasswordLogin(r.Context(), email, r.FormValue("password"), s.clientIP(r))
-	if status, msg, ok := authError(err); ok {
+	if status, msg, ok := authError(r.Context(), err); ok {
 		p := s.loginPage(r)
 		p.Email, p.Error = email, msg
 		s.render(w, r, status, view.Login(p))
@@ -112,7 +113,7 @@ func (s *server) sendLoginLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := s.Auth.SendLoginLink(r.Context(), r.FormValue("email"), s.clientIP(r))
-	if status, msg, ok := authError(err); ok {
+	if status, msg, ok := authError(r.Context(), err); ok {
 		p := s.loginPage(r)
 		p.Email, p.Error = r.FormValue("email"), msg
 		s.render(w, r, status, view.Login(p))
@@ -122,7 +123,7 @@ func (s *server) sendLoginLink(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	setFlash(w, "If that email has an account, a sign-in link is on its way. It works once, for 15 minutes.")
+	setFlash(w, i18n.T(r.Context(), "If that email has an account, a sign-in link is on its way. It works once, for 15 minutes."))
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
@@ -136,7 +137,7 @@ func (s *server) useLoginLink(w http.ResponseWriter, r *http.Request) {
 	u, err := s.Auth.UseLoginLink(r.Context(), r.FormValue("token"))
 	if errors.Is(err, auth.ErrNotFound) {
 		p := s.loginPage(r)
-		p.Error = "That link has expired or was already used. Ask for a new one below."
+		p.Error = i18n.T(r.Context(), "That link has expired or was already used. Ask for a new one below.")
 		s.render(w, r, http.StatusBadRequest, view.Login(p))
 		return
 	}
@@ -154,7 +155,7 @@ func (s *server) signupForm(w http.ResponseWriter, r *http.Request) {
 func (s *server) signup(w http.ResponseWriter, r *http.Request) {
 	email := r.FormValue("email")
 	u, err := s.Auth.SignUp(r.Context(), email, r.FormValue("password"))
-	if status, msg, ok := authError(err); ok {
+	if status, msg, ok := authError(r.Context(), err); ok {
 		s.render(w, r, status, view.SignUp(view.SignUpPage{Email: email, Error: msg}))
 		return
 	}
@@ -162,7 +163,7 @@ func (s *server) signup(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	setFlash(w, "Your account is ready. Add a passkey so you can sign in without a password.")
+	setFlash(w, i18n.T(r.Context(), "Your account is ready. Add a passkey so you can sign in without a password."))
 	s.signIn(w, r, u, "/account")
 }
 
@@ -203,7 +204,7 @@ func (s *server) renderAccount(w http.ResponseWriter, r *http.Request, status in
 func (s *server) setPassword(w http.ResponseWriter, r *http.Request) {
 	u, _ := currentUser(r.Context())
 	err := s.Auth.SetPassword(r.Context(), u.ID, r.FormValue("password"))
-	if status, msg, ok := authError(err); ok {
+	if status, msg, ok := authError(r.Context(), err); ok {
 		s.renderAccount(w, r, status, msg)
 		return
 	}
@@ -211,7 +212,7 @@ func (s *server) setPassword(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	setFlash(w, "Password saved.")
+	setFlash(w, i18n.T(r.Context(), "Password saved."))
 	http.Redirect(w, r, "/account", http.StatusSeeOther)
 }
 
@@ -222,7 +223,7 @@ func (s *server) endOtherSessions(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	setFlash(w, "Signed out everywhere else.")
+	setFlash(w, i18n.T(r.Context(), "Signed out everywhere else."))
 	http.Redirect(w, r, "/account", http.StatusSeeOther)
 }
 
@@ -237,7 +238,7 @@ func (s *server) deletePasskey(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	setFlash(w, "Passkey removed.")
+	setFlash(w, i18n.T(r.Context(), "Passkey removed."))
 	http.Redirect(w, r, "/account", http.StatusSeeOther)
 }
 
@@ -257,14 +258,14 @@ func (s *server) passkeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
 	u, _ := currentUser(r.Context())
 	parsed, err := protocol.ParseCredentialCreationResponseBody(http.MaxBytesReader(w, r.Body, 64<<10))
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Your browser sent a reply we couldn't read."})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"message": i18n.T(r.Context(), "Your browser sent a reply we couldn't read.")})
 		return
 	}
 	if err := s.Auth.FinishPasskeyRegistration(r.Context(), u.ID, r.URL.Query().Get("flow"), parsed, r.UserAgent()); err != nil {
 		s.failJSON(w, r, err)
 		return
 	}
-	setFlash(w, "Passkey added. Next time, sign in with it.")
+	setFlash(w, i18n.T(r.Context(), "Passkey added. Next time, sign in with it."))
 	writeJSON(w, http.StatusOK, map[string]string{"redirect": "/account"})
 }
 
@@ -280,7 +281,7 @@ func (s *server) passkeyLoginBegin(w http.ResponseWriter, r *http.Request) {
 func (s *server) passkeyLoginFinish(w http.ResponseWriter, r *http.Request) {
 	parsed, err := protocol.ParseCredentialRequestResponseBody(http.MaxBytesReader(w, r.Body, 64<<10))
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Your browser sent a reply we couldn't read."})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"message": i18n.T(r.Context(), "Your browser sent a reply we couldn't read.")})
 		return
 	}
 	u, err := s.Auth.FinishPasskeyLogin(r.Context(), r.URL.Query().Get("flow"), parsed)
@@ -318,14 +319,14 @@ func (s *server) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	if err != nil || q.Get("error") != "" {
 		p := s.loginPage(r)
-		p.Error = "Sign-in with " + s.Auth.OIDCName() + " didn't finish. Try again."
+		p.Error = i18n.T(r.Context(), "Sign-in with %s didn't finish. Try again.", s.Auth.OIDCName())
 		s.render(w, r, http.StatusBadRequest, view.Login(p))
 		return
 	}
 	flow, next, _ := strings.Cut(c.Value, ".")
 	nextPath, _ := base64.RawURLEncoding.DecodeString(next)
 	u, err := s.Auth.FinishOIDC(r.Context(), flow, q.Get("state"), q.Get("code"))
-	if status, msg, ok := authError(err); ok {
+	if status, msg, ok := authError(r.Context(), err); ok {
 		p := s.loginPage(r)
 		p.Error = msg
 		s.render(w, r, status, view.Login(p))
@@ -366,26 +367,26 @@ func clearCookie(w http.ResponseWriter, name string) {
 }
 
 // authError maps feature errors to a status and a message safe to show.
-func authError(err error) (int, string, bool) {
+func authError(ctx context.Context, err error) (int, string, bool) {
 	if inv, ok := errors.AsType[*auth.InvalidError](err); ok {
-		return http.StatusUnprocessableEntity, inv.Message, true
+		return http.StatusUnprocessableEntity, i18n.Translate(ctx, inv.Message, inv.Args...), true
 	}
 	switch {
 	case errors.Is(err, auth.ErrBadCredentials):
-		return http.StatusUnprocessableEntity, err.Error(), true
+		return http.StatusUnprocessableEntity, i18n.Translate(ctx, auth.ErrBadCredentials.Error()), true
 	case errors.Is(err, auth.ErrRateLimited):
-		return http.StatusTooManyRequests, err.Error(), true
+		return http.StatusTooManyRequests, i18n.Translate(ctx, auth.ErrRateLimited.Error()), true
 	}
 	return 0, "", false
 }
 
 func (s *server) failJSON(w http.ResponseWriter, r *http.Request, err error) {
-	if status, msg, ok := authError(err); ok {
+	if status, msg, ok := authError(r.Context(), err); ok {
 		writeJSON(w, status, map[string]string{"message": msg})
 		return
 	}
 	s.Log.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "err", err)
-	writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Something went wrong on our side."})
+	writeJSON(w, http.StatusInternalServerError, map[string]string{"message": i18n.T(r.Context(), "Something went wrong on our side.")})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

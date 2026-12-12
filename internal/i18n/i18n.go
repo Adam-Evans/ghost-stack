@@ -298,6 +298,17 @@ func Money(ctx context.Context, code string, minor int64) string {
 	return T(ctx, "%[1]s%[2]s", symbol, l.printer.Sprint(number.Decimal(amount, number.Scale(scale))))
 }
 
+// Mark returns msg as it is. Wrap text made where there is no reader to
+// translate for (an error message in a feature package) so the catalogue
+// tests find it; Translate it where it is shown.
+func Mark(msg string) string { return msg }
+
+// Translate translates text that was marked with Mark, for ctx's reader,
+// filling args into its placeholders.
+func Translate(ctx context.Context, msg string, args ...any) string {
+	return From(ctx).Sprintf(msg, args...)
+}
+
 // Number formats n with the language's digit grouping and decimal mark.
 func Number(ctx context.Context, n any) string {
 	return From(ctx).printer.Sprint(n)

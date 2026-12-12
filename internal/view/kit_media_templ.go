@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"github.com/Adam-Evans/ghost-stack/internal/ui"
 )
 
@@ -24,12 +25,12 @@ type KitPhoto struct {
 
 // KitPhotos are the gallery example's pictures, numbered from 1 in URLs.
 var KitPhotos = []KitPhoto{
-	{"Dusk", "Purple dusk over three dark ridges, a low yellow sun"},
-	{"Dawn", "Pink dawn sky above layered plum hills"},
-	{"Noon", "Pale blue noon sky over green rolling hills"},
-	{"Storm", "Grey storm light over slate-coloured ridges"},
-	{"Desert", "Warm orange sky above sandstone ridges"},
-	{"Night", "Deep blue night with a white moon over black hills"},
+	{i18n.Mark("Dusk"), i18n.Mark("Purple dusk over three dark ridges, a low yellow sun")},
+	{i18n.Mark("Dawn"), i18n.Mark("Pink dawn sky above layered plum hills")},
+	{i18n.Mark("Noon"), i18n.Mark("Pale blue noon sky over green rolling hills")},
+	{i18n.Mark("Storm"), i18n.Mark("Grey storm light over slate-coloured ridges")},
+	{i18n.Mark("Desert"), i18n.Mark("Warm orange sky above sandstone ridges")},
+	{i18n.Mark("Night"), i18n.Mark("Deep blue night with a white moon over black hills")},
 }
 
 func kitPhotoSrc(ctx context.Context, n int) string {
@@ -44,8 +45,8 @@ func kitGalleryItems(ctx context.Context) []ui.GalleryItem {
 		n := i + 1
 		out = append(out, ui.GalleryItem{
 			Href:    kitPhotoHref(n),
-			Caption: ph.Title,
-			Thumb:   ui.ImageProps{Src: kitPhotoSrc(ctx, n), Alt: ph.Alt, Width: 1200, Height: 800, Ratio: ui.Landscape},
+			Caption: i18n.Translate(ctx, ph.Title),
+			Thumb:   ui.ImageProps{Src: kitPhotoSrc(ctx, n), Alt: i18n.Translate(ctx, ph.Alt), Width: 1200, Height: 800, Ratio: ui.Landscape},
 		})
 	}
 	return out
@@ -54,8 +55,8 @@ func kitGalleryItems(ctx context.Context) []ui.GalleryItem {
 func kitLightbox(ctx context.Context, n int, inDialog bool) ui.LightboxProps {
 	ph := KitPhotos[n-1]
 	p := ui.LightboxProps{
-		Image:    ui.ImageProps{Src: kitPhotoSrc(ctx, n), Alt: ph.Alt, Width: 1200, Height: 800},
-		Caption:  ph.Title,
+		Image:    ui.ImageProps{Src: kitPhotoSrc(ctx, n), Alt: i18n.Translate(ctx, ph.Alt), Width: 1200, Height: 800},
+		Caption:  i18n.Translate(ctx, ph.Title),
 		Index:    n,
 		Count:    len(KitPhotos),
 		InDialog: inDialog,
@@ -103,17 +104,17 @@ func kitImages(p string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = ui.Image(ui.ImageProps{Src: kitPhotoSrc(ctx, 3), Alt: KitPhotos[2].Alt, Width: 1200, Height: 800, Ratio: ui.Wide}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Image(ui.ImageProps{Src: kitPhotoSrc(ctx, 3), Alt: i18n.Translate(ctx, KitPhotos[2].Alt), Width: 1200, Height: 800, Ratio: ui.Wide}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ui.Figure("A single image: it keeps its space while loading, so nothing below it jumps.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Figure(i18n.T(ctx, "A single image: it keeps its space while loading, so nothing below it jumps.")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = ui.Gallery(ui.GalleryProps{ID: p + "photos", Label: "Example photos", Items: kitGalleryItems(ctx), Size: ui.Small}).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Gallery(ui.GalleryProps{ID: p + "photos", Label: i18n.T(ctx, "Example photos"), Items: kitGalleryItems(ctx), Size: ui.Small}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -161,8 +162,8 @@ func UIPhoto(n int) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			templ_7745c5c3_Err = ui.PageHeader(ui.PageHeaderProps{
-				Title:       KitPhotos[n-1].Title,
-				Breadcrumbs: []ui.Link{{Label: "UI kit", Href: "/ui"}, {Label: "Images", Href: "/ui#images"}, {Label: KitPhotos[n-1].Title}},
+				Title:       i18n.Translate(ctx, KitPhotos[n-1].Title),
+				Breadcrumbs: []ui.Link{{Label: i18n.T(ctx, "UI kit"), Href: "/ui"}, {Label: i18n.T(ctx, "Images"), Href: "/ui#images"}, {Label: i18n.Translate(ctx, KitPhotos[n-1].Title)}},
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -181,7 +182,7 @@ func UIPhoto(n int) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Layout(KitPhotos[n-1].Title+" · UI kit").Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Layout(i18n.T(ctx, "%s · UI kit", i18n.Translate(ctx, KitPhotos[n-1].Title))).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

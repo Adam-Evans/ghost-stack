@@ -1,7 +1,9 @@
 package view
 
 import (
+	"context"
 	"fmt"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"strings"
 
 	"github.com/Adam-Evans/ghost-stack/internal/ui"
@@ -10,48 +12,46 @@ import (
 // UIGallery shows every component in internal/ui, in the dark and light themes
 // side by side. It is the kit's living reference, so it stays when the demos go.
 templ UIGallery(tab string) {
-	@Layout("UI kit") {
+	@Layout(i18n.T(ctx, "UI kit")) {
 		<main id="main" class="ui-themed mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6">
-			<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> Home</a>
-			<h1 class="mt-2 font-display text-3xl font-black tracking-tight text-accent">UI kit</h1>
+			<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> { i18n.T(ctx, "Home") }</a>
+			<h1 class="mt-2 font-display text-3xl font-black tracking-tight text-accent">{ i18n.T(ctx, "UI kit") }</h1>
 			<p class="mt-2 max-w-2xl text-fg-muted">
-				Components from <code class="font-mono text-accent">internal/ui</code>. Their look comes only from
-				<code class="font-mono text-accent">styles/theme.css</code>: change it and everything here, and every page built from
-				these, changes with it.
+				@ui.Rich("Components from %[1]s. Their look comes only from %[2]s: change it and everything here, and every page built from these, changes with it.",
+					ui.Code("internal/ui"), ui.Code("styles/theme.css"))
 			</p>
-			@kitSection("buttons", "Buttons", kitButtons)
-			@kitSection("forms", "Form fields", kitForms)
-			@kitSection("feedback", "Badges, alerts, spinner", kitFeedback)
-			@kitSection("surfaces", "Card and empty state", kitSurfaces)
-			@kitSection("modal", "Modal", kitModal)
-			@kitSection("layout", "Panels and layout", kitLayout)
-			@kitSection("images", "Images and gallery", kitImages)
-			@kitSection("navigation", "Navigation", kitNavigation(tab))
+			@kitSection("buttons", i18n.T(ctx, "Buttons"), kitButtons)
+			@kitSection("forms", i18n.T(ctx, "Form fields"), kitForms)
+			@kitSection("feedback", i18n.T(ctx, "Badges, alerts, spinner"), kitFeedback)
+			@kitSection("surfaces", i18n.T(ctx, "Card and empty state"), kitSurfaces)
+			@kitSection("modal", i18n.T(ctx, "Modal"), kitModal)
+			@kitSection("layout", i18n.T(ctx, "Panels and layout"), kitLayout)
+			@kitSection("images", i18n.T(ctx, "Images and gallery"), kitImages)
+			@kitSection("navigation", i18n.T(ctx, "Navigation"), kitNavigation(tab))
 			<section id="table" aria-labelledby="table-title" class="mt-12 scroll-mt-8">
-				<h2 id="table-title" class="font-display text-xl font-bold">Data table</h2>
+				<h2 id="table-title" class="font-display text-xl font-bold">{ i18n.T(ctx, "Data table") }</h2>
 				<p class="mt-2 max-w-2xl text-sm text-fg-muted">
-					Search, filters, sortable columns, pages and row actions, driven by the server. On narrow screens, lower-priority
-					columns fold into each row's details. It has its own page because its state lives in the URL.
+					{ i18n.T(ctx, "Search, filters, sortable columns, pages and row actions, driven by the server. On narrow screens, lower-priority columns fold into each row's details. It has its own page because its state lives in the URL.") }
 				</p>
 				<div class="mt-4">
 					@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Href: "/ui/table"}) {
-						Open the data table example
+						{ i18n.T(ctx, "Open the data table example") }
 					}
 				</div>
 			</section>
 			<section id="toasts" aria-labelledby="toasts-title" class="mt-12 scroll-mt-8">
-				<h2 id="toasts-title" class="font-display text-xl font-bold">Toasts</h2>
+				<h2 id="toasts-title" class="font-display text-xl font-bold">{ i18n.T(ctx, "Toasts") }</h2>
 				<p class="mt-2 max-w-2xl text-sm text-fg-muted">
-					Flash messages and htmx errors appear in the corner. Notices fade after six seconds; errors stay until dismissed.
+					{ i18n.T(ctx, "Flash messages and htmx errors appear in the corner. Notices fade after six seconds; errors stay until dismissed.") }
 				</p>
 				<div class="mt-4 ui-cluster">
 					<form method="post" action="/ui/toast">
 						@ui.Button(ui.ButtonProps{Variant: ui.Secondary}) {
-							Show a notice
+							{ i18n.T(ctx, "Show a notice") }
 						}
 					</form>
 					@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Type: "button", Attrs: templ.Attributes{"hx-get": "/ui/missing", "hx-swap": "none"}}) {
-						Trigger an htmx error
+						{ i18n.T(ctx, "Trigger an htmx error") }
 					}
 				</div>
 			</section>
@@ -67,7 +67,7 @@ templ kitSection(id, title string, body func(prefix string) templ.Component) {
 		<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
 			for _, theme := range []string{"dark", "light"} {
 				<div data-theme={ theme } data-kit-pane={ theme } class="ui-themed min-w-0 rounded-panel border border-border p-5">
-					<p class="mb-4 text-xs font-medium tracking-wide text-fg-subtle uppercase">{ theme }</p>
+					<p class="mb-4 text-xs font-medium tracking-wide text-fg-subtle uppercase">{ themeName(ctx, theme) }</p>
 					@body(theme[:1] + "-")
 				</div>
 			}
@@ -78,38 +78,38 @@ templ kitSection(id, title string, body func(prefix string) templ.Component) {
 templ kitButtons(p string) {
 	<div class="flex flex-wrap items-center gap-3">
 		@ui.Button(ui.ButtonProps{Type: "button"}) {
-			Primary
+			{ i18n.T(ctx, "Primary") }
 		}
 		@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Type: "button"}) {
-			Secondary
+			{ i18n.T(ctx, "Secondary") }
 		}
 		@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Type: "button"}) {
-			Ghost
+			{ i18n.T(ctx, "Ghost") }
 		}
 		@ui.Button(ui.ButtonProps{Variant: ui.Danger, Type: "button"}) {
-			Delete
+			{ i18n.T(ctx, "Delete") }
 		}
 		@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Href: "#buttons"}) {
-			A link
+			{ i18n.T(ctx, "A link") }
 		}
 	</div>
 	<div class="mt-4 flex flex-wrap items-center gap-3">
 		@ui.Button(ui.ButtonProps{Size: ui.Small, Type: "button"}) {
-			Small
+			{ i18n.T(ctx, "Small") }
 		}
 		@ui.Button(ui.ButtonProps{Type: "button"}) {
-			Medium
+			{ i18n.T(ctx, "Medium") }
 		}
 		@ui.Button(ui.ButtonProps{Size: ui.Large, Type: "button"}) {
-			Large
+			{ i18n.T(ctx, "Large") }
 		}
 		@ui.Button(ui.ButtonProps{Type: "button", Disabled: true}) {
-			Disabled
+			{ i18n.T(ctx, "Disabled") }
 		}
 		// htmx-request is what htmx sets while a request is in flight; set here to show the busy state.
 		<div class="htmx-request">
 			@ui.Button(ui.ButtonProps{Type: "button", Busy: true, Attrs: templ.Attributes{"aria-busy": "true"}}) {
-				Saving
+				{ i18n.T(ctx, "Saving") }
 			}
 		</div>
 	</div>
@@ -117,22 +117,22 @@ templ kitButtons(p string) {
 
 templ kitForms(p string) {
 	<form method="get" action="/ui" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-		@ui.TextField(ui.Control{Name: "name", ID: p + "name", Label: "Name", Hint: "As it should appear on invoices.", Attrs: templ.Attributes{"autocomplete": "name", "placeholder": "Ada Lovelace"}}, "text", "")
-		@ui.TextField(ui.Control{Name: "email", ID: p + "email", Label: "Email", Error: "Enter an email address like name@example.com.", Required: true}, "email", "ada@")
-		@ui.Select(ui.Control{Name: "plan", ID: p + "plan", Label: "Plan"}, []ui.Option{{Value: "free", Label: "Free"}, {Value: "team", Label: "Team"}, {Value: "scale", Label: "Scale"}}, "team")
-		@ui.TextField(ui.Control{Name: "start", ID: p + "start", Label: "Start date"}, "date", "")
-		@ui.TextArea(ui.Control{Name: "notes", ID: p + "notes", Label: "Notes", Class: "sm:col-span-2"}, "")
-		@ui.RadioGroup(ui.Control{Name: "billing", ID: p + "billing", Label: "Billing"}, []ui.Option{{Value: "monthly", Label: "Monthly"}, {Value: "yearly", Label: "Yearly (2 months free)"}}, "monthly")
+		@ui.TextField(ui.Control{Name: "name", ID: p + "name", Label: i18n.T(ctx, "Name"), Hint: i18n.T(ctx, "As it should appear on invoices."), Attrs: templ.Attributes{"autocomplete": "name", "placeholder": i18n.T(ctx, "Ada Lovelace")}}, "text", "")
+		@ui.TextField(ui.Control{Name: "email", ID: p + "email", Label: i18n.T(ctx, "Email"), Error: i18n.T(ctx, "Enter an email address like name@example.com."), Required: true}, "email", "ada@")
+		@ui.Select(ui.Control{Name: "plan", ID: p + "plan", Label: i18n.T(ctx, "Plan")}, []ui.Option{{Value: "free", Label: i18n.T(ctx, "Free")}, {Value: "team", Label: i18n.T(ctx, "Team")}, {Value: "scale", Label: i18n.T(ctx, "Scale")}}, "team")
+		@ui.TextField(ui.Control{Name: "start", ID: p + "start", Label: i18n.T(ctx, "Start date")}, "date", "")
+		@ui.TextArea(ui.Control{Name: "notes", ID: p + "notes", Label: i18n.T(ctx, "Notes"), Class: "sm:col-span-2"}, "")
+		@ui.RadioGroup(ui.Control{Name: "billing", ID: p + "billing", Label: i18n.T(ctx, "Billing")}, []ui.Option{{Value: "monthly", Label: i18n.T(ctx, "Monthly")}, {Value: "yearly", Label: i18n.T(ctx, "Yearly (2 months free)")}}, "monthly")
 		<div class="grid content-start gap-3">
-			@ui.Checkbox(ui.Control{Name: "terms", ID: p + "terms", Label: "I accept the terms", Hint: "You can cancel at any time."}, false)
-			@ui.Switch(ui.Control{Name: "alerts", ID: p + "alerts", Label: "Email me alerts"}, true)
+			@ui.Checkbox(ui.Control{Name: "terms", ID: p + "terms", Label: i18n.T(ctx, "I accept the terms"), Hint: i18n.T(ctx, "You can cancel at any time.")}, false)
+			@ui.Switch(ui.Control{Name: "alerts", ID: p + "alerts", Label: i18n.T(ctx, "Email me alerts")}, true)
 		</div>
 		<div class="flex gap-3 sm:col-span-2">
 			@ui.Button(ui.ButtonProps{}) {
-				Save
+				{ i18n.T(ctx, "Save") }
 			}
 			@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Type: "reset"}) {
-				Reset
+				{ i18n.T(ctx, "Reset") }
 			}
 		</div>
 	</form>
@@ -141,53 +141,53 @@ templ kitForms(p string) {
 templ kitFeedback(p string) {
 	<div class="flex flex-wrap items-center gap-2">
 		@ui.Badge(ui.Neutral) {
-			Draft
+			{ i18n.T(ctx, "Draft") }
 		}
 		@ui.Badge(ui.Accent) {
-			New
+			{ i18n.T(ctx, "New") }
 		}
 		@ui.Badge(ui.Info) {
-			Queued
+			{ i18n.T(ctx, "Queued") }
 		}
 		@ui.Badge(ui.Success) {
-			Done
+			{ i18n.T(ctx, "Done") }
 		}
 		@ui.Badge(ui.Warning) {
-			Blocked
+			{ i18n.T(ctx, "Blocked") }
 		}
 		@ui.Badge(ui.Error) {
-			Failed
+			{ i18n.T(ctx, "Failed") }
 		}
 		<span class="ms-2 text-fg-muted">
-			@ui.Spinner("Loading")
+			@ui.Spinner(i18n.T(ctx, "Loading"))
 		</span>
 	</div>
 	<div class="mt-4 grid gap-3">
-		@ui.Alert(ui.AlertProps{Tone: ui.Info, Title: "Heads up"}) {
-			Maintenance starts at 22:00 UTC.
+		@ui.Alert(ui.AlertProps{Tone: ui.Info, Title: i18n.T(ctx, "Heads up")}) {
+			{ i18n.T(ctx, "Maintenance starts at 22:00 UTC.") }
 		}
 		@ui.Alert(ui.AlertProps{Tone: ui.Success, Dismissible: true}) {
-			Saved. This one can be dismissed, with or without JavaScript.
+			{ i18n.T(ctx, "Saved. This one can be dismissed, with or without JavaScript.") }
 		}
 		@ui.Alert(ui.AlertProps{Tone: ui.Warning}) {
-			Your trial ends in 3 days.
+			{ i18n.T(ctx, "Your trial ends in 3 days.") }
 		}
-		@ui.Alert(ui.AlertProps{Tone: ui.Error, Title: "Payment failed"}) {
-			The card was declined. Try another one.
+		@ui.Alert(ui.AlertProps{Tone: ui.Error, Title: i18n.T(ctx, "Payment failed")}) {
+			{ i18n.T(ctx, "The card was declined. Try another one.") }
 		}
 	</div>
 }
 
 templ kitSurfaces(p string) {
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-		@ui.Card(ui.CardProps{Title: "Monthly active users"}) {
+		@ui.Card(ui.CardProps{Title: i18n.T(ctx, "Monthly active users")}) {
 			<p class="font-mono text-3xl font-semibold tabular-nums">12,408</p>
-			<p class="mt-1 text-sm text-fg-muted">Up 4% on last month.</p>
+			<p class="mt-1 text-sm text-fg-muted">{ i18n.T(ctx, "Up 4%% on last month.") }</p>
 		}
-		@ui.EmptyState("No invoices yet") {
-			<p class="text-sm">Invoices appear here once a customer pays.</p>
+		@ui.EmptyState(i18n.T(ctx, "No invoices yet")) {
+			<p class="text-sm">{ i18n.T(ctx, "Invoices appear here once a customer pays.") }</p>
 			@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Size: ui.Small, Href: "#surfaces"}) {
-				Create an invoice
+				{ i18n.T(ctx, "Create an invoice") }
 			}
 		}
 	</div>
@@ -196,26 +196,26 @@ templ kitSurfaces(p string) {
 templ kitModal(p string) {
 	<div class="flex flex-wrap gap-3">
 		@ui.Button(ui.ButtonProps{Attrs: ui.Opens(p + "confirm")}) {
-			Delete project…
+			{ i18n.T(ctx, "Delete project…") }
 		}
 		@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Attrs: kitLoadAttrs(p + "loaded")}) {
-			Open with loaded content
+			{ i18n.T(ctx, "Open with loaded content") }
 		}
 	</div>
-	@ui.Modal(ui.ModalProps{ID: p + "confirm", Title: "Delete this project?", Footer: kitConfirmFooter(p + "confirm")}) {
-		<p class="text-sm text-fg-muted">Its tasks and history go too. This can't be undone.</p>
+	@ui.Modal(ui.ModalProps{ID: p + "confirm", Title: i18n.T(ctx, "Delete this project?"), Footer: kitConfirmFooter(p + "confirm")}) {
+		<p class="text-sm text-fg-muted">{ i18n.T(ctx, "Its tasks and history go too. This can't be undone.") }</p>
 	}
-	@ui.Modal(ui.ModalProps{ID: p + "loaded", Title: "Fetched by htmx"}) {
-		<p class="text-sm text-fg-muted">Without JavaScript this placeholder stays. With it, htmx replaces it as the dialog opens.</p>
+	@ui.Modal(ui.ModalProps{ID: p + "loaded", Title: i18n.T(ctx, "Fetched by htmx")}) {
+		<p class="text-sm text-fg-muted">{ i18n.T(ctx, "Without JavaScript this placeholder stays. With it, htmx replaces it as the dialog opens.") }</p>
 	}
 }
 
 templ kitConfirmFooter(id string) {
 	@ui.Button(ui.ButtonProps{Variant: ui.Ghost, Attrs: ui.Closes(id)}) {
-		Cancel
+		{ i18n.T(ctx, "Cancel") }
 	}
 	@ui.Button(ui.ButtonProps{Variant: ui.Danger, Attrs: ui.Closes(id)}) {
-		Delete
+		{ i18n.T(ctx, "Delete") }
 	}
 }
 
@@ -228,30 +228,30 @@ func kitLoadAttrs(id string) templ.Attributes {
 
 templ kitLayout(p string) {
 	<div class="ui-grid">
-		@ui.Panel(ui.PanelProps{ID: p + "activity", Title: "Activity", Scroll: true, Footer: kitText("20 events today")}) {
+		@ui.Panel(ui.PanelProps{ID: p + "activity", Title: i18n.T(ctx, "Activity"), Scroll: true, Footer: kitText(i18n.T(ctx, "20 events today"))}) {
 			<ol class="ui-stack text-sm">
 				for i := 1; i <= 20; i++ {
-					<li class="text-fg-muted"><span class="font-mono text-fg">{ fmt.Sprintf("09:%02d", i*3) }</span> deploy #{ fmt.Sprint(400 + i) } finished</li>
+					<li class="text-fg-muted"><span class="font-mono text-fg">{ fmt.Sprintf("09:%02d", i*3) }</span> { i18n.T(ctx, "deploy #%d finished", 400+i) }</li>
 				}
 			</ol>
 		}
-		@ui.Panel(ui.PanelProps{ID: p + "long", Title: "Long words wrap", Actions: kitSmallButton("Copy")}) {
-			<p class="text-sm text-fg-muted">An ID with no spaces:</p>
+		@ui.Panel(ui.PanelProps{ID: p + "long", Title: i18n.T(ctx, "Long words wrap"), Actions: kitSmallButton(i18n.T(ctx, "Copy"))}) {
+			<p class="text-sm text-fg-muted">{ i18n.T(ctx, "An ID with no spaces:") }</p>
 			<p class="mt-1 font-mono text-sm">{ strings.Repeat("a1b2c3d4e5", 20) }</p>
 		}
 	</div>
 	<div class="mt-4">
-		@ui.Panel(ui.PanelProps{ID: p + "wide", Title: "Wide content scrolls in its own box", Flush: true}) {
-			@ui.ScrollX("Quarterly figures") {
+		@ui.Panel(ui.PanelProps{ID: p + "wide", Title: i18n.T(ctx, "Wide content scrolls in its own box"), Flush: true}) {
+			@ui.ScrollX(i18n.T(ctx, "Quarterly figures")) {
 				<table class="w-max min-w-full text-start text-sm">
 					<thead class="text-xs text-fg-muted">
 						<tr>
-							for _, h := range []string{"Region", "Q1", "Q2", "Q3", "Q4", "Change", "Owner", "Notes"} {
+							for _, h := range []string{i18n.T(ctx, "Region"), "Q1", "Q2", "Q3", "Q4", i18n.T(ctx, "Change"), i18n.T(ctx, "Owner"), i18n.T(ctx, "Notes")} {
 								<th scope="col" class="px-4 py-2 font-medium">{ h }</th>
 							}
 						</tr>
 					</thead>
-					<tbody>
+					<tbody translate="no">
 						for _, r := range []string{"North", "South", "East", "West"} {
 							<tr class="border-t border-border">
 								<td class="px-4 py-2 font-medium">{ r }</td>
@@ -275,36 +275,36 @@ func kitNavigation(tab string) func(string) templ.Component {
 
 templ kitNavigationPane(p, tab string) {
 	<div class="ui-stack">
-		@ui.Navbar(ui.NavbarProps{Brand: "Acme", BrandHref: "#navigation", Links: []ui.Link{
-			{Label: "Dashboard", Href: "#navigation", Current: true},
-			{Label: "Projects", Href: "#navigation"},
-			{Label: "Billing", Href: "#navigation"},
-			{Label: "Settings", Href: "#navigation"},
-		}, Actions: kitSmallButton("New")})
+		@ui.Navbar(ui.NavbarProps{Brand: i18n.T(ctx, "Acme"), BrandHref: "#navigation", Links: []ui.Link{
+			{Label: i18n.T(ctx, "Dashboard"), Href: "#navigation", Current: true},
+			{Label: i18n.T(ctx, "Projects"), Href: "#navigation"},
+			{Label: i18n.T(ctx, "Billing"), Href: "#navigation"},
+			{Label: i18n.T(ctx, "Settings"), Href: "#navigation"},
+		}, Actions: kitSmallButton(i18n.T(ctx, "New"))})
 		@ui.PageHeader(ui.PageHeaderProps{
-			Title:       "Billing",
-			Description: "Invoices, payment methods and usage.",
-			Breadcrumbs: []ui.Link{{Label: "Home", Href: "/"}, {Label: "Settings", Href: "#navigation"}, {Label: "Billing"}},
+			Title:       i18n.T(ctx, "Billing"),
+			Description: i18n.T(ctx, "Invoices, payment methods and usage."),
+			Breadcrumbs: []ui.Link{{Label: i18n.T(ctx, "Home"), Href: "/"}, {Label: i18n.T(ctx, "Settings"), Href: "#navigation"}, {Label: i18n.T(ctx, "Billing")}},
 			Actions:     kitMenu(p),
 			Nested:      true,
 		})
-		@ui.Tabs("Billing sections", kitTabs(tab))
-		<p class="text-sm text-fg-muted">Showing: { kitTabLabel(tab) }</p>
+		@ui.Tabs(i18n.T(ctx, "Billing sections"), kitTabs(ctx, tab))
+		<p class="text-sm text-fg-muted">{ i18n.T(ctx, "Showing: %s", kitTabLabel(ctx, tab)) }</p>
 	</div>
 }
 
 templ kitMenu(p string) {
-	@ui.Dropdown(ui.DropdownProps{ID: p + "menu", Label: "Actions"}) {
+	@ui.Dropdown(ui.DropdownProps{ID: p + "menu", Label: i18n.T(ctx, "Actions")}) {
 		@ui.MenuItem("#navigation") {
-			Download CSV
+			{ i18n.T(ctx, "Download CSV") }
 		}
 		@ui.MenuItem("#navigation") {
-			Print
+			{ i18n.T(ctx, "Print") }
 		}
 		@ui.MenuSeparator()
 		<form method="get" action="/ui">
 			@ui.MenuButton(true) {
-				Cancel plan
+				{ i18n.T(ctx, "Cancel plan") }
 			}
 		</form>
 	}
@@ -322,28 +322,37 @@ templ kitText(s string) {
 
 var kitTabNames = []string{"invoices", "methods", "usage"}
 
-func kitTabLabel(tab string) string {
+func kitTabLabel(ctx context.Context, tab string) string {
 	switch tab {
 	case "methods":
-		return "Payment methods"
+		return i18n.T(ctx, "Payment methods")
 	case "usage":
-		return "Usage"
+		return i18n.T(ctx, "Usage")
 	}
-	return "Invoices"
+	return i18n.T(ctx, "Invoices")
 }
 
-func kitTabs(current string) []ui.Link {
+func kitTabs(ctx context.Context, current string) []ui.Link {
 	if current == "" {
 		current = "invoices"
 	}
 	var out []ui.Link
 	for _, t := range kitTabNames {
-		out = append(out, ui.Link{Label: kitTabLabel(t), Href: "/ui?tab=" + t + "#navigation", Current: t == current})
+		out = append(out, ui.Link{Label: kitTabLabel(ctx, t), Href: "/ui?tab=" + t + "#navigation", Current: t == current})
 	}
 	return out
 }
 
 // UISample is the fragment the gallery's modal loads with htmx.
 templ UISample() {
-	<p class="text-sm">This paragraph came from <code class="font-mono text-accent">GET /ui/sample</code> when the dialog opened.</p>
+	<p class="text-sm">
+		@ui.Rich("This paragraph came from %s when the dialog opened.", ui.Code("GET /ui/sample"))
+	</p>
+}
+
+func themeName(ctx context.Context, theme string) string {
+	if theme == "light" {
+		return i18n.T(ctx, "Light")
+	}
+	return i18n.T(ctx, "Dark")
 }

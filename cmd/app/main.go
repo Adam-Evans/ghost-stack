@@ -91,21 +91,22 @@ func run(ctx context.Context, getenv func(string) string) error {
 	}
 	log.Info("database ready", "path", cfg.DBPath, "sqlite", sqliteVersion, "version", version)
 
-	queue := jobs.New(conn, jobs.Options{Log: log})
-	authSvc, err := auth.NewService(conn, auth.Config{
-		AppName: "GHOST",
-		BaseURL: cfg.BaseURL,
-		Mailer:  newMailer(cfg, log),
-		Jobs:    queue,
-		OIDC: auth.OIDCConfig{
-			Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret, Name: cfg.OIDCName,
-		},
-	})
+	catalog, err := i18n.New(cfg.PseudoLocales)
 	if err != nil {
 		return err
 	}
 
-	catalog, err := i18n.New(cfg.PseudoLocales)
+	queue := jobs.New(conn, jobs.Options{Log: log})
+	authSvc, err := auth.NewService(conn, auth.Config{
+		AppName:   "GHOST",
+		Languages: catalog,
+		BaseURL:   cfg.BaseURL,
+		Mailer:    newMailer(cfg, log),
+		Jobs:      queue,
+		OIDC: auth.OIDCConfig{
+			Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret, Name: cfg.OIDCName,
+		},
+	})
 	if err != nil {
 		return err
 	}

@@ -35,6 +35,9 @@ task css >/dev/null
 rm -f scripts/strip-demos.sh
 rmdir scripts 2>/dev/null || true
 
+# The demos' words go with them.
+go test ./internal/i18n -run TestCataloguesAreComplete -args -prune >/dev/null
+
 go vet ./...
 go test ./...
 echo "Demos removed. Run 'task dev' and open http://localhost:7331 to see your starter home page."

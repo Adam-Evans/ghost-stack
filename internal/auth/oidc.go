@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"database/sql"
 	"errors"
+	"github.com/Adam-Evans/ghost-stack/internal/i18n"
 	"strings"
 	"sync"
 
@@ -87,7 +88,7 @@ func (s *Service) FinishOIDC(ctx context.Context, flowID, state, code string) (U
 	data, ok := s.flows.take(flowID, "oidc")
 	f, _ := data.(oidcFlow)
 	if !ok || subtle.ConstantTimeCompare([]byte(f.state), []byte(state)) != 1 {
-		return User{}, &InvalidError{"That sign-in expired or came from somewhere else. Try again."}
+		return User{}, &InvalidError{Message: i18n.Mark("That sign-in expired or came from somewhere else. Try again.")}
 	}
 	provider, conf, err := s.oidc.discover(ctx)
 	if err != nil {
@@ -128,12 +129,12 @@ func (s *Service) oidcUser(ctx context.Context, issuer, subject, email string, v
 		return User{}, err
 	}
 	if email == "" {
-		return User{}, &InvalidError{"Your sign-in provider didn't share an email address, which this app needs."}
+		return User{}, &InvalidError{Message: i18n.Mark("Your sign-in provider didn't share an email address, which this app needs.")}
 	}
 	row, err := s.q.UserByEmail(ctx, email)
 	switch {
 	case err == nil && !verified:
-		return User{}, &InvalidError{"An account with that email already exists. Sign in to it, then link your provider."}
+		return User{}, &InvalidError{Message: i18n.Mark("An account with that email already exists. Sign in to it, then link your provider.")}
 	case err == nil:
 	case errors.Is(err, sql.ErrNoRows):
 		u, err := s.createUser(ctx, email, sql.NullString{})

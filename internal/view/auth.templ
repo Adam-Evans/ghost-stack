@@ -53,7 +53,7 @@ templ accountBar() {
 	<nav aria-label={ i18n.T(ctx, "Account") } class="flex flex-wrap items-center justify-end gap-4 px-6 pt-3 text-xs text-fg-muted">
 		@languagePicker()
 		if email := userEmail(ctx); email != "" {
-			<a href="/account" class="hover:text-accent">{ email }</a>
+			<a href="/account" class="hover:text-accent" translate="no">{ email }</a>
 			<form method="post" action="/logout" hx-boost="false">
 				<button class="rounded-control border border-transparent px-1 hover:text-accent">{ i18n.T(ctx, "Sign out") }</button>
 			</form>
@@ -74,12 +74,12 @@ type LoginPage struct {
 }
 
 templ Login(p LoginPage) {
-	@Layout("Sign in") {
+	@Layout(i18n.T(ctx, "Sign in")) {
 		<main id="main" class="mx-auto max-w-sm px-6 py-16">
-			<h1 class="text-3xl font-black tracking-tight text-accent">Sign in</h1>
+			<h1 class="text-3xl font-black tracking-tight text-accent">{ i18n.T(ctx, "Sign in") }</h1>
 			<div data-passkey hidden class="mt-8">
 				<button type="button" data-passkey-action="login" data-passkey-status="passkey-status" data-next={ p.Next } class={ primaryButton }>
-					Sign in with a passkey
+					{ i18n.T(ctx, "Sign in with a passkey") }
 				</button>
 				<p id="passkey-status" role="alert" class="mt-2 min-h-5 text-sm text-danger"></p>
 			</div>
@@ -90,24 +90,24 @@ templ Login(p LoginPage) {
 			}
 			<form method="post" action="/login" hx-boost="false" class="mt-8 space-y-4">
 				<input type="hidden" name="next" value={ p.Next }/>
-				@field("email", "Email", "email", p.Email, "username webauthn", p.Error)
-				@field("password", "Password", "password", "", "current-password", "")
+				@field("email", i18n.T(ctx, "Email"), "email", p.Email, "username webauthn", p.Error)
+				@field("password", i18n.T(ctx, "Password"), "password", "", "current-password", "")
 				if p.Error != "" {
 					<p id="email-error" role="alert" class="text-sm text-danger">{ p.Error }</p>
 				}
-				<button class={ primaryButton }>Sign in with password</button>
+				<button class={ primaryButton }>{ i18n.T(ctx, "Sign in with password") }</button>
 			</form>
 			if p.EmailLinks {
 				<form method="post" action="/login/link" hx-boost="false" class="mt-6 border-t border-border pt-6">
-					<p class="text-sm text-fg-muted">No password, or forgot it? Get a one-time sign-in link:</p>
+					<p class="text-sm text-fg-muted">{ i18n.T(ctx, "No password, or forgot it? Get a one-time sign-in link:") }</p>
 					<div class="mt-3 flex gap-2">
-						<label for="link-email" class="sr-only">Email for a sign-in link</label>
+						<label for="link-email" class="sr-only">{ i18n.T(ctx, "Email for a sign-in link") }</label>
 						<input id="link-email" name="email" type="email" required autocomplete="email" value={ p.Email } class={ inputClass + " min-w-0 flex-1" }/>
-						<button class={ secondaryButton }>Email me a link</button>
+						<button class={ secondaryButton }>{ i18n.T(ctx, "Email me a link") }</button>
 					</div>
 				</form>
 			}
-			<p class="mt-8 text-sm text-fg-muted">New here? <a href="/signup" class="text-accent underline">Create an account</a></p>
+			<p class="mt-8 text-sm text-fg-muted">@ui.Rich("New here? %s", textLink("/signup", i18n.T(ctx, "Create an account")))</p>
 		</main>
 	}
 }
@@ -119,22 +119,22 @@ type SignUpPage struct {
 }
 
 templ SignUp(p SignUpPage) {
-	@Layout("Create account") {
+	@Layout(i18n.T(ctx, "Create account")) {
 		<main id="main" class="mx-auto max-w-sm px-6 py-16">
-			<h1 class="text-3xl font-black tracking-tight text-accent">Create an account</h1>
+			<h1 class="text-3xl font-black tracking-tight text-accent">{ i18n.T(ctx, "Create an account") }</h1>
 			<form method="post" action="/signup" hx-boost="false" class="mt-8 space-y-4">
-				@field("email", "Email", "email", p.Email, "username", p.Error)
+				@field("email", i18n.T(ctx, "Email"), "email", p.Email, "username", p.Error)
 				<div>
-					<label for="password" class="block text-sm font-medium">Password</label>
-					<p id="password-hint" class="text-xs text-fg-muted">At least 15 characters; a few words in a row works well. Leave it empty to sign in with a passkey or an emailed link instead.</p>
+					<label for="password" class="block text-sm font-medium">{ i18n.T(ctx, "Password") }</label>
+					<p id="password-hint" class="text-xs text-fg-muted">{ i18n.T(ctx, "At least 15 characters; a few words in a row works well. Leave it empty to sign in with a passkey or an emailed link instead.") }</p>
 					<input id="password" name="password" type="password" autocomplete="new-password" minlength="15" maxlength="128" aria-describedby="password-hint" class={ inputClass + " mt-1 w-full" }/>
 				</div>
 				if p.Error != "" {
 					<p id="email-error" role="alert" class="text-sm text-danger">{ p.Error }</p>
 				}
-				<button class={ primaryButton }>Create account</button>
+				<button class={ primaryButton }>{ i18n.T(ctx, "Create account") }</button>
 			</form>
-			<p class="mt-8 text-sm text-fg-muted">Already have one? <a href="/login" class="text-accent underline">Sign in</a></p>
+			<p class="mt-8 text-sm text-fg-muted">@ui.Rich("Already have one? %s", textLink("/login", i18n.T(ctx, "Sign in")))</p>
 		</main>
 	}
 }
@@ -148,73 +148,73 @@ type AccountPage struct {
 }
 
 templ Account(p AccountPage) {
-	@Layout("Your account") {
+	@Layout(i18n.T(ctx, "Your account")) {
 		<main id="main" class="mx-auto max-w-2xl px-6 py-16 space-y-10">
 			<header>
-				<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> Home</a>
-				<h1 class="mt-3 text-3xl font-black tracking-tight text-accent">Your account</h1>
-				<p class="mt-1 text-sm text-fg-muted">{ p.User.Email }</p>
+				<a href="/" class="text-xs text-fg-muted hover:text-accent"><span class="ui-flip-rtl" aria-hidden="true">←</span> { i18n.T(ctx, "Home") }</a>
+				<h1 class="mt-3 text-3xl font-black tracking-tight text-accent">{ i18n.T(ctx, "Your account") }</h1>
+				<p class="mt-1 text-sm text-fg-muted" translate="no">{ p.User.Email }</p>
 			</header>
 			if p.Error != "" {
 				<p role="alert" class="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">{ p.Error }</p>
 			}
 			<section aria-labelledby="passkeys">
-				<h2 id="passkeys" class="text-lg font-bold">Passkeys</h2>
-				<p class="text-sm text-fg-muted">Sign in with your fingerprint, face or device PIN. Nothing to remember, and it can't be phished.</p>
+				<h2 id="passkeys" class="text-lg font-bold">{ i18n.T(ctx, "Passkeys") }</h2>
+				<p class="text-sm text-fg-muted">{ i18n.T(ctx, "Sign in with your fingerprint, face or device PIN. Nothing to remember, and it can't be phished.") }</p>
 				<ul id="passkey-list" class="mt-4 divide-y divide-border rounded-lg border border-border">
 					for _, k := range p.Passkeys {
 						<li class="flex items-center justify-between gap-4 px-4 py-3 text-sm">
 							<span>
 								{ k.Name }
-								<span class="block text-xs text-fg-muted">Added { k.Created.Format("2 Jan 2006") } · { lastUsed(k.LastUsed) }</span>
+								<span class="block text-xs text-fg-muted">{ i18n.T(ctx, "Added %s", i18n.Date(ctx, k.Created)) } · { lastUsed(ctx, k.LastUsed) }</span>
 							</span>
 							<form method="post" action={ templ.SafeURL("/account/passkeys/" + k.ID + "/delete") }>
-								<button class="text-xs text-danger hover:underline" aria-label={ "Remove " + k.Name }>Remove</button>
+								<button class="text-xs text-danger hover:underline" aria-label={ "Remove " + k.Name }>{ i18n.T(ctx, "Remove") }</button>
 							</form>
 						</li>
 					}
 					if len(p.Passkeys) == 0 {
-						<li class="px-4 py-3 text-sm text-fg-muted">None yet.</li>
+						<li class="px-4 py-3 text-sm text-fg-muted">{ i18n.T(ctx, "None yet.") }</li>
 					}
 				</ul>
 				<div data-passkey hidden class="mt-3">
-					<button type="button" data-passkey-action="register" data-passkey-status="register-status" class={ secondaryButton }>Add a passkey</button>
+					<button type="button" data-passkey-action="register" data-passkey-status="register-status" class={ secondaryButton }>{ i18n.T(ctx, "Add a passkey") }</button>
 					<p id="register-status" role="alert" class="mt-2 min-h-5 text-sm text-danger"></p>
 				</div>
 			</section>
 			<section aria-labelledby="password-h">
-				<h2 id="password-h" class="text-lg font-bold">Password</h2>
+				<h2 id="password-h" class="text-lg font-bold">{ i18n.T(ctx, "Password") }</h2>
 				<form method="post" action="/account/password" class="mt-3 flex flex-wrap gap-2">
 					<input type="email" name="username" value={ p.User.Email } autocomplete="username" hidden/>
-					<label for="new-password" class="sr-only">New password</label>
-					<input id="new-password" name="password" type="password" required minlength="15" maxlength="128" autocomplete="new-password" placeholder="At least 15 characters" class={ inputClass + " min-w-0 flex-1" }/>
+					<label for="new-password" class="sr-only">{ i18n.T(ctx, "New password") }</label>
+					<input id="new-password" name="password" type="password" required minlength="15" maxlength="128" autocomplete="new-password" placeholder={ i18n.T(ctx, "At least 15 characters") } class={ inputClass + " min-w-0 flex-1" }/>
 					<button class={ secondaryButton }>
 						if p.User.HasPassword {
-							Change password
+							{ i18n.T(ctx, "Change password") }
 						} else {
-							Set a password
+							{ i18n.T(ctx, "Set a password") }
 						}
 					</button>
 				</form>
 			</section>
 			<section aria-labelledby="sessions">
-				<h2 id="sessions" class="text-lg font-bold">Where you're signed in</h2>
+				<h2 id="sessions" class="text-lg font-bold">{ i18n.T(ctx, "Where you're signed in") }</h2>
 				<ul class="mt-4 divide-y divide-border rounded-lg border border-border">
 					for _, s := range p.Sessions {
 						<li class="flex items-center justify-between px-4 py-3 text-sm">
 							<span>
-								{ s.Device }
+								<span translate="no">{ s.Device }</span>
 								if s.Current {
-									<span class="ms-2 rounded bg-primary/20 px-1.5 py-0.5 text-xs text-accent">this device</span>
+									<span class="ms-2 rounded bg-primary/20 px-1.5 py-0.5 text-xs text-accent">{ i18n.T(ctx, "this device") }</span>
 								}
 							</span>
-							<span class="text-xs text-fg-muted">active { s.SeenAt.Format("2 Jan 15:04") }</span>
+							<span class="text-xs text-fg-muted">{ i18n.T(ctx, "active %s", i18n.DateTime(ctx, s.SeenAt)) }</span>
 						</li>
 					}
 				</ul>
 				if len(p.Sessions) > 1 {
 					<form method="post" action="/account/sessions/end-others" class="mt-3">
-						<button class={ secondaryButton }>Sign out everywhere else</button>
+						<button class={ secondaryButton }>{ i18n.T(ctx, "Sign out everywhere else") }</button>
 					</form>
 				}
 			</section>
@@ -243,22 +243,27 @@ const (
 	secondaryButton = "ui-btn ui-btn-secondary"
 )
 
-func lastUsed(t time.Time) string {
+func lastUsed(ctx context.Context, t time.Time) string {
 	if t.IsZero() {
-		return "Not used yet"
+		return i18n.T(ctx, "Not used yet")
 	}
-	return "Last used " + t.Format("2 Jan 2006")
+	return i18n.T(ctx, "Last used %s", i18n.Date(ctx, t))
 }
 
 // LinkConfirm is where an emailed sign-in link lands.
 templ LinkConfirm(token string) {
-	@Layout("Sign in") {
+	@Layout(i18n.T(ctx, "Sign in")) {
 		<main id="main" class="mx-auto max-w-sm px-6 py-16">
-			<h1 class="text-3xl font-black tracking-tight text-accent">Finish signing in</h1>
+			<h1 class="text-3xl font-black tracking-tight text-accent">{ i18n.T(ctx, "Finish signing in") }</h1>
 			<form method="post" action="/login/link/use" hx-boost="false" class="mt-8">
 				<input type="hidden" name="token" value={ token }/>
-				<button class={ primaryButton }>Sign in</button>
+				<button class={ primaryButton }>{ i18n.T(ctx, "Sign in") }</button>
 			</form>
 		</main>
 	}
+}
+
+// textLink is an underlined link, for a part of a ui.Rich sentence.
+templ textLink(href, text string) {
+	<a href={ templ.SafeURL(href) } class="text-accent underline">{ text }</a>
 }
