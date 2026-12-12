@@ -14,7 +14,7 @@ x-app: &app
   security_opt: [no-new-privileges:true]
   stop_grace_period: 15s
   environment:
-    BASE_URL: https://${DOMAIN:-localhost}
+    BASE_URL: ${BASE_URL:-https://${DOMAIN:-localhost}}
     TRUST_PROXY: "true"
     DATABASE_URL: ${DATABASE_URL:-postgres://app:${POSTGRES_PASSWORD:-app}@db:5432/app?sslmode=disable}
   depends_on:

@@ -130,7 +130,7 @@ var Layers = []Layer{
 	},
 	{
 		Path: "internal/db/dbtest", Tier: "Data",
-		Role: "Tests only: a fresh, migrated database per test, dropped afterwards.",
+		Role:      "Tests only: a fresh, migrated database per test, dropped afterwards.",
 		MayImport: []string{"internal/db"},
 	},
 	{

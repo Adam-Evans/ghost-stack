@@ -13,6 +13,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
+	"github.com/pressly/goose/v3/lock"
 )
 
 // all: keeps the folder embeddable while it holds only .gitkeep.
@@ -48,7 +49,13 @@ func migrate(ctx context.Context, conn *sql.DB) error {
 	if err != nil {
 		return err
 	}
-	p, err := goose.NewProvider(goose.DialectPostgres, conn, sub)
+	// Instances that start together would otherwise run the same migrations at
+	// once; a Postgres advisory lock makes the rest wait for the first.
+	locker, err := lock.NewPostgresSessionLocker()
+	if err != nil {
+		return err
+	}
+	p, err := goose.NewProvider(goose.DialectPostgres, conn, sub, goose.WithSessionLocker(locker))
 	if errors.Is(err, goose.ErrNoMigrations) {
 		return nil // a fresh app with no tables yet
 	}
