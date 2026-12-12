@@ -54,7 +54,7 @@ The first run downloads the Tailwind standalone CLI into `bin/`.
 | Identity | Server-side sessions, passkeys, argon2id passwords, emailed sign-in links, optional OIDC (Keycloak, Authentik, Entra, Google) |
 | Security | Strict CSP (no inline JS/CSS), cross-origin POSTs rejected, non-root distroless image |
 | Observability | JSON logs with request IDs; Sentry via `SENTRY_DSN`; OpenTelemetry traces and metrics in `TAGS=otel` builds; pprof on a private port |
-| Delivery | CI on every PR; tag → GitHub release binaries + multi-arch GHCR image; VPS, Compose, Kubernetes and Argo CD files in `deploy/` |
+| Delivery | CI on every PR; Renovate update PRs (patches automerge); tag → GitHub release binaries + multi-arch GHCR image; VPS, Compose, Kubernetes and Argo CD files in `deploy/` |
 
 ## Tasks
 
