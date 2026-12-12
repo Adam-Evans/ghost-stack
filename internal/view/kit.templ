@@ -26,6 +26,18 @@ templ UIGallery(tab string) {
 			@kitSection("modal", "Modal", kitModal)
 			@kitSection("layout", "Panels and layout", kitLayout)
 			@kitSection("navigation", "Navigation", kitNavigation(tab))
+			<section id="table" aria-labelledby="table-title" class="mt-12 scroll-mt-8">
+				<h2 id="table-title" class="font-display text-xl font-bold">Data table</h2>
+				<p class="mt-2 max-w-2xl text-sm text-fg-muted">
+					Search, filters, sortable columns, pages and row actions, driven by the server. On narrow screens, lower-priority
+					columns fold into each row's details. It has its own page because its state lives in the URL.
+				</p>
+				<div class="mt-4">
+					@ui.Button(ui.ButtonProps{Variant: ui.Secondary, Href: "/ui/table"}) {
+						Open the data table example
+					}
+				</div>
+			</section>
 			<section id="toasts" aria-labelledby="toasts-title" class="mt-12 scroll-mt-8">
 				<h2 id="toasts-title" class="font-display text-xl font-bold">Toasts</h2>
 				<p class="mt-2 max-w-2xl text-sm text-fg-muted">

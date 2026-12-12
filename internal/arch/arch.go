@@ -37,7 +37,7 @@ var Layers = []Layer{
 		Path: "internal/web", Tier: "Transport",
 		Role: "Routes, handlers and middleware. Turns HTTP into feature calls and feature results into HTML.",
 		MayImport: []string{
-			"internal/view", "internal/arch", "internal/obs", "internal/auth", "assets",
+			"internal/view", "internal/ui", "internal/arch", "internal/obs", "internal/auth", "assets",
 			// demo:start
 			"internal/todo", "internal/traffic", "internal/ops",
 			// demo:end

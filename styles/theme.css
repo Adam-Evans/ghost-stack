@@ -16,10 +16,10 @@
   --color-primary-fg: light-dark(oklch(1 0 0), oklch(1 0 0));
   --color-accent: light-dark(oklch(0.48 0.18 300), oklch(0.81 0.11 300));
   --color-accent-fg: light-dark(oklch(1 0 0), oklch(0.17 0.03 290));
-  --color-success: light-dark(oklch(0.48 0.12 155), oklch(0.8 0.15 155));
-  --color-warning: light-dark(oklch(0.5 0.11 70), oklch(0.84 0.14 80));
-  --color-danger: light-dark(oklch(0.52 0.19 25), oklch(0.75 0.15 25));
-  --color-info: light-dark(oklch(0.48 0.12 240), oklch(0.8 0.1 230));
+  --color-success: light-dark(oklch(0.45 0.12 155), oklch(0.8 0.15 155));
+  --color-warning: light-dark(oklch(0.47 0.11 70), oklch(0.84 0.14 80));
+  --color-danger: light-dark(oklch(0.5 0.19 25), oklch(0.75 0.15 25));
+  --color-info: light-dark(oklch(0.45 0.12 240), oklch(0.8 0.1 230));
   --color-focus: light-dark(oklch(0.5 0.21 293), oklch(0.81 0.11 300));
   --color-backdrop: light-dark(oklch(0.22 0.03 290 / 0.4), oklch(0 0 0 / 0.6));
   --color-shadow: light-dark(oklch(0.22 0.03 290 / 0.12), oklch(0 0 0 / 0.5));
